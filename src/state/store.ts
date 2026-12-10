@@ -1,0 +1,90 @@
+// Аппын төлөв (Zustand). Бүх бичилт src/db-ээр дамжина.
+
+import { create } from 'zustand';
+
+import type {
+  DbData,
+  ExerciseSession,
+  JournalEntry,
+  MoodEntry,
+  Profile,
+  Repository,
+  TestRecord,
+} from '../db';
+import { db as defaultDb, emptyData } from '../db';
+import { sampleData } from '../db/sample';
+import type { Activity } from '../psych/habit';
+
+export interface AppState {
+  loaded: boolean;
+  data: DbData;
+  load(): Promise<void>;
+  setProfile(p: Profile): Promise<void>;
+  addMood(e: MoodEntry): Promise<void>;
+  addExercise(s: ExerciseSession): Promise<void>;
+  updateExercise(id: string, patch: Partial<Omit<ExerciseSession, 'id'>>): Promise<void>;
+  addJournal(e: JournalEntry): Promise<void>;
+  addTest(r: TestRecord): Promise<void>;
+  loadSample(now: Date): Promise<void>;
+  clearAll(): Promise<void>;
+}
+
+export function createAppStore(repo: Repository) {
+  return create<AppState>((set, get) => {
+    const refresh = async () => set({ data: await repo.load(), loaded: true });
+    return {
+      loaded: false,
+      data: emptyData(),
+      load: refresh,
+      setProfile: async (p) => {
+        await repo.setProfile(p);
+        await refresh();
+      },
+      addMood: async (e) => {
+        await repo.addMood(e);
+        await refresh();
+      },
+      addExercise: async (s) => {
+        await repo.addExercise(s);
+        await refresh();
+      },
+      updateExercise: async (id, patch) => {
+        await repo.updateExercise(id, patch);
+        await refresh();
+      },
+      addJournal: async (e) => {
+        await repo.addJournal(e);
+        await refresh();
+      },
+      addTest: async (r) => {
+        await repo.addTest(r);
+        await refresh();
+      },
+      loadSample: async (now) => {
+        await repo.replaceAll(sampleData(now, get().data.profile));
+        await refresh();
+      },
+      clearAll: async () => {
+        await repo.clearAll();
+        await refresh();
+      },
+    };
+  });
+}
+
+export const useApp = createAppStore(defaultDb);
+
+/** Өдрийн 3 алхмын үйлдлүүд: мэдрэмж, дуусгасан дасгал, тэмдэглэл. */
+export function activitiesOf(data: DbData): Activity[] {
+  return [
+    ...data.moods.map((m) => ({ kind: 'mood' as const, at: m.at })),
+    ...data.exercises
+      .filter((s): s is ExerciseSession & { completedAt: string } => s.completedAt !== null)
+      .map((s) => ({ kind: 'exercise' as const, at: s.completedAt })),
+    ...data.journal.map((j) => ({ kind: 'journal' as const, at: j.at })),
+  ];
+}
+
+export function isOnboarded(p: Profile): boolean {
+  return Boolean(p.ageConfirmedAt && p.consent?.terms && p.consent.privacy && p.consent.sensitive);
+}

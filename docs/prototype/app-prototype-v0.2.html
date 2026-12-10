@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mello · апп prototype v0.2 · 1-р баг</title>
+<style>
+:root{--primary:#0F6B6B;--primary-ink:#FFFFFF;--accent:#F2C14E;--bg:#FFF4E3;--surface:#E3F0EE;--card:#FFFFFF;--text:#16232B;--muted:#4F5F66;--line:#D5DEE0;--crisis:#B42318;--ok:#2E7D4F}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:#E9EEEF}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.stage{min-height:100%;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px 16px}
+.guide{width:300px;flex:none;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;font-size:14px;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}
+.guide h1{font-size:17px;margin:0 0 4px}.guide p{margin:6px 0;color:var(--muted)}
+.guide h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 6px}
+.guide ol{margin:0;padding-left:18px}.guide li{margin:4px 0}
+.gbtns{display:flex;flex-wrap:wrap;gap:6px}
+.gbtns button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#F6F8F8;font-size:13px}
+.gbtns button.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.phone{width:390px;height:844px;flex:none;background:var(--bg);border-radius:44px;border:10px solid #1D2A30;box-shadow:0 20px 60px rgba(0,0,0,.18);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:900px){.app .guide{display:none}.app .stage{padding:0}.app .phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}}
+.web .apponly,.app .webonly{display:none!important}
+.top{display:flex;align-items:center;gap:8px;padding:14px 14px 8px;flex:none}
+.top .back{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;border-radius:12px}
+.top .ttl{flex:1;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sos{min-height:40px;padding:0 12px;border-radius:20px;border:0;background:var(--crisis);color:#fff;font-weight:700;font-size:13px}
+.scr{flex:1;overflow-y:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:touch}
+.nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{min-height:58px;border:0;background:transparent;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nav button .ic{font-size:19px;line-height:1}
+.nav button[aria-current=page]{color:var(--primary);font-weight:700;box-shadow:inset 0 3px 0 var(--primary)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card.soft{background:var(--surface);border-color:transparent}
+.h1{font-size:24px;line-height:1.2;font-weight:800;margin:8px 0 6px}
+.h2{font-size:17px;font-weight:700;margin:16px 0 6px}
+.mut{color:var(--muted);font-size:14px}.sm{font-size:13px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:14px;border:0;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:16px;margin:8px 0;text-decoration:none;padding:0 14px;text-align:center}
+.btn.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.red{background:var(--crisis);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font-size:15px}
+.chip[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);font-weight:600}
+.row{display:flex;align-items:center;gap:12px}
+.row.between{justify-content:space-between}
+.item{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}
+.item .grow{flex:1}.item b{display:block}.item small{color:var(--muted);font-size:13px}
+.ai{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--text);color:#fff;border-radius:6px;padding:2px 7px}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--surface);color:var(--primary)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.step{border:1.5px solid var(--line);background:var(--card);border-radius:14px;min-height:84px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.step .n{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;border:2px solid var(--primary);color:var(--primary)}
+.step.done .n{background:var(--primary);color:var(--primary-ink)}
+.dots{display:flex;gap:6px}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.dot.on{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:700}
+.dot.today{box-shadow:0 0 0 2px var(--accent)}
+.bubble{max-width:86%;padding:10px 12px;border-radius:14px;margin:8px 0;font-size:15px}
+.bubble.bot{background:var(--card);border:1px solid var(--line);border-top-left-radius:4px}
+.bubble.me{background:var(--primary);color:var(--primary-ink);margin-left:auto;border-top-right-radius:4px}
+.inp{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--card);color:var(--text)}
+textarea.inp{min-height:120px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.check input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--primary)}
+.link{background:none;border:0;color:var(--primary);text-decoration:underline;padding:0;font-size:14px;min-height:32px}
+.breath{width:220px;height:220px;margin:16px auto;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-direction:column;transition:transform 1s ease-in-out;border:6px solid var(--primary)}
+.breath b{font-size:44px;line-height:1}
+.prog{height:8px;background:var(--surface);border-radius:4px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--primary)}
+.lvl{display:grid;gap:4px;margin:10px 0}
+.lvl span{height:12px;border-radius:4px;background:var(--line)}
+.lvl span.on{background:var(--primary)}
+.opt{display:block;width:100%;min-height:54px;text-align:left;padding:10px 14px;margin:8px 0;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:15.5px}
+.opt[aria-pressed=true]{border-color:var(--primary);background:var(--surface);font-weight:700}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.toggle>div,.toggle>b{flex:1}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--primary)}.sw[aria-checked=true]::after{left:25px}
+.toast{position:absolute;left:16px;right:16px;bottom:74px;background:var(--text);color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;z-index:20}
+.modal{position:absolute;inset:0;background:rgba(10,20,24,.5);display:flex;align-items:flex-end;z-index:30}
+.sheet{background:var(--bg);width:100%;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:88%;overflow:auto}
+.doc h3{font-size:16px;margin:16px 0 4px}.doc p,.doc li{font-size:14.5px}
+.warn{background:#FDECEC;border:1px solid #F3C2BE;border-radius:14px;padding:12px;font-size:14px}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--accent);padding-left:8px;margin:10px 0}
+.big{font-size:40px;font-weight:800;line-height:1}
+.pin{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:20px 0}
+.pin button{height:72px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:24px}
+.pdots{display:flex;gap:12px;justify-content:center;margin:12px 0}.pdots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--primary)}.pdots i.f{background:var(--primary)}
+svg text{font-family:inherit}
+/* ===== WEB layout ===== */
+.web{background:var(--bg)}
+.web .stage{display:block;padding:0;min-height:100vh}
+.web .phone{width:auto;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none;display:grid;grid-template-columns:256px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);background:var(--bg)}
+.web .phone.nonav{grid-template-columns:minmax(0,1fr)}
+.web .top{grid-column:1/-1;grid-row:1;padding:0 24px;gap:12px;background:var(--card);border-bottom:1px solid var(--line)}
+.web .top .ttl{font-size:16px;color:var(--muted);font-weight:600}
+.brand{display:flex;align-items:center;gap:8px;width:220px;flex:none;font-size:20px}
+.brand b{font-weight:800;letter-spacing:-.01em}
+.web .nav{grid-row:2;grid-column:1;display:flex;flex-direction:column;gap:2px;padding:16px 12px;border-top:0;border-right:1px solid var(--line);overflow-y:auto}
+.web .nav button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px;color:var(--text)}
+.web .nav button .ic{width:22px;text-align:center;font-size:18px;color:var(--muted)}
+.web .nav button:hover{background:var(--surface)}
+.web .nav button[aria-current=page]{background:var(--surface);color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.web .nav button[aria-current=page] .ic{color:var(--primary)}
+.web .nav .navsep{height:1px;background:var(--line);margin:8px 6px}
+.web .nav .sidehelp{margin-top:auto;background:#FDECEC;border:1px solid #F3C2BE;border-radius:14px;padding:12px;font-size:13px}
+.web .nav .sidehelp a{display:block;font-weight:800;font-size:20px;color:var(--crisis);text-decoration:none;margin:2px 0}
+.web .scr{grid-row:2;grid-column:2;padding:28px 40px 48px}
+.web .phone.nonav .scr{grid-column:1}
+.wrap{margin:0 auto}
+.web .wrap{max-width:1080px}
+.web .wrap.w-narrow{max-width:680px}
+.web .wrap.w-mid{max-width:900px}
+.web .h1{font-size:30px}
+.web .toast{position:fixed;left:auto;right:24px;bottom:84px;width:380px}
+.web .modal{position:fixed;align-items:center;justify-content:center}
+.web .sheet{width:min(540px,92vw);border-radius:20px;max-height:86vh}
+.web .hgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:24px;align-items:start}
+.web .hg-steps{grid-column:1;grid-row:1}.web .hg-mood{grid-column:1;grid-row:2}.web .hg-ai{grid-column:1;grid-row:3}.web .hg-prog{grid-column:1;grid-row:4}
+.web .hg-week{grid-column:2;grid-row:1/span 2}.web .hg-av{grid-column:2;grid-row:3/span 2}
+.web .steps .step{min-height:120px;font-size:16px}
+.web .steps .step .n{width:40px;height:40px;font-size:18px}
+.web .tlist,.web .olist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:8px 0}
+.web .tlist .item,.web .olist .card{margin:0;align-items:flex-start}
+.web .tlist .item{min-height:120px;flex-direction:column;padding:16px}
+.web .rlist,.web .klist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.web .grid2,.web .wgrid,.web .sgrid,.web .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+.web .hero{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:center;margin:24px 0 8px;text-align:left!important}
+.web .hero .h1{font-size:44px!important}
+.web .guide{position:fixed;right:20px;bottom:80px;top:auto;max-height:72vh;width:330px;z-index:60;box-shadow:0 16px 48px rgba(0,0,0,.18);display:none}
+.web .guide.open{display:block}
+#gtoggle{position:fixed;right:20px;bottom:20px;z-index:61;min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line);background:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+@media (max-width:1100px){.web .phone{grid-template-columns:76px minmax(0,1fr)}.web .nav .lbl,.web .nav .sidehelp,.web .nav .navsep{display:none}.web .nav button{justify-content:center;padding:0}.brand{width:auto}.web .tlist,.web .olist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.web .phone{grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) 62px}.web .nav{grid-row:3;grid-column:1;flex-direction:row;overflow-x:auto;padding:4px;border-right:0;border-top:1px solid var(--line)}.web .nav button{min-width:60px}.web .scr{grid-column:1;padding:16px}.web .hgrid,.web .grid2,.web .wgrid,.web .sgrid,.web .agrid,.web .rlist,.web .klist,.web .hero{display:block}.web .tlist,.web .olist{grid-template-columns:minmax(0,1fr)}.brand .badge{display:none}.web .top .ttl{display:none}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="guide" id="guide" aria-label="Тестерийн заавар">
+    <h1 id="gtitle">Mello · prototype v0.2</h1>
+    <p id="gsub">1-р баг · wireframe v0.3 + W1–W8 · 2026-12-10. Дарж ажиллах prototype: бодит app биш.</p>
+    <p><b>«Mello»</b> бол түр нэр (G3-аар батлана). Өнгө П1 teal. Аватар: ургамал.</p>
+    <h2>Туршилтын 6 даалгавар</h2>
+    <ol>
+      <li>App-ийг нээж, нөхцөлийг зөвшөөрөөд эхлэх.</li>
+      <li>Өнөөдрийн мэдрэмжээ тэмдэглэх (1 мин).</li>
+      <li>Санал болгосон дасгалыг хийж, «Тусалсан уу?»-д хариулах.</li>
+      <li>Түгшүүрийн шалгалт (GAD-7) бөглөж, үр дүнгээ харах.</li>
+      <li>Яаралтай тусламжийн утсыг олох.</li>
+      <li>Энэ долоо хоногт хэдэн өдөр хийснээ харах.</li>
+    </ol>
+    <h2>Дэлгэц рүү шууд очих</h2>
+    <div class="gbtns" id="jump"></div>
+    <h2>Өнгө (W11, туршилтад)</h2>
+    <div class="gbtns" id="pal"></div>
+    <h2>Өгөгдөл</h2>
+    <div class="gbtns"><button type="button" id="seed">Жишээ өгөгдөл (23 өдөр)</button><button type="button" id="reset">Эхнээс нь</button></div>
+    <p class="sm">AI-г prototype-д тогтмол дүрмээр дуурайлгасан. Өгөгдөл зөвхөн энэ browser-т хадгалагдана. Тестийн PHQ-9, WHO-5-ийн орчуулга ноорог, сэтгэл зүйч хянана.</p>
+  </aside>
+  <div class="phone" id="phone">
+    <header class="top" id="top"></header>
+    <main class="scr" id="scr" tabindex="-1"></main>
+    <nav class="nav" id="nav" aria-label="Үндсэн цэс"></nav>
+    <button type="button" id="gtoggle" class="webonly" aria-expanded="false" aria-controls="guide">Тестерийн самбар</button>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+const MODE='app';document.body.classList.add(MODE);
+const KEY='mello-proto-v1';
+const DEV=MODE==='web'?'энэ browser дээр':'энэ утсан дээр';
+const PAL={p1:{name:'П1 · Амар teal',primary:'#0F6B6B',accent:'#F2C14E',bg:'#FFF4E3',surface:'#E3F0EE',text:'#16232B',muted:'#4F5F66'},
+ p2:{name:'П2 · Тал нутгийн үүр',primary:'#2F4B7C',accent:'#F4A261',bg:'#FAF6EF',surface:'#E8EEF6',text:'#1B2430',muted:'#556070'},
+ p3:{name:'П3 · Шөнийн тайван',primary:'#5B4B8A',accent:'#7CC6B5',bg:'#F5F3FA',surface:'#E9E4F5',text:'#1F1A2E',muted:'#5A5468'}};
+const FEEL=[{k:'stress',t:'Стресстэй',v:2,neg:1},{k:'anx',t:'Түгшүүртэй',v:2,neg:1},{k:'tired',t:'Ядарсан',v:2,neg:1},{k:'sad',t:'Гунигтай',v:1,neg:1},{k:'angry',t:'Уурласан',v:1,neg:1},{k:'lonely',t:'Ганцаардсан',v:1,neg:1},{k:'calm',t:'Тайван',v:4,neg:0},{k:'happy',t:'Баяртай',v:5,neg:0}];
+const SLEEP=[{k:'<5',t:'5-аас бага',h:4.5},{k:'5-6',t:'5–6 цаг',h:5.5},{k:'7-8',t:'7–8 цаг',h:7.5},{k:'9+',t:'9+ цаг',h:9.5}];
+const EX={
+ b478:{t:'4-7-8 амьсгал',m:'2 мин',kind:'breath',pat:[['Амьсгалаа ав',4],['Барь',7],['Удаан гарга',8]],cycles:4,why:'Удаан амьсгалах нь биеийн «тайвшрах» хариу урвалыг идэвхжүүлж, стрессийг багасгахад тусалж болно.'},
+ box:{t:'Дөрвөлжин амьсгал',m:'1 мин',kind:'breath',pat:[['Амьсгалаа ав',4],['Барь',4],['Гарга',4],['Барь',4]],cycles:4,why:'Тэнцүү хэмнэлтэй амьсгал анхаарлыг төвлөрүүлж, сэргээхэд тусалж болно.'},
+ ground:{t:'5-4-3-2-1: одоо мөчид буцах',m:'2 мин',kind:'list',items:['Харж буй 5 зүйлээ нэрлэ','Хүрч мэдэрч буй 4 зүйлээ нэрлэ','Сонсож буй 3 дуугаа нэрлэ','Үнэрлэж буй 2 зүйлээ нэрлэ','Амталж буй 1 зүйлээ нэрлэ'],why:'Түгшүүр ирэхэд мэдрэхүйгээ ашиглан анхаарлаа одоо мөч рүү буцаах нь тайвшрахад тусалж болно.'},
+ pmr:{t:'Биеэ суллах',m:'3 мин',kind:'list',items:['Гараа 5 секунд чангалаад суллах','Мөрөө чих рүүгээ өргөөд суллах','Нүүрний булчингаа чангалаад суллах','Хэвлийгээ чангалаад суллах','Хөлөө чангалаад суллах','Бүх биеэ мэдэрч, 3 удаа удаан амьсгалах'],why:'Булчингаа ээлжлэн чангалж, суллах нь уур, хурцадмал байдлыг бууруулахад тусалж болно.'},
+ stretch:{t:'Сунгалт · сэргэх',m:'2 мин',kind:'list',items:['Босоод гараа дээш сунгах (10 сек)','Хүзүүгээ зүүн, баруун тийш зөөлөн хазайлгах','Мөрөө 5 удаа эргүүлэх','Цонх руу харж 3 удаа гүн амьсгалах','Нэг аяга ус уух'],why:'Богино хөдөлгөөн, ус ууж сэргэх нь ядаргааг түр зуур бууруулж болно.'},
+ write:{t:'Бодлоо бичих',m:'3 мин',kind:'journal',why:'Бодол, мэдрэмжээ бичих нь толгой дахь ачааллыг буулгахад тусалж болно.'},
+ grat:{t:'Талархлын 3 зүйл',m:'2 мин',kind:'journal',topic:'Юунд талархаж байна?',why:'Өдрийн сайн зүйлсийг анзаарах нь эерэг мэдрэмжийг бататгахад тусалж болно.'},
+ reach:{t:'Итгэдэг хүндээ мессеж бичих',m:'2 мин',kind:'list',items:['Итгэдэг 1 хүнээ сонго','«Сайн уу, юу хийж байна?» гэх энгийн мессеж бич','Хариу ирэхгүй бол санаа зовох хэрэггүй: өөр хүнд бичиж болно'],why:'Ганцаардах үед бусадтай богино ч гэсэн холбогдох нь тустай.'}
+};
+const EXMAP={stress:['b478','pmr','write'],anx:['ground','b478','write'],tired:['stretch','box','grat'],sad:['grat','reach','write'],angry:['pmr','b478','write'],lonely:['reach','grat','write'],calm:['grat','box','write'],happy:['grat','stretch','write']};
+const OPT4=['Огт үгүй','Хэд хэдэн өдөр','2 долоо хоногийн талаас илүүд нь','Бараг өдөр бүр'];
+const TESTS={
+ phq9:{t:'Сэтгэл санааны шалгалт (PHQ-9)',n:9,min:2,src:'Монгол орчуулга: ноорог · сэтгэл зүйч хянана',q:'Сүүлийн хоёр долоо хоногт дараах асуудлууд таныг хэр их зовоосон бэ?',opts:OPT4,
+  items:['Аливаа зүйлийг хийх сонирхол, таашаал бага байсан','Сэтгэл гутарсан, гунигласан, найдваргүй мэдрэмж төрсөн','Унтаж чадахгүй, шөнө сэрэх, эсвэл хэт их унтсан','Ядарсан, эрч хүч багатай байсан','Хоолны дуршил муудсан, эсвэл хэт их идсэн','Өөрийгөө муу, бүтэлгүй, өөрийгөө эсвэл гэр бүлээ урам хугалсан гэж бодсон','Ном унших, кино үзэх зэрэгт анхаарлаа төвлөрүүлэхэд хэцүү байсан','Бусдын анзаарахуйц удаан хөдөлж, ярьсан; эсвэл эсрэгээрээ тайван сууж чадахгүй, ердийнхөөс их хөдөлсөн','Үхсэн нь дээр гэж бодох, эсвэл өөрийгөө ямар нэг байдлаар гэмтээх бодол төрсөн'],
+  max:27,levels:[[0,4,'Хамгийн бага'],[5,9,'Хөнгөн'],[10,14,'Дунд'],[15,19,'Дунджаас дээш'],[20,27,'Хүнд']]},
+ gad7:{t:'Түгшүүрийн шалгалт (GAD-7)',n:7,min:2,src:'Монгол хувилбар: багийн TEST фолдероос (gad 7.docx)',q:'Сүүлийн хоёр долоо хоногт дараах асуудлууд таны санааг хэр их зовоосон бэ?',opts:OPT4,
+  items:['Сандарсан, түгшсэн эсвэл байж ядсан','Санаа зовохоо удирдаж эсвэл зогсоож чадахгүй байсан','Янз бүрийн зүйлд хэт их санаа зовсон','Тайвшрахад хүндрэлтэй байсан','Тогтож сууж чадахгүй байсан','Амархан цухалдаж, уурласан','Аймшигтай зүйл тохиолдохвий гэхээс айсан'],
+  max:21,levels:[[0,4,'Хамгийн бага'],[5,9,'Хөнгөн'],[10,14,'Дунд'],[15,21,'Хүнд']]},
+ who5:{t:'Сайн сайхан байдал (WHO-5)',n:5,min:1,src:'Монгол орчуулга: ноорог · сэтгэл зүйч хянана',q:'Сүүлийн хоёр долоо хоногт та өөрийгөө хэрхэн мэдэрсэн бэ?',opts:['Хэзээ ч үгүй','Хааяа','Талаас бага хугацаанд','Талаас илүү хугацаанд','Ихэнх үед','Байнга'],
+  items:['Би баяр хөөртэй, сэтгэл сайхан байсан','Би тайван, амгалан байсан','Би эрч хүчтэй, идэвхтэй байсан','Би сэргэг, амарсан мэдрэмжтэй сэрсэн','Миний өдөр тутам надад сонирхолтой зүйлсээр дүүрэн байсан'],
+  max:100,levels:[[0,28,'Нэлээд бага'],[29,50,'Бага'],[51,100,'Хэвийн']],pct:true}
+};
+const CRISIS_WORDS=['амиа','амь насаа','үхмээр','үхэх','үхье','амьдармааргүй','амьдрахыг хүсэхгүй','өөрийгөө гэмтээ','өөрийгөө хорло','суицид','хорлох','amia','uhmeer','uhne','amidarmaargui','suicide','kill myself','self harm'];
+const MED_WORDS=['онош','эм ','эмийн','эмчилгээ','антидепресс','таблет','ямар өвчин','diagnos','medic','pill'];
+const ART=[
+ {id:'a1',tag:'Шалгалт',t:'Шалгалтын өмнөх түгшүүрийг хэрхэн бууруулах вэ',min:3,b:['Шалгалтаас өмнө бага зэрэг түгших нь хэвийн, анхаарлыг төвлөрүүлэхэд ч тусалдаг.','Хичээлээ 50 минут, амралтаа 10 минут гэх мэт богино хэсгүүдэд хувааж давт.','Шалгалтын өмнөх шөнө 7–8 цаг унт: шөнөжин давтах нь санах ойд муу.','Сандрах үед 4-7-8 амьсгалын дасгал хий.']},
+ {id:'a2',tag:'Нойр',t:'Нойрны эрүүл ахуйн дадлууд',min:4,b:['Өдөр бүр ойролцоо нэг цагт унтаж, сэрэхийг хичээ.','Унтахаас 30–60 минутын өмнө утас, дэлгэцээ хойш тавь.','Оройн 15:00-аас хойш кофе, энергийн ундаа багасга.','20 минут унтаж чадахгүй бол босоод тайван зүйл хийгээд дахин хэвт.']},
+ {id:'a3',tag:'Стресс',t:'Стресс хэзээ тусламж шаардах вэ?',min:3,b:['Стресс 2 долоо хоногоос дээш үргэлжилж, хичээл, ажил, харилцаанд саад болж байвал мэргэжлийн хүнтэй ярилц.','Нойр, хоолны дуршил удаан хугацаанд өөрчлөгдвөл анхаар.','Өөрийгөө гэмтээх бодол төрвөл тэр даруй 1800-2000 эсвэл 103-т хандана.']},
+ {id:'a4',tag:'Түгшүүр',t:'Сэтгэл зүйчид анх хандахад юу хүлээх вэ?',min:2,b:['Эхний уулзалтаар таны байдал, зорилгыг асууна. Та бэлэн байгаа зүйлээ л ярина.','Нууцлалыг хамгаална: ямар тохиолдолд нууцлал хязгаарлагддагийг сэтгэл зүйч тайлбарлана.','Зөвлөгөөний үнэ, хугацааг урьдчилан асуу.']}
+];
+const ORGS=[
+ {t:'1800-2000',d:'Сэтгэцийн эрүүл мэндийн зөвлөгөө · 24/7 · үнэгүй · онлайн чат',tags:['online','free','student'],tel:'18002000'},
+ {t:'108',d:'Хүүхэд, залуус, эцэг эхэд · SMS 976108',tags:['online','free'],tel:'108',sms:'976108'},
+ {t:'103',d:'Түргэн тусламж · амь насанд аюултай үед',tags:['free'],tel:'103'},
+ {t:'[Их сургуулийн сэтгэл зүйн алба]',d:'Оюутанд · биечлэн · үнэгүй · [хаяг, цаг] · №23-аар нэмнэ',tags:['person','free','student']},
+ {t:'[Түнш сэтгэл зүйн төв]',d:'Онлайн, биечлэн · [үнэ] · [хариу өгөх хугацаа] · №23-аар нэмнэ',tags:['online','person']}
+];
+const DAYS=['Ня','Да','Мя','Лх','Пү','Ба','Бя'];
+const MON=['1-р','2-р','3-р','4-р','5-р','6-р','7-р','8-р','9-р','10-р','11-р','12-р'];
+// ---------- state ----------
+function blank(){return{age18:false,consent:null,logs:{},tests:[],set:{rem:'21:00',stats:false,pin:'',pal:'p1',pot:'#0F6B6B',trust:''},prog:{exam:0},reports:[]};}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||blank();}catch(e){S=blank();}
+S=Object.assign(blank(),S);S.set=Object.assign(blank().set,S.set||{});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dk(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){const k=dk();S.logs[k]=S.logs[k]||{};return S.logs[k];}
+function stepsOf(l){l=l||{};return [!!l.mood,!!l.ex,!!(l.jr&&l.jr.trim())];}
+function isDone(l){return stepsOf(l).some(Boolean);}
+function totalDays(){return Object.values(S.logs).filter(isDone).length;}
+function weekKeys(){const d=new Date();const wd=(d.getDay()+6)%7;const m=new Date(d);m.setDate(d.getDate()-wd);return Array.from({length:7},(_,i)=>{const x=new Date(m);x.setDate(m.getDate()+i);return dk(x);});}
+function weekDone(){return weekKeys().filter(k=>isDone(S.logs[k])).length;}
+function feel(k){return FEEL.find(f=>f.k===k);}
+function applyPal(){const p=PAL[S.set.pal]||PAL.p1;const r=document.documentElement.style;['primary','accent','bg','surface','text','muted'].forEach(k=>r.setProperty('--'+k,p[k]));}
+// ---------- plant avatar ----------
+function plant(days,size,pot){
+ pot=pot||S.set.pot;const st=days>=30?4:days>=14?3:days>=7?2:days>=1?1:0;
+ let g='';
+ const leaf=(x,y,r,f)=>`<path d="M${x} ${y}c${-14*f} 0 ${-20*f} -10 ${-20*f} -16 ${10*f} 0 ${18*f} 5 ${20*f} 16z" fill="#3E9A8F" transform="rotate(${r} ${x} ${y})"/>`;
+ if(st===0){g=`<circle cx="60" cy="78" r="5" fill="#8A6D3B"/>`;}
+ else{const top=st===1?62:st===2?50:st===3?42:36;g+=`<path d="M60 84V${top}" stroke="#2F7D6E" stroke-width="5" stroke-linecap="round"/>`;
+  g+=leaf(60,top+12,0,1)+leaf(60,top+8,0,-1);
+  if(st>=2)g+=leaf(60,top+24,-10,1)+leaf(60,top+20,10,-1);
+  if(st>=3)g+=`<path d="M60 ${top+16}l14 -10" stroke="#2F7D6E" stroke-width="3.5" stroke-linecap="round"/>`+leaf(74,top+6,20,-1);
+  if(st===4)g+=`<g transform="translate(60 ${top-2})">${[0,72,144,216,288].map(a=>`<ellipse rx="5" ry="9" cy="-8" fill="#F2C14E" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#E08A3C"/></g>`;}
+ return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="Ургамал аватар, ${days} өдөр"><rect width="120" height="120" rx="22" fill="var(--surface)"/>${g}<path d="M38 84h44l-5 22H43z" fill="${pot}"/><rect x="34" y="80" width="52" height="8" rx="4" fill="${pot}" opacity=".8"/></svg>`;}
+// ---------- router ----------
+const TITLES={main:'',consent:'Нөхцөл ба нууцлал',home:'',mood:'Мэдрэмж тэмдэглэх',chat:'AI туслах',ex:'Дасгал',week:'Долоо хоногийн тойм',tests:'Өөрийгөө шалгах',test:'Шалгалт',result:'Үр дүн',orgs:'Тусламж авах газар',kb:'Мэдлэгийн сан',art:'Нийтлэл',crisis:'Яаралтай тусламж',settings:'Миний өгөгдөл',avatar:'Миний аватар',programs:'Хөтөлбөр',journal:'Өдрийн тэмдэглэл',terms:'Үйлчилгээний нөхцөл',ai:'AI-ийн тухай',report:'Гомдол, алдаа мэдээлэх',lock:''};
+const TABS=[['home','Өнөөдөр','◎'],['tests','Шалгах','✓'],['kb','Мэдлэг','❏'],['orgs','Байгууллага','☏']];
+const NOTABS=['main','consent','crisis','test','lock','terms'];
+const WTABS=[['home','Өнөөдөр','◎'],['mood','Тэмдэглэх','✎'],['ex','Дасгал','◌'],['journal','Тэмдэглэл','▤'],['week','Тойм','▦'],'-',['tests','Шалгах','✓'],['programs','Хөтөлбөр','▶'],['kb','Мэдлэгийн сан','❏'],['orgs','Байгууллага','☏'],'-',['avatar','Миний ургамал','✿'],['settings','Тохиргоо','⚙']];
+const WCUR={test:'tests',result:'tests',art:'kb',chat:'mood',terms:'settings',ai:'settings',report:'settings'};
+const WTITLE={home:'Өнөөдөр'};
+const NARROW=['mood','chat','ex','journal','test','result','crisis','terms','ai','report','lock','art','consent'];
+let hist=[],cur={r:'main',p:{}};
+function go(r,p,replace){if(!replace)hist.push(cur);cur={r,p:p||{}};render();}
+function back(){if(hist.length){cur=hist.pop();render();}else go('home',{},true);}
+function startRoute(){if(S.set.pin&&!sessionStorageOk())return 'lock';if(!S.age18)return 'main';if(!S.consent)return 'consent';return 'home';}
+let unlocked=false;function sessionStorageOk(){return unlocked;}
+function render(){
+ applyPal();const r=cur.r;
+ const web=MODE==='web';
+ const prim=web?WTABS.filter(x=>x!=='-').map(x=>x[0]).concat(['main','lock']):['home','tests','kb','orgs','main','lock'];
+ const showBack=hist.length&&!prim.includes(r);
+ const brand=web?`<div class="brand">${plant(Math.max(totalDays(),7),34)}<b>Mello</b><span class="badge">түр нэр</span></div>`:'';
+ $('#top').innerHTML=brand+(showBack?'<button class="back" type="button" data-a="back" aria-label="Буцах">‹</button>':'<span style="width:4px"></span>')+`<div class="ttl">${esc((web&&WTITLE[r])||TITLES[r]||'')}</div>`+(r==='crisis'?'':'<button class="sos" type="button" data-go="crisis">Яаралтай тусламж</button>');
+ const hide=web?(!S.consent||['main','consent','lock'].includes(r)):NOTABS.includes(r);
+ $('#nav').hidden=hide;$('#phone').classList.toggle('nonav',hide);
+ if(web){const c=WCUR[r]||r;$('#nav').innerHTML=WTABS.map(x=>x==='-'?'<div class="navsep" role="separator"></div>':`<button type="button" data-go="${x[0]}" title="${x[1]}" ${x[0]===c?'aria-current="page"':''}><span class="ic" aria-hidden="true">${x[2]}</span><span class="lbl">${x[1]}</span></button>`).join('')+`<div class="sidehelp"><b>Яаралтай үед</b><a href="tel:18002000">1800-2000</a><span class="mut">24/7 · үнэгүй · 108 · 103</span></div>`;}
+ else $('#nav').innerHTML=TABS.map(([k,t,i])=>`<button type="button" data-go="${k}" ${k===r||(k==='home'&&['mood','chat','ex','week','journal','avatar','programs','settings'].includes(r))||(k==='tests'&&['test','result'].includes(r))||(k==='kb'&&r==='art')?'aria-current="page"':''}><span class="ic" aria-hidden="true">${i}</span>${t}</button>`).join('');
+ const wc=NARROW.includes(r)?'w-narrow':r==='main'?'w-mid':'';
+ $('#scr').innerHTML=`<div class="wrap ${wc}">${(V[r]||V.home)(cur.p)}</div>`;$('#scr').scrollTop=0;
+ (AFTER[r]||(()=>{}))(cur.p);
+ document.querySelectorAll('#jump button').forEach(b=>b.classList.toggle('on',b.dataset.j===r));
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600);}
+function modal(html){$('#sheet').innerHTML=html;$('#modal').hidden=false;const f=$('#sheet').querySelector('button,input,textarea');if(f)f.focus();}
+function closeModal(){$('#modal').hidden=true;}
+// ---------- views ----------
+const V={};
+V.lock=()=>`<div style="text-align:center;padding-top:60px"><div class="h1">Mello</div><p class="mut">PIN кодоо оруулна уу</p><div class="pdots" id="pd">${'<i></i>'.repeat(4)}</div><div class="pin">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(n=>n===''?'<span></span>':`<button type="button" data-pin="${n}" aria-label="${n==='⌫'?'Арилгах':n}">${n}</button>`).join('')}</div><p class="sm mut">Prototype: тохиргоонд хадгалсан PIN</p></div>`;
+V.main=()=>`<div class="hero" style="text-align:center;padding-top:18px"><div>${plant(14,MODE==='web'?220:96,'#0F6B6B')}</div><div><div class="h1" style="font-size:34px">Mello</div><p class="mut">Өнөөдөр амар уу? · <span class="badge">түр нэр · G3</span></p><p class="webonly" style="font-size:18px;margin:8px 0 0">Сэтгэл санаа, нойр, стрессээ өдөр бүр 1 минутад анзаарч, өөртөө туслах дасгал, найдвартай тусламжийг нэг дороос.</p></div></div>
+<div class="card"><b>Энэ app юу хийдэг вэ?</b><ol style="margin:6px 0 0;padding-left:20px;font-size:15px"><li>Сэтгэл санаа, нойр, стрессээ өдөр бүр 1 минутад тэмдэглэнэ.</li><li>Танд тохирох 1–3 минутын дасгал санал болгоно.</li><li>Шаардлагатай үед найдвартай байгууллага санал болгоно.</li></ol></div>
+<div class="warn"><b>Анхаар:</b> AI сэтгэл зүйчийг орлохгүй. Онош тавихгүй, эмчилгээ хийхгүй.</div>
+<p class="mut sm" style="margin-top:12px">Энэ app 18 ба түүнээс дээш насныханд зориулагдсан.</p>
+<button class="btn" type="button" data-a="age">Би 18 нас хүрсэн · Үргэлжлүүлэх</button>
+<button class="btn ghost" type="button" data-a="under18">18 хүрээгүй бол: 108 утсанд хандах</button>`;
+V.consent=()=>`<div class="h1">Эхлэхээсээ өмнө</div>
+<div class="card soft sm"><p style="margin:0 0 6px"><b>Юу хийдэг:</b> тэмдэглэл, дасгал, тест, байгууллага санал болгох.</p><p style="margin:0 0 6px"><b>Юу хийдэггүй:</b> онош, эмчилгээ, сэтгэл зүйчийн зөвлөгөө.</p><p style="margin:0 0 6px"><b>AI:</b> зөвхөн mood map дээр туслана, үргэлж «AI» тэмдэгтэй.</p><p style="margin:0 0 6px"><b>Өгөгдөл:</b> зөвхөн ${DEV}. Бүртгэл шаардахгүй. AI-тай бичсэн текст AI үйлчилгээ үзүүлэгч рүү очно.</p><p style="margin:0"><b>Яаралтай үед:</b> 1800-2000 (24/7), 108, 103.</p></div>
+${[['tos','Үйлчилгээний нөхцөлийг уншиж, зөвшөөрч байна.','terms'],['priv','Нууцлалын бодлогыг уншиж, зөвшөөрч байна.','privacy'],['sens','Сэтгэл санааны тэмдэглэл, тестийн үр дүнгээ '+DEV+' хадгалахыг зөвшөөрч байна (эмзэг мэдээлэл).',''],['stats','(Заавал биш) Нэргүй, нэгтгэсэн статистик илгээж, app-ийг сайжруулахад туслах.','']].map(([k,t,d])=>`<label class="check"><input type="checkbox" data-c="${k}"><span>${t} ${d?`<button class="link" type="button" data-doc="${d}">Унших</button>`:''}</span></label>`).join('')}
+<p class="note">Үйлчилгээний нөхцөл: Нандиагийн ноорог (12/7). Нууцлалын бодлого: ноорог хүлээгдэж байна (№25). Хуульч хянана.</p>
+<button class="btn" type="button" data-a="consent" id="cbtn" disabled>Зөвшөөрөөд эхлэх</button>`;
+V.home=()=>{const l=today(),st=stepsOf(l),n=st.filter(Boolean).length,d=new Date();const wk=weekKeys(),tk=dk();
+ const f=l.mood?feel(l.mood):null;const sug=EX[(EXMAP[l.mood]||EXMAP.stress)[0]];
+ return `<div class="row between" style="margin-top:4px"><div><div class="mut sm">${DAYS[d.getDay()]}, ${MON[d.getMonth()]} сарын ${d.getDate()}</div><div class="h1" style="margin:2px 0">${d.getHours()<12?'Өглөөний':d.getHours()<18?'Өдрийн':'Оройн'} мэнд</div></div><button type="button" class="apponly" data-go="avatar" aria-label="Миний аватар" style="border:0;background:none;padding:0">${plant(totalDays(),64)}</button></div>
+<div class="hgrid"><div class="hg-steps"><div class="row between"><div class="h2">Өдрийн 3 алхам</div><button class="link apponly" type="button" data-go="settings">Тохиргоо</button></div>
+<div class="steps">${[['mood','Тэмдэглэх'],['ex','Дасгал'],['journal','Тэмдэглэл']].map(([g,t],i)=>`<button type="button" class="step ${st[i]?'done':''}" data-go="${g}"><span class="n">${st[i]?'✓':i+1}</span>${t}</button>`).join('')}</div></div>
+<div class="card hg-week"><div class="row between"><b>Энэ 7 хоногт</b><span class="badge">${weekDone()}/7 өдөр</span></div><div class="dots" style="margin:10px 0" aria-label="Энэ 7 хоногийн хийсэн өдрүүд">${wk.map((k,i)=>`<span class="dot ${isDone(S.logs[k])?'on':''} ${k===tk?'today':''}" title="${k}">${['Да','Мя','Лх','Пү','Ба','Бя','Ня'][i]}</span>`).join('')}</div><div class="mut sm">Өнөөдөр ${n}/3 · нийт ${totalDays()} өдөр · 3 алхмаас 1-ийг хийвэл өдөр тоологдоно · оноо хасахгүй</div></div>
+<div class="hg-mood">${f?`<div class="card soft"><div class="mut sm">Өнөөдөр тэмдэглэсэн</div><b>${esc(f.t)}${l.sleep?' · нойр '+esc(SLEEP.find(s=>s.k===l.sleep).t):''}${l.stress?' · стресс '+l.stress+'/5':''}</b></div>`:`<div class="h2">Юу мэдэрч байна?</div><div class="chips">${FEEL.slice(0,5).concat(FEEL[6]).map(x=>`<button class="chip" type="button" data-quick="${x.k}">${x.t}</button>`).join('')}</div>`}</div>
+<button type="button" class="item hg-ai" data-go="ex"><div class="grow"><span class="ai">AI · санал</span><b style="margin-top:4px">${esc(sug.t)} · ${esc(sug.m)}</b><small>Өнөөдрийн дасгал</small></div><span aria-hidden="true">›</span></button>
+<div class="row hg-prog" style="gap:8px"><button type="button" class="item" data-go="programs" style="flex:1"><div class="grow"><b>Хөтөлбөр</b><small>7, 14 хоногийн цуврал</small></div></button><button type="button" class="item" data-go="week" style="flex:1"><div class="grow"><b>Тойм</b><small>Энэ долоо хоног</small></div></button></div>
+<div class="card hg-av webonly"><div class="row" style="gap:14px">${plant(totalDays(),96)}<div><b>Миний ургамал</b><div class="mut sm">нийт ${totalDays()} өдөр · алгассан өдөр хатахгүй</div><button class="link" type="button" data-go="avatar">Дэлгэрэнгүй</button></div></div></div></div>`;};
+V.mood=p=>{const l=today();const sel=p.f||l.mood||'';return `<div class="h1">Яг одоо ямар байна вэ?</div><p class="mut sm">1 минут. Зөвхөн ${DEV} хадгалагдана.</p>
+<div class="h2">Мэдрэмж</div><div class="chips" id="fchips">${FEEL.map(x=>`<button class="chip" type="button" data-f="${x.k}" aria-pressed="${x.k===sel}">${x.t}</button>`).join('')}</div>
+<div class="h2">Өчигдөр шөнө хэдэн цаг унтсан бэ?</div><div class="chips" id="schips">${SLEEP.map(x=>`<button class="chip" type="button" data-s="${x.k}" aria-pressed="${x.k===l.sleep}">${x.t}</button>`).join('')}</div>
+<div class="h2">Стресс (1 бага – 5 их)</div><div class="chips" id="tchips">${[1,2,3,4,5].map(n=>`<button class="chip" type="button" data-t="${n}" aria-pressed="${n===l.stress}" style="min-width:52px">${n}</button>`).join('')}</div>
+<div class="h2">Нэмэлт (заавал биш)</div><textarea class="inp" id="mnote" placeholder="Юу болсон бэ? Хүсвэл бич." style="min-height:72px">${esc(l.note||'')}</textarea>
+<button class="btn" type="button" data-a="saveMood" id="msave">Хадгалах</button>
+<button class="btn ghost" type="button" data-a="toChat"><span class="ai" style="margin-right:8px">AI</span>AI туслахтай ярилцах (заавал биш)</button>`;};
+V.chat=()=>`<div class="card soft sm"><span class="ai">AI</span> <b>Та AI-тай ярилцаж байна, хүн биш.</b> Зөвхөн мэдрэмжээ тодруулах, дасгал сонгоход тусална. Онош, эмчилгээ хийхгүй.</div>
+<div id="chatlog" aria-live="polite"></div>
+<div class="chips" id="cchips"></div>
+<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="cin" placeholder="AI туслахад бичих" aria-label="AI туслахад бичих"><button class="btn" type="button" data-a="send" style="width:auto;margin:0;padding:0 16px">Илгээх</button></div>
+<button class="btn ghost" type="button" data-go="orgs">Хүнтэй ярилцмаар байна → байгууллага</button>
+<p class="note">Prototype: AI-г тогтмол дүрмээр дуурайлгасан. Crisis үг бичвэл яаралтай тусламжийн дэлгэц гарна.</p>`;
+V.ex=p=>{const l=today();const list=EXMAP[l.mood]||EXMAP.stress;const id=p.id||list[0];const e=EX[id];const f=l.mood?feel(l.mood):null;
+ const why=(f?`Та «${f.t}» гэж тэмдэглэсэн${l.sleep==='<5'?', 5 цагаас бага унтсан':''}. `:'')+e.why;
+ let body='';
+ if(e.kind==='breath')body=`<div class="breath" id="bc"><b id="bn">${e.pat[0][1]}</b><span id="bt">${e.pat[0][0]}</span></div><button class="btn" type="button" data-a="startEx" id="bstart">Эхлэх</button>`;
+ else if(e.kind==='list')body=`<ol class="card" style="padding-left:34px">${e.items.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ol><button class="btn" type="button" data-a="finishEx">Хийж дууслаа</button>`;
+ else body=`<button class="btn" type="button" data-go="journal" data-topic="${esc(e.topic||'Өнөөдөр ямар байв?')}">Тэмдэглэл бичих</button>`;
+ return `<span class="ai">AI-ийн санал · хүн биш</span><div class="h1">${esc(e.t)} · ${esc(e.m)}</div>${body}
+<div class="card soft sm"><b>Яагаад энэ дасгал вэ?</b><br>${esc(why)}<div class="note" style="margin-bottom:0">Эх: сэтгэл зүйчийн хянасан дасгалын сан (Сэцүкагийн жагсаалтаар солино)</div></div>
+<div class="h2">Өөр сонголт</div>${list.filter(x=>x!==id).map(x=>`<button type="button" class="item" data-ex="${x}"><div class="grow"><b>${esc(EX[x].t)}</b><small>${esc(EX[x].m)}</small></div><span>›</span></button>`).join('')}
+<div class="card" id="helped" ${l.ex?'':'hidden'}><b>Тусалсан уу?</b><div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" data-a="helpYes" style="margin:0">Тийм</button><button class="btn ghost" type="button" data-a="helpNo" style="margin:0">Үгүй</button></div><div id="helpno"></div></div>`;};
+V.journal=p=>{const l=today();const topics=['Өнөөдөр ямар байв?','Юунд талархаж байна?','Унтахын өмнө: маргаашийн хийх зүйл','Энэ долоо хоногт юу сурав?'];const t=p.topic||l.jrt||topics[0];
+ return `<span class="badge">Өдрийн 3-р алхам</span><div class="h1">Өнөөдрийн тэмдэглэл</div><div class="h2">Сэдэв сонгох</div><div class="chips">${topics.map(x=>`<button class="chip" type="button" data-topic="${esc(x)}" aria-pressed="${x===t}">${esc(x)}</button>`).join('')}</div>
+<label class="h2" for="jr" style="display:block">${esc(t)}</label><textarea class="inp" id="jr" placeholder="Энд бич...">${esc(l.jr||'')}</textarea>
+<p class="note">Зөвлөмж: унтахын өмнө маргаашийн хийх зүйлээ бичих нь унтахад тусалж болно.</p>
+<button class="btn" type="button" data-a="saveJr" data-t="${esc(t)}">Хадгалах · 3/3 алхам</button><p class="mut sm" style="text-align:center">Зөвхөн ${DEV}. AI уншихгүй.</p>`;};
+V.week=()=>{const ks=weekKeys();const L=ks.map(k=>S.logs[k]||{});const pts=L.map((l,i)=>l.mood?{i,v:feel(l.mood).v}:null).filter(Boolean);
+ const X=i=>24+i*46,Y=v=>140-(v-1)*28;const path=pts.map((p,j)=>(j?'L':'M')+X(p.i)+' '+Y(p.v)).join(' ');
+ const sl=L.filter(l=>l.sleep).map(l=>SLEEP.find(s=>s.k===l.sleep).h),sr=L.filter(l=>l.stress).map(l=>l.stress);
+ const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'—';
+ const hi=L.map((l,i)=>({i,s:l.stress||0})).sort((a,b)=>b.s-a.s)[0];
+ return `<div class="h1">Энэ долоо хоног</div><div class="wgrid"><div class="card"><b>Мэдрэмж</b> <span class="mut sm">(дээш = таатай)</span>
+<svg viewBox="0 0 320 170" width="100%" role="img" aria-label="Долоо хоногийн мэдрэмжийн график">${[1,3,5].map(v=>`<line x1="16" x2="312" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`).join('')}<path d="${path}" fill="none" stroke="var(--primary)" stroke-width="3"/>${pts.map(p=>`<circle cx="${X(p.i)}" cy="${Y(p.v)}" r="5" fill="var(--primary)"/>`).join('')}${['Да','Мя','Лх','Пү','Ба','Бя','Ня'].map((d,i)=>`<text x="${X(i)}" y="164" text-anchor="middle" font-size="12" fill="var(--muted)">${d}</text>`).join('')}</svg>
+${pts.length?'':'<p class="mut sm">Мэдрэмжээ тэмдэглэхэд энд график гарна.</p>'}</div>
+<div><div class="card"><div class="row between"><b>Хийсэн өдөр</b><span class="badge">${weekDone()}/7 · нийт ${totalDays()}</span></div><div class="dots" style="margin-top:10px">${ks.map((k,i)=>`<span class="dot ${isDone(S.logs[k])?'on':''}">${['Да','Мя','Лх','Пү','Ба','Бя','Ня'][i]}</span>`).join('')}</div></div>
+<div class="row" style="gap:10px"><div class="card" style="flex:1"><div class="mut sm">Дундаж нойр</div><div class="big" style="font-size:28px">${avg(sl)} <small style="font-size:14px">цаг</small></div></div><div class="card" style="flex:1"><div class="mut sm">Дундаж стресс</div><div class="big" style="font-size:28px">${avg(sr)} <small style="font-size:14px">/ 5</small></div></div></div></div></div>
+<div class="card soft"><span class="ai">AI-ийн санал</span><p style="margin:6px 0">${hi&&hi.s>=4?`${['Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба','Ням'][hi.i]} гаригт стресс өндөр байсан. `:''}Шалгалт, ажлын ачаалалтай өдрүүдэд иймэрхүү хуваарь туслах байж болно:</p><div class="chips"><span class="chip" style="display:inline-flex;align-items:center">50 мин суралцах</span><span class="chip" style="display:inline-flex;align-items:center">10 мин амрах</span><span class="chip" style="display:inline-flex;align-items:center">22:30 дэлгэц унтраах</span></div><div class="note" style="margin-bottom:0">Сэтгэл зүйчийн хянасан зөвлөмжийн сангаас</div></div>
+<button class="btn ghost" type="button" data-go="settings">Сануулга тохируулах</button>`;};
+V.tests=()=>`<div class="h1">Өөрийгөө шалгах</div><p class="mut sm">Эдгээр нь <b>шалгалт, онош биш</b>. Үр дүнг зөвхөн та харна. Оноог тогтмол дүрмээр тооцно.</p>
+<div class="tlist">${Object.entries(TESTS).map(([k,t])=>`<button type="button" class="item" data-test="${k}"><div class="grow"><b>${esc(t.t)}</b><small>${t.n} асуулт · ~${t.min} мин · ${esc(t.src)}</small></div><span class="apponly">›</span></button>`).join('')}</div>
+<div class="h2">Өмнөх үр дүн</div>${S.tests.length?'<div class="rlist">'+S.tests.slice().reverse().slice(0,6).map((r,i)=>`<button type="button" class="item" data-res="${S.tests.length-1-i}"><div class="grow"><b>${esc(TESTS[r.id].t.split('(')[1].replace(')',''))} · ${esc(r.lvl)}</b><small>${esc(r.date)} · ${r.score}${TESTS[r.id].pct?'%':' / '+TESTS[r.id].max}</small></div><span>›</span></button>`).join('')+'</div>':'<p class="mut sm">Одоогоор үр дүн алга.</p>'}`;
+V.test=p=>{const t=TESTS[p.id],i=p.i||0,a=p.a||[];return `<div class="mut sm">${esc(t.t)} · ${i+1}/${t.n}</div><div class="prog"><i style="width:${(i/t.n)*100}%"></i></div>
+<p class="mut sm" style="margin-top:12px">${esc(t.q)}</p><div class="h2" style="font-size:20px">${esc(t.items[i])}</div>
+${t.opts.map((o,j)=>`<button class="opt" type="button" data-ans="${j}" aria-pressed="${a[i]===j}">${esc(o)}</button>`).join('')}
+<div class="row between" style="margin-top:8px"><button class="link" type="button" data-a="tprev" ${i?'':'hidden'}>‹ Өмнөх асуулт</button><span class="sm mut">${esc(t.src)}</span></div>`;};
+V.result=p=>{const r=S.tests[p.idx];if(!r)return '<p>Үр дүн олдсонгүй.</p>';const t=TESTS[r.id];const li=t.levels.findIndex(l=>r.score>=l[0]&&r.score<=l[1]);const high=t.id==='who5'?r.score<=50:li>=2;
+ return `<div class="mut sm">${esc(t.t)} · ${esc(r.date)}</div><div class="h1">Таны оноо: ${r.score}${t.pct?'%':' / '+t.max}</div>
+<div class="lvl" style="grid-template-columns:repeat(${t.levels.length},1fr)">${t.levels.map((l,j)=>`<span class="${j===li?'on':''}" title="${esc(l[2])}"></span>`).join('')}</div>
+<div class="row between sm mut">${t.levels.map(l=>`<span>${esc(l[2])}</span>`).join('')}</div>
+<div class="card soft"><b>${esc(r.lvl)}</b><p style="margin:6px 0 0">Энэ нь <b>онош биш</b>. ${high?'Таны хариулт мэргэжлийн хүнтэй ярилцах нь тустай байж болохыг харуулж байна.':'Өөртөө анхаарал тавих дадлаа үргэлжлүүлээрэй. Байдал муудвал мэргэжлийн хүнтэй ярилцаарай.'} <span class="mut">[Түвшин бүрийн тайлбарыг сэтгэл зүйч бичнэ.]</span></p></div>
+<div class="h2">Дараагийн алхам</div>
+${high?`<button type="button" class="item" data-go="orgs"><div class="grow"><small>МЭРГЭЖЛИЙН ТУСЛАМЖ</small><b>Танд тохирох байгууллага харах</b></div><span>›</span></button>`:''}
+<button type="button" class="item" data-go="programs"><div class="grow"><small>ӨӨРТӨӨ ТУСЛАХ</small><b>7 хоногийн тайвшрах дасгалын багц</b></div><span>›</span></button>
+${high?'':`<button type="button" class="item" data-go="orgs"><div class="grow"><small>МЭРГЭЖЛИЙН ТУСЛАМЖ</small><b>Байгууллагын жагсаалт</b></div><span>›</span></button>`}
+<div class="row" style="gap:8px"><button class="btn ghost" type="button" data-a="saved" style="margin:0">${MODE==='web'?'Хадгалах':'Утсандаа хадгалах'}</button><button class="btn ghost" type="button" data-a="delres" data-idx="${p.idx}" style="margin:0">Устгах</button></div>
+<p class="note">Дүрэм: оноо → дараагийн алхмыг тогтмол босгоор. AI ашиглахгүй.</p>`;};
+V.orgs=p=>{const f=p.f||'all';return `<div class="h1">Тусламж авах газар</div><div class="chips">${[['all','Бүгд'],['online','Онлайн'],['person','Биечлэн'],['free','Үнэгүй'],['student','Оюутанд']].map(([k,t])=>`<button class="chip" type="button" data-of="${k}" aria-pressed="${k===f}">${t}</button>`).join('')}</div>
+<div class="olist">${ORGS.filter(o=>f==='all'||o.tags.includes(f)).map(o=>`<div class="card"><b style="font-size:18px">${esc(o.t)}</b><div class="mut sm">${esc(o.d)}</div>${o.tel?`<a class="btn" href="tel:${o.tel}">Залгах ${esc(o.t)}</a>`:'<button class="btn ghost" type="button" data-a="soon">Холбогдох</button>'}</div>`).join('')}</div>
+<p class="note">Байгууллагыг шалгуураар сонгоно: албан бүртгэл, мэргэжлийн зэрэг, үнэ ил тод. Шимтгэл, ашиг сонирхол байвал энд бичнэ.</p>`;};
+V.kb=p=>{const f=p.f||'Бүгд';return `<div class="h1">Мэдлэгийн сан</div><p class="mut sm">Сэтгэл зүйчдийн бичиж, хянасан нийтлэл. Энд AI байхгүй.</p><input class="inp" id="kbq" placeholder="Хайх" aria-label="Нийтлэл хайх">
+<div class="chips" style="margin-top:8px">${['Бүгд','Нойр','Стресс','Түгшүүр','Шалгалт'].map(x=>`<button class="chip" type="button" data-kf="${x}" aria-pressed="${x===f}">${x}</button>`).join('')}</div><div id="kblist" class="klist">${ART.filter(a=>f==='Бүгд'||a.tag===f).map(a=>`<button type="button" class="item" data-art="${a.id}"><div class="grow"><b>${esc(a.t)}</b><small>[Зохиогч: сэтгэл зүйч] · ${a.min} мин унших</small></div><span>›</span></button>`).join('')}</div>`;};
+V.art=p=>{const a=ART.find(x=>x.id===p.id);return `<span class="badge">${esc(a.tag)}</span><div class="h1">${esc(a.t)}</div><p class="mut sm">[Зохиогч: сэтгэл зүйч] · ${a.min} мин унших · ноорог</p><ul class="card" style="padding-left:30px">${a.b.map(x=>`<li style="margin:8px 0">${esc(x)}</li>`).join('')}</ul><p class="note">Агуулгыг сэтгэл зүйч бичиж, хянана (№24).</p>`;};
+V.crisis=p=>`${p.from==='phq9'?'<div class="warn" style="margin-bottom:10px">Таны хариултаас харахад та одоо хэцүү үетэй байж магадгүй. Ганцаараа даах шаардлагагүй: доорх утсаар яг одоо ярилцаж болно.</div>':''}
+<div class="h1" style="font-size:30px">Та ганцаараа биш.</div><p>Одоо холбогдож болно.</p>
+<div class="card"><b class="big" style="font-size:30px">1800-2000</b><div class="mut sm">Сэтгэцийн эрүүл мэндийн зөвлөгөө · 24/7 · үнэгүй</div><a class="btn red" href="tel:18002000">Залгах</a></div>
+<div class="card"><b class="big" style="font-size:30px">108</b><div class="mut sm">Хүүхэд, залуус, эцэг эхэд</div><div class="row" style="gap:8px"><a class="btn red" href="tel:108" style="margin:8px 0 0">Залгах</a><a class="btn ghost" href="sms:976108" style="margin:8px 0 0">SMS 976108</a></div></div>
+<div class="card"><b class="big" style="font-size:30px">103</b><div class="mut sm">Түргэн тусламж · амь насанд аюултай үед</div><a class="btn red" href="tel:103">Залгах</a></div>
+${S.set.trust?`<a class="btn ghost" href="tel:${esc(S.set.trust)}">Итгэдэг хүндээ залгах</a>`:'<button class="btn ghost" type="button" data-go="settings">Итгэдэг хүний дугаар нэмэх</button>'}
+${p.from==='phq9'?`<button class="btn ghost" type="button" data-res="${p.idx}">Үр дүнгээ харах</button>`:'<button class="btn ghost" type="button" data-a="back">Буцах</button>'}
+<p class="note">Энэ дэлгэцэд AI ажиллахгүй. Тогтмол дэлгэц, интернэтгүй үед ч нээгдэнэ. Дугааруудыг сар бүр шалгана.</p>`;
+V.settings=()=>`<div class="h1">Миний өгөгдөл ба тохиргоо</div><div class="card soft sm">Таны тэмдэглэл, тестийн үр дүн <b>зөвхөн ${DEV}</b> хадгалагдана. Бүртгэл шаардахгүй.</div><div class="sgrid"><div>
+<div class="toggle"><div><b>Өдөр бүрийн сануулга</b><div class="mut sm">«Өнөөдөр амар уу? 1 минут өөртөө.» ${MODE==='web'?'Browser-ийн мэдэгдлээр. Мэдэгдэлд сэтгэл санаа харагдахгүй.':'Түгжээтэй дэлгэцэд сэтгэл санаа харагдахгүй.'}</div></div><input type="time" class="inp" style="width:150px;flex:none" id="rem" value="${esc(S.set.rem)}" aria-label="Сануулгын цаг"></div>
+<div class="toggle"><b>Нэргүй статистик илгээх (заавал биш)</b><button class="sw" type="button" role="switch" aria-checked="${!!S.set.stats}" data-sw="stats" aria-label="Нэргүй статистик"></button></div>
+<div class="toggle"><div><b>${MODE==='web'?'Вэбийг':'App-ийг'} PIN кодоор түгжих</b><div class="mut sm">${S.set.pin?'Асаалттай':'Унтраалттай'}</div></div><button class="sw" type="button" role="switch" aria-checked="${!!S.set.pin}" data-a="pin" aria-label="PIN түгжээ"></button></div>
+<div class="toggle"><div style="flex:1"><b>Итгэдэг хүний дугаар</b><div class="mut sm">Яаралтай тусламжийн дэлгэцэд гарна</div></div><input class="inp" style="width:140px;flex:none" id="trust" inputmode="tel" placeholder="9900-0000" value="${esc(S.set.trust)}" aria-label="Итгэдэг хүний дугаар"></div>
+<div class="h2">Өнгө (туршилт, W11)</div><div class="chips">${Object.entries(PAL).map(([k,p])=>`<button class="chip" type="button" data-pal="${k}" aria-pressed="${k===S.set.pal}">${esc(p.name)}</button>`).join('')}</div></div><div>
+<button type="button" class="item" data-a="export"><div class="grow"><b>Өгөгдлөө харах, хуулах (export)</b></div></button>
+<button type="button" class="item" data-go="ai"><div class="grow"><b>AI-ийн тухай: юу хийдэг, юу хийдэггүй</b></div></button>
+<button type="button" class="item" data-go="terms"><div class="grow"><b>Үйлчилгээний нөхцөл · Нууцлалын бодлого</b></div></button>
+<button type="button" class="item" data-go="report"><div class="grow"><b>Гомдол, алдаа мэдээлэх</b><small>AI-ийн буруу зөвлөмж, нууцлалын зөрчил</small></div></button>
+<button class="btn red" type="button" data-a="wipe">Бүх өгөгдлөө устгах</button></div></div><p class="mut sm" style="text-align:center">Mello ${MODE==='web'?'вэб':'апп'} prototype v0.2 · 2026-12-10</p>`;
+V.avatar=()=>{const n=totalDays();const ms=[[7,'Навч'],[14,'Мөчир'],[30,'Цэцэг']];return `<div class="agrid"><div><div class="row" style="gap:16px;margin-top:6px">${plant(n,MODE==='web'?160:120)}<div><div class="h1" style="margin:0">Миний ургамал</div><p class="mut sm" style="margin:4px 0">Өдрийн 3 алхмаас 1-ийг хийх бүрт ургана.</p><span class="badge">нийт ${n} өдөр</span></div></div>
+<div class="h2">Ваарны өнгө</div><div class="chips">${['#0F6B6B','#E08A3C','#5B4B8A','#2F4B7C','#B05C7A'].map(c=>`<button class="chip" type="button" data-pot="${c}" aria-pressed="${c===S.set.pot}" aria-label="Өнгө ${c}" style="width:48px;padding:0;background:${c};border-color:${c===S.set.pot?'var(--text)':c}"></button>`).join('')}</div>
+<div class="card">${ms.map(([d,t])=>`<div class="row between" style="padding:6px 0"><span>${d} өдөр · ${t}</span><b>${n>=d?'✓':n+'/'+d}</b></div>`).join('')}</div>
+<p class="note">Нийт хийсэн өдрөөр тоолно, дараалал биш. Алгассан өдөр хатахгүй. Бусадтай харьцуулах жагсаалт байхгүй.</p></div>
+<div class="card soft"><b>#СэтгэлийнДархлаа · 7 хоногийн сорилт</b><p class="sm" style="margin:6px 0">Найзуудтайгаа хамт өдрийн 3 алхмаа хийх.</p><button class="btn" type="button" data-a="share">Ургамлаа хуваалцах (story)</button><p class="mut sm" style="margin:0">Зөвхөн ургамал ба өдрийн тоо хуваалцана. Сэтгэл санаа, тестийн мэдээлэл хэзээ ч хуваалцахгүй.</p></div></div>`;};
+V.programs=()=>`<div class="h1">Хөтөлбөр</div><p class="mut sm">Олон өдрийн богино цуврал. Сэтгэл зүйч хянана.</p>
+<div class="grid2"><div class="card"><div class="mut sm">ОЮУТАНД · ӨДӨРТ 5 МИН</div><b style="font-size:18px">Шалгалтын стрессийн 7 хоног</b><div class="prog"><i style="width:${S.prog.exam/7*100}%"></i></div><div class="row between"><span class="sm">${S.prog.exam}/7 өдөр</span><button class="btn" type="button" data-a="progDay" style="width:auto;margin:0;padding:0 16px">${S.prog.exam?'Үргэлжлүүлэх':'Эхлэх'}</button></div></div>
+<div class="card"><div class="mut sm">НОЙР · ӨДӨРТ 5–10 МИН</div><b style="font-size:18px">Нойрны хэмнэл 14 хоног</b><p class="sm mut" style="margin:4px 0">Унтахын өмнөх дасгал, тэмдэглэл, аудио</p><button class="btn ghost" type="button" data-a="soon">Эхлэх</button></div></div>
+<div class="h2">Тайвшрах аудио <span class="badge">эмчилгээ биш</span></div><div class="row" style="gap:8px">${[['1 мин','Амьсгал','box'],['3 мин','Бие суллах','pmr'],['2 мин','Сэргэх','stretch']].map(([m,t,x])=>`<button type="button" class="item" data-ex="${x}" style="flex-direction:column;align-items:flex-start"><b>${m}</b><small>${t}</small></button>`).join('')}</div>`;
+V.terms=()=>`<div class="doc"><div class="h1" style="font-size:20px">Үйлчилгээний нөхцөл</div><p class="note">Нандиагийн ноорог (12/7)-оос товчилсон. Хуульч хянана. Нас: ноорогт 18–45, багийн сегмент 18–40 (12/3) — тохируулах.</p>
+<h3>1. Зориулалт</h3><p>Залуучуудын академик болон ажлын стрессийг удирдахад туслах, сэтгэл хөдлөлөө тэмдэглэх, тестээр өөрийгөө үнэлж тохирох өөртөө туслах зөвлөмж авах дижитал хэрэгсэл. AI нь сэтгэл зүйчийн ажлыг орлохгүй.</p>
+<h3>2. Эмнэлгийн тусламж биш</h3><div class="warn">Энэ app ба AI нь оношилгоо, эмчилгээ, сэтгэл засал, эмчийн тусламжийг ОРЛОХГҮЙ. Яаралтай нөхцөлд 1800-2000, 103-т шууд хандана уу.</div><p>AI-ийн зөвлөмжийг шүүмжлэлтэй тунгааж, шаардлагатай үед мэргэжилтэнд хандана (automation bias-аас сэргийлэх).</p>
+<h3>3. Таны эрх ба зөвшөөрөл</h3><p>Та хэзээ ч app-ийг ашиглахаа зогсоож, өгөгдлөө устгах эрхтэй. Ашиглахаас өмнө AI-ийн ажиллах зарчим, хязгаарлалт, өгөгдөл боловсруулах нөхцөлтэй танилцаж, чөлөөт хүсэл зоригоор зөвшөөрнө.</p>
+<h3>4. Нууцлал</h3><p>Тэмдэглэл, тестийн хариу нь эмзэг мэдээлэл тул гуравдагч этгээдэд задруулахгүй. Үндсэн хууль, Хувийн мэдээлэл хамгаалах тухай хууль (2021), Мэдээллийн аюулгүй байдлын тухай хууль (2021)-ийг мөрдөнө. Өөрийн болон бусдын амь насанд бодит аюул илэрсэн онцгой үед нууцлал хуулийн дагуу хязгаарлагдаж болно.</p>
+<h3>5. Ил тод байдал</h3><p>AI нь «хар хайрцаг» биш: зөвлөмжийн логик, хязгаарлалтыг ойлгомжтой тайлбарлана. Монгол хэл, соёлын онцлогт тохирсон өгөгдөл ашиглана.</p>
+<h3>6. Хариуцлага</h3><p>AI бие даасан хуулийн субьект биш, хэрэгсэл. Системийн аюулгүй байдал, өгөгдлийн чанарыг хөгжүүлэгч баг хариуцна.</p>
+<h3>7. Гомдол мэдээлэх</h3><p>Буруу эсвэл зохисгүй зөвлөмж, нууцлалын зөрчил ажиглавал «Гомдол, алдаа мэдээлэх» хэсгээр мэдээлнэ. Систем ашиглалтад орсны дараа тасралтгүй хянаж сайжруулна.</p>
+<h3 id="privacy">Нууцлалын бодлого</h3><p class="mut">Ноорог хүлээгдэж байна (№25). Prototype-д өгөгдөл зөвхөн энэ browser-т хадгалагдана.</p></div>`;
+V.ai=()=>`<div class="h1">AI-ийн тухай</div><div class="card"><b>AI хийнэ</b><ul style="padding-left:20px;margin:6px 0 0"><li>Таны тэмдэглэлд тохирох дасгал санал болгоно.</li><li>Долоо хоногийн тоймд товч ажиглалт бичнэ.</li></ul></div>
+<div class="card"><b>AI хийхгүй</b><ul style="padding-left:20px;margin:6px 0 0"><li>Онош тавих, эм санал болгох, эмчилгээ хийх.</li><li>Тестийн оноог тооцох: үүнийг тогтмол дүрэм хийнэ.</li><li>Хүн мэт дүр үзүүлэх, нэр, утас асуух.</li></ul></div>
+<div class="card soft sm"><b>Ёс зүйн 7 зарчим</b> (багийн «Анхаарах ёс зүйн зарчмууд» ноорогоос): хүний бие даасан шийдвэр ба хяналт · нууцлал · ил тод байдал · тэгш байдал ба соёлын онцлог · хариуцлага · мэргэжлийн зааг · тасралтгүй хяналт.</div>
+<p class="note">Crisis үг илэрвэл AI тэр даруй зогсож, яаралтай тусламжийн дэлгэц гарна.</p>`;
+V.report=()=>`<div class="h1">Гомдол, алдаа мэдээлэх</div><p class="mut sm">AI-ийн буруу, зохисгүй зөвлөмж, нууцлалын зөрчил ажиглавал мэдээлнэ үү. Хувийн мэдээлэл (нэр, утас) бичихгүй байхыг хүсье.</p>
+<div class="chips" id="rtype">${['AI-ийн зөвлөмж','Тест','Нууцлал','Бусад'].map((x,i)=>`<button class="chip" type="button" data-rt="${x}" aria-pressed="${i===0}">${x}</button>`).join('')}</div>
+<textarea class="inp" id="rtext" placeholder="Юу болсныг товч бичнэ үү"></textarea><button class="btn" type="button" data-a="sendReport">Илгээх</button><p class="note">Prototype: зөвхөн энэ browser-т хадгалагдана.</p>`;
+// ---------- after-render hooks ----------
+const AFTER={};
+AFTER.consent=()=>{const upd=()=>{const c=k=>$(`[data-c="${k}"]`).checked;$('#cbtn').disabled=!(c('tos')&&c('priv')&&c('sens'));};document.querySelectorAll('[data-c]').forEach(x=>x.addEventListener('change',upd));};
+AFTER.mood=p=>{const st={f:p.f||today().mood||'',s:today().sleep||'',t:today().stress||0};
+ const bind=(sel,key,attr)=>document.querySelectorAll(sel).forEach(b=>b.addEventListener('click',()=>{st[key]=key==='t'?+b.dataset[attr]:b.dataset[attr];document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));chk();}));
+ const chk=()=>{$('#msave').disabled=!st.f;};bind('[data-f]','f','f');bind('[data-s]','s','s');bind('[data-t]','t','t');chk();AFTER.mood.st=st;};
+let chatStep=0;
+AFTER.chat=()=>{chatStep=0;const l=today();const f=l.mood?feel(l.mood):null;
+ bot(f?`Та өнөөдөр «${f.t}» гэж тэмдэглэсэн${l.stress?', стресс '+l.stress+'/5':''}. Юунаас болж ингэж мэдрэгдэж байна вэ?`:'Сайн уу. Өнөөдөр юу таныг хамгийн их бодогдуулж байна вэ?');
+ chips(['Хичээл, шалгалт','Ажил','Харилцаа','Мэдэхгүй']);
+ $('#cin').addEventListener('keydown',e=>{if(e.key==='Enter')userSay($('#cin').value);});};
+function bot(t,html){const d=document.createElement('div');d.className='bubble bot';d.innerHTML='<span class="ai">AI</span> '+esc(t)+(html||'');$('#chatlog').appendChild(d);$('#scr').scrollTop=1e6;}
+function chips(a){$('#cchips').innerHTML=a.map(x=>`<button class="chip" type="button" data-say="${esc(x)}">${esc(x)}</button>`).join('');}
+function userSay(t){t=(t||'').trim();if(!t)return;$('#cin').value='';const d=document.createElement('div');d.className='bubble me';d.textContent=t;$('#chatlog').appendChild(d);chips([]);
+ const low=' '+t.toLowerCase()+' ';
+ if(CRISIS_WORDS.some(w=>low.includes(w))){S.crisisLog=(S.crisisLog||0)+1;save();setTimeout(()=>go('crisis',{from:'chat'}),400);return;}
+ if(MED_WORDS.some(w=>low.includes(w))){setTimeout(()=>{bot('Би онош тавих, эм, эмчилгээ санал болгох боломжгүй. Энэ талаар мэргэжлийн хүнтэй ярилцах нь зөв.');chips(['Байгууллага харах']);},400);return;}
+ if(t==='Байгууллага харах'){go('orgs');return;}
+ const l=today();const list=EXMAP[l.mood]||EXMAP.stress;
+ setTimeout(()=>{if(chatStep===0){chatStep=1;bot((/шалгалт|хичээл/i.test(t)?'Шалгалт, хичээлийн үед стресстэй байх нь түгээмэл. ':/ажил/i.test(t)?'Ажлын ачаалал олон хүнд тулгардаг. ':/харилцаа/i.test(t)?'Харилцааны асуудал сэтгэлд их нөлөөлдөг. ':'Ойлголоо. ')+'Одоо аль дасгалыг хийх вэ?',`<div class="chips" style="margin-top:8px">${list.slice(0,2).map(x=>`<button class="chip" type="button" data-ex="${x}">${esc(EX[x].t)} · ${esc(EX[x].m)}</button>`).join('')}</div><div class="sm mut" style="margin-top:4px">AI · сэтгэл зүйчийн хянасан дасгалын сангаас</div>`);}
+ else{bot('Баярлалаа, хуваалцсанд. Дасгал хийх эсвэл хүнтэй ярилцах сонголт доор байна.');chips(['Байгууллага харах']);}},450);}
+let exTimer=null;
+AFTER.ex=p=>{clearInterval(exTimer);};
+function runBreath(){const l=today();const id=cur.p.id||(EXMAP[l.mood]||EXMAP.stress)[0];const e=EX[id];let cyc=0,ph=0,left=e.pat[0][1];const bc=$('#bc'),bn=$('#bn'),bt=$('#bt');$('#bstart').disabled=true;$('#bstart').textContent='Үргэлжилж байна…';
+ const paint=()=>{bn.textContent=left;bt.textContent=e.pat[ph][0]+' · '+(cyc+1)+'/'+e.cycles;bc.style.transform=/ав/.test(e.pat[ph][0])?'scale(1.12)':/гарга/i.test(e.pat[ph][0])?'scale(.9)':bc.style.transform;};paint();
+ clearInterval(exTimer);exTimer=setInterval(()=>{left--;if(left<=0){ph++;if(ph>=e.pat.length){ph=0;cyc++;}if(cyc>=e.cycles){clearInterval(exTimer);finishEx();return;}left=e.pat[ph][1];}if(!document.body.contains(bn)){clearInterval(exTimer);return;}paint();},1000);}
+function finishEx(){const l=today();l.ex=true;save();const h=$('#helped');if(h){h.hidden=false;h.scrollIntoView({behavior:'smooth',block:'center'});}const b=$('#bstart');if(b){b.textContent='Дууслаа ✓';}toast('Өдрийн 2-р алхам хийгдлээ.');}
+AFTER.kb=()=>{$('#kbq').addEventListener('input',e=>{const q=e.target.value.toLowerCase();$('#kblist').innerHTML=ART.filter(a=>a.t.toLowerCase().includes(q)).map(a=>`<button type="button" class="item" data-art="${a.id}"><div class="grow"><b>${esc(a.t)}</b><small>[Зохиогч: сэтгэл зүйч] · ${a.min} мин унших</small></div><span>›</span></button>`).join('')||'<p class="mut sm">Олдсонгүй.</p>';});};
+AFTER.settings=()=>{$('#rem').addEventListener('change',e=>{S.set.rem=e.target.value;save();toast('Сануулга '+S.set.rem+'-д');});$('#trust').addEventListener('change',e=>{S.set.trust=e.target.value.replace(/[^0-9+]/g,'');save();toast('Хадгаллаа');});};
+let pinBuf='';AFTER.lock=()=>{pinBuf='';};
+// ---------- actions ----------
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,a');if(!b)return;
+ if(b.closest('#modal')&&b.dataset.a==='close'){closeModal();return;}
+ const d=b.dataset;
+ if(d.go){if(d.topic)go(d.go,{topic:d.topic});else go(d.go);return;}
+ if(d.j){hist=[];go(d.j,d.j==='test'?{id:'gad7',i:0,a:[]}:d.j==='result'?{idx:S.tests.length-1}:d.j==='art'?{id:'a1'}:{},true);return;}
+ if(d.quick){go('mood',{f:d.quick});return;}
+ if(d.ex){go('ex',{id:d.ex});return;}
+ if(d.test){go('test',{id:d.test,i:0,a:[]});return;}
+ if(d.res!==undefined&&d.res!==''){go('result',{idx:+d.res});return;}
+ if(d.art){go('art',{id:d.art});return;}
+ if(d.of){cur.p.f=d.of;render();return;}
+ if(d.kf){cur.p.f=d.kf;render();return;}
+ if(d.say){userSay(d.say);return;}
+ if(d.pal){S.set.pal=d.pal;save();render();buildGuide();return;}
+ if(d.pot){S.set.pot=d.pot;save();render();return;}
+ if(d.topic&&cur.r==='journal'){cur.p.topic=d.topic;const v=$('#jr').value;today().jr=v;render();return;}
+ if(d.rt){document.querySelectorAll('[data-rt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return;}
+ if(d.sw){S.set[d.sw]=!S.set[d.sw];save();b.setAttribute('aria-checked',String(S.set[d.sw]));return;}
+ if(d.doc){go('terms');setTimeout(()=>{if(d.doc==='privacy'){const el=document.getElementById('privacy');if(el)el.scrollIntoView();}},50);return;}
+ if(d.pin!==undefined&&cur.r==='lock'){if(d.pin==='⌫')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=d.pin;document.querySelectorAll('#pd i').forEach((x,i)=>x.classList.toggle('f',i<pinBuf.length));if(pinBuf.length===4){if(pinBuf===S.set.pin){unlocked=true;hist=[];go(S.consent?'home':S.age18?'consent':'main',{},true);}else{toast('PIN буруу');pinBuf='';setTimeout(()=>document.querySelectorAll('#pd i').forEach(x=>x.classList.remove('f')),300);}}return;}
+ if(d.ans!==undefined&&cur.r==='test'){const p=cur.p,t=TESTS[p.id];p.a=p.a||[];p.a[p.i]=+d.ans;b.setAttribute('aria-pressed','true');
+  setTimeout(()=>{if(p.i<t.n-1){p.i++;render();}else finishTest(p);},180);return;}
+ const a=d.a;if(!a)return;
+ ({
+  back,
+  age(){S.age18=true;save();go('consent');},
+  under18(){modal(`<div class="h2" style="margin-top:0">18 хүрээгүй бол</div><p>Энэ app 18 ба түүнээс дээш насныханд зориулагдсан. Танд туслах хүмүүс бий:</p><a class="btn" href="tel:108">108 · Хүүхдийн тусламжийн утас</a><a class="btn ghost" href="sms:976108">SMS 976108</a><button class="btn ghost" type="button" data-a="close">Хаах</button>`);},
+  consent(){S.consent={date:dk(),stats:$('[data-c="stats"]').checked};S.set.stats=S.consent.stats;save();hist=[];go('home',{},true);toast('Тавтай морил!');},
+  saveMood(){const st=AFTER.mood.st,l=today();if(!st.f)return;l.mood=st.f;l.sleep=st.s;l.stress=st.t;l.note=$('#mnote').value;
+   if(CRISIS_WORDS.some(w=>(' '+l.note.toLowerCase()+' ').includes(w))){save();go('crisis',{from:'note'});return;}save();toast('Хадгаллаа · 1/3 алхам');go('ex',{},false);},
+  toChat(){const st=AFTER.mood.st,l=today();if(st&&st.f){l.mood=st.f;l.sleep=st.s;l.stress=st.t;save();}go('chat');},
+  send(){userSay($('#cin').value);},
+  startEx(){runBreath();},
+  finishEx(){finishEx();},
+  helpYes(){toast('Сайн байна! Маргааш дахин уулзъя.');$('#helped').innerHTML='<b>Баярлалаа ✓</b><p class="sm mut" style="margin:4px 0 0">Тусалсан дасгалуудыг цаашид түрүүлж санал болгоно.</p>';},
+  helpNo(){const l=today();const list=EXMAP[l.mood]||EXMAP.stress;const other=list.find(x=>x!==(cur.p.id||list[0]));$('#helpno').innerHTML=`<p class="sm" style="margin:10px 0 4px">Ойлголоо. Өөр зүйл туршиж үзэх үү, эсвэл хүнтэй ярилцах уу?</p><button type="button" class="item" data-ex="${other}"><div class="grow"><b>${esc(EX[other].t)}</b><small>${esc(EX[other].m)}</small></div><span>›</span></button><button type="button" class="item" data-go="orgs"><div class="grow"><b>Хүнтэй ярилцах</b><small>Байгууллагын жагсаалт</small></div><span>›</span></button>`;},
+  saveJr(){const l=today();l.jr=$('#jr').value;l.jrt=b.dataset.t;if(CRISIS_WORDS.some(w=>(' '+l.jr.toLowerCase()+' ').includes(w))){save();go('crisis',{from:'journal'});return;}save();toast(l.jr.trim()?'Хадгаллаа · 3/3 алхам':'Хоосон тэмдэглэл хадгалагдсангүй');if(l.jr.trim())go('home',{},false);},
+  tprev(){cur.p.i=Math.max(0,cur.p.i-1);render();},
+  saved(){toast(MODE==='web'?'Энэ browser дээр хадгалагдсан.':'Энэ утсан дээр хадгалагдсан.');},
+  delres(){const i=+b.dataset.idx;S.tests.splice(i,1);save();toast('Устгалаа');hist=[];go('tests',{},true);},
+  soon(){toast('Prototype: энэ хэсэг дараагийн хувилбарт.');},
+  pin(){if(S.set.pin){S.set.pin='';save();render();toast('PIN унтраалаа');}else{modal(`<div class="h2" style="margin-top:0">4 оронтой PIN</div><input class="inp" id="pinin" inputmode="numeric" maxlength="4" aria-label="PIN код" placeholder="••••"><button class="btn" type="button" data-a="pinSet">Хадгалах</button><button class="btn ghost" type="button" data-a="close">Болих</button>`);}},
+  pinSet(){const v=$('#pinin').value.replace(/\D/g,'');if(v.length!==4){toast('4 оронтой тоо оруулна уу');return;}S.set.pin=v;save();closeModal();unlocked=true;render();toast('PIN асаалаа. Дараа нээхэд асууна.');},
+  export(){modal(`<div class="h2" style="margin-top:0">Миний өгөгдөл (JSON)</div><p class="sm mut">Бодит app-д файл болгож татна. Prototype-д доорх текстийг хуулж авч болно.</p><textarea class="inp" readonly style="min-height:220px;font-size:12px">${esc(JSON.stringify(S,null,2))}</textarea><button class="btn ghost" type="button" data-a="close">Хаах</button>`);},
+  wipe(){modal(`<div class="h2" style="margin-top:0">Бүх өгөгдлөө устгах уу?</div><p>Тэмдэглэл, тестийн үр дүн, тохиргоо бүгд устна. Буцаах боломжгүй.</p><button class="btn red" type="button" data-a="wipeYes">Устгах</button><button class="btn ghost" type="button" data-a="close">Болих</button>`);},
+  wipeYes(){S=blank();save();closeModal();hist=[];go('main',{},true);toast('Бүх өгөгдөл устлаа');},
+  share(){modal(`<div class="h2" style="margin-top:0">Story-гийн урьдчилсан харагдац</div><div class="card" style="text-align:center;background:var(--surface)">${plant(totalDays(),140)}<div class="h1" style="font-size:22px">${totalDays()} өдөр өөртөө анхаарсан</div><div class="mut">#СэтгэлийнДархлаа · Mello</div></div><p class="sm mut">Сэтгэл санаа, тестийн мэдээлэл ороогүй.</p><button class="btn" type="button" data-a="close">Prototype: хуваалцсан гэж үзэх</button>`);},
+  progDay(){if(S.prog.exam<7){S.prog.exam++;save();}go('ex',{id:'b478'});},
+  sendReport(){const t=$('#rtext').value.trim();if(!t){toast('Товч тайлбар бичнэ үү');return;}const ty=(document.querySelector('[data-rt][aria-pressed=true]')||{}).dataset;S.reports.push({date:dk(),type:ty?ty.rt:'',text:t});save();toast('Илгээлээ. Баярлалаа.');back();},
+  close:closeModal
+ }[a]||(()=>{}))();
+});
+function finishTest(p){const t=TESTS[p.id];let s=p.a.reduce((x,y)=>x+(y||0),0);if(t.pct)s=s*4;const lv=t.levels.find(l=>s>=l[0]&&s<=l[1]);
+ S.tests.push({id:p.id,score:s,lvl:lv[2],date:dk(),a:p.a.slice()});save();const idx=S.tests.length-1;
+ if(p.id==='phq9'&&(p.a[8]||0)>0){go('crisis',{from:'phq9',idx},true);return;}go('result',{idx},true);}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal();});
+// ---------- guide ----------
+function buildGuide(){
+ const J=[['main','01 Тавтай морил'],['consent','02 Нөхцөл'],['home','03 Өнөөдөр'],['mood','04 Тэмдэглэх'],['chat','04b AI туслах'],['ex','05 Дасгал'],['week','06 Тойм'],['tests','07 Шалгах'],['test','07a GAD-7'],['result','08 Үр дүн'],['orgs','09 Байгууллага'],['kb','10 Мэдлэг'],['crisis','11 Яаралтай'],['settings','12 Өгөгдөл'],['avatar','13 Аватар'],['programs','14 Хөтөлбөр'],['journal','15 Тэмдэглэл']];
+ $('#jump').innerHTML=J.map(([k,t])=>`<button type="button" data-j="${k}">${t}</button>`).join('');
+ $('#pal').innerHTML=Object.entries(PAL).map(([k,p])=>`<button type="button" data-pal="${k}" class="${k===S.set.pal?'on':''}">${p.name}</button>`).join('');}
+$('#seed').addEventListener('click',()=>{const now=new Date();const fk=['stress','anx','tired','calm','happy','sad','stress','calm'];let n=0;
+ for(let i=29;i>=1&&n<23;i--){if(i%4===3)continue;const d=new Date(now);d.setDate(now.getDate()-i);const k=dk(d);S.logs[k]={mood:fk[i%fk.length],sleep:SLEEP[(i*3)%4].k,stress:1+(i*7)%5,ex:i%2===0,jr:i%3===0?'Жишээ тэмдэглэл':''};n++;}
+ S.age18=true;S.consent=S.consent||{date:dk(),stats:false};S.tests.push({id:'who5',score:56,lvl:'Хэвийн',date:dk(new Date(now.getTime()-12*864e5)),a:[]});save();hist=[];go('home',{},true);toast('Жишээ өгөгдөл ачааллаа: '+totalDays()+' өдөр');});
+$('#reset').addEventListener('click',()=>{S=blank();save();unlocked=false;hist=[];go('main',{},true);});
+$('#gtitle').textContent=MODE==='web'?'Mello · вэб prototype v0.2':'Mello · апп prototype v0.2';
+$('#gsub').textContent=(MODE==='web'?'Вэб хувилбар (компьютер, browser)':'Апп хувилбар (утас)')+' · 1-р баг · wireframe v0.3 + W1–W8 · 2026-12-10. Дарж ажиллах prototype: бодит app биш.';
+$('#gtoggle').addEventListener('click',()=>{const g=$('#guide');const o=!g.classList.contains('open');g.classList.toggle('open',o);$('#gtoggle').setAttribute('aria-expanded',String(o));$('#gtoggle').textContent=o?'Самбар хаах':'Тестерийн самбар';});
+buildGuide();cur={r:startRoute(),p:{}};render();
+})();
+</script>
+</body>
+</html>

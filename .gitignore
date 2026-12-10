@@ -1,0 +1,35 @@
+# secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# native (generated)
+/ios
+/android
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# misc
+*.log
+npm-debug.*
+*.tsbuildinfo
+.DS_Store
+__pycache__/
+
+# team source documents (local only, not for the repo)
+FIle/
