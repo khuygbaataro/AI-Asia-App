@@ -2,9 +2,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { Btn, Card, H2, P, Screen } from '../src/components/ui';
-import { ui } from '../src/content';
-import { useApp } from '../src/state/store';
+import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
+import { ui } from '../../src/content';
+import { useApp } from '../../src/state/store';
 
 export default function Settings() {
   const router = useRouter();

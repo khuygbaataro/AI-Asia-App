@@ -1,8 +1,8 @@
-// Нэг асуулт = нэг дэлгэц. Эрсдэлтэй хариулт илэрвэл тэр даруй дэмжлэгийн карт + 1800-2000.
+// Нэг асуулт = нэг дэлгэц (хичээл маягаар). Эрсдэлтэй хариулт илэрвэл тэр даруй дэмжлэгийн карт + 1800-2000.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { Btn, Card, H2, Label, P, Screen, SupportCard } from '../../src/components/ui';
+import { Btn, Card, DraftBadge, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
 import { assessSafety, isRiskyAnswer, questionsOf, scoreTest } from '../../_review/src/psych/scoring';
@@ -19,17 +19,19 @@ export default function TestRun() {
   const [interrupted, setInterrupted] = useState(false);
   const submitting = useRef(false);
   const t = ui.tests;
+  const close = () => router.replace('/tests');
 
   if (!test || !test.enabled) {
     return (
       <Screen title={t.title}>
-        <Btn label={ui.common.back} onPress={() => router.replace('/tests')} />
+        <Btn label={ui.common.back} onPress={close} />
       </Screen>
     );
   }
 
   const questions = questionsOf(test);
   const q = questions[index];
+  const selected = answers[index];
 
   const finish = async (final: (number | undefined)[]) => {
     const complete = final.filter((v): v is number => v !== undefined);
@@ -49,35 +51,42 @@ export default function TestRun() {
     router.replace(`/tests/result?id=${recordId}`);
   };
 
-  const advance = (final: (number | undefined)[]) => {
+  const advance = () => {
     setInterrupted(false);
-    if (index + 1 >= questions.length) void finish(final);
+    if (index + 1 >= questions.length) void finish(answers);
     else setIndex(index + 1);
   };
 
   if (!started) {
     return (
-      <Screen title={test.name} draft>
-        <P>{test.instruction}</P>
-        {test.period ? <P muted>{test.period}</P> : null}
-        <P muted small>
-          {questions.length} {t.questions} · {ui.common.notDiagnosis}
-        </P>
-        {test.id === 'dass21' ? (
+      <LessonScreen
+        progress={0}
+        onClose={close}
+        footer={<Btn testID="test-start" label={t.start} onPress={() => setStarted(true)} />}
+      >
+        <DraftBadge />
+        <H1>{test.name}</H1>
+        <Card tone="soft">
+          <P>{test.instruction}</P>
+          {test.period ? <P muted>🗓 {test.period}</P> : null}
           <P muted small>
-            {t.dassLink}
+            {questions.length} {t.questions} · {ui.common.notDiagnosis}
           </P>
-        ) : null}
-        <Btn testID="test-start" label={t.start} onPress={() => setStarted(true)} />
-      </Screen>
+          {test.id === 'dass21' ? (
+            <P muted small>
+              {t.dassLink}
+            </P>
+          ) : null}
+        </Card>
+      </LessonScreen>
     );
   }
 
   if (interrupted) {
     return (
-      <Screen title={test.name}>
-        <SupportCard onContinue={() => advance(answers)} />
-      </Screen>
+      <LessonScreen progress={index / questions.length} onClose={close}>
+        <SupportCard onContinue={advance} />
+      </LessonScreen>
     );
   }
 
@@ -85,30 +94,43 @@ export default function TestRun() {
   const showSection = q.sectionTitle && (index === 0 || questions[index - 1]?.section !== q.section);
 
   return (
-    <Screen title={test.name} draft>
+    <LessonScreen
+      progress={index / questions.length}
+      onClose={close}
+      footer={
+        <>
+          <Btn
+            testID="test-next"
+            label={t.next}
+            disabled={selected === undefined}
+            onPress={() => {
+              if (selected === undefined) return;
+              if (isRiskyAnswer(test.id, q, selected)) setInterrupted(true);
+              else advance();
+            }}
+          />
+          {index > 0 ? <Btn kind="ghost" label={ui.common.prev} onPress={() => setIndex(index - 1)} /> : null}
+        </>
+      }
+    >
       <P muted small>
         {index + 1}/{questions.length} {t.progress}
       </P>
       {showSection ? <Label>{q.sectionTitle}</Label> : null}
-      <Card>
-        <H2>{q.text}</H2>
-      </Card>
+      <H2>{q.text}</H2>
       {test.options.map((o) => (
-        <Btn
+        <Tile
           key={o.v}
           testID={`option-${o.v}`}
-          kind={answers[index] === o.v ? 'primary' : 'secondary'}
           label={o.t}
+          selected={selected === o.v}
           onPress={() => {
             const next = [...answers];
             next[index] = o.v;
             setAnswers(next);
-            if (isRiskyAnswer(test.id, q, o.v)) setInterrupted(true);
-            else advance(next);
           }}
         />
       ))}
-      {index > 0 ? <Btn kind="ghost" label={ui.common.prev} onPress={() => setIndex(index - 1)} /> : null}
-    </Screen>
+    </LessonScreen>
   );
 }

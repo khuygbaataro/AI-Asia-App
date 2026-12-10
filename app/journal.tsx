@@ -3,12 +3,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
-import { Btn, Card, Chip, H2, Label, P, Row, Screen } from '../src/components/ui';
+import { MascotSays, useMascotStage } from '../src/components/Mascot';
+import { Btn, Card, Chip, H2, Label, LessonScreen, P, Row } from '../src/components/ui';
 import { ui } from '../src/content';
 import { newId } from '../src/db';
 import { routeAfterText } from '../src/screens/flows';
 import { useApp } from '../src/state/store';
-import { colors, font, radius, space } from '../src/theme';
+import { colors, font, fonts, radius, space } from '../src/theme';
 
 export default function Journal() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function Journal() {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const t = ui.journal;
+  const stage = useMascotStage();
 
   const save = async () => {
     const body = text.trim();
@@ -26,19 +28,18 @@ export default function Journal() {
       return;
     }
     await addJournal({ id: newId(), at: new Date().toISOString(), topic, text: body });
-    const next = routeAfterText(body, null);
-    if (next) {
-      router.replace(next);
-      return;
-    }
-    setText('');
-    setMsg(t.saved);
+    router.replace(routeAfterText(body, '/celebrate?step=journal') ?? '/today');
   };
 
-  const recent = [...journal].reverse().slice(0, 5);
+  const recent = [...journal].reverse().slice(0, 3);
 
   return (
-    <Screen title={t.title} draft>
+    <LessonScreen
+      progress={text.trim() ? 0.9 : topic ? 0.4 : 0.1}
+      onClose={() => router.replace('/today')}
+      footer={<Btn testID="journal-save" label={ui.common.save} onPress={save} disabled={!text.trim()} />}
+      prompt={<MascotSays stage={stage} text={t.title} size={84} />}
+    >
       <Label>{t.topicLabel}</Label>
       <Row>
         {t.topics.map((x) => (
@@ -52,20 +53,18 @@ export default function Journal() {
           setText(v);
           setMsg(null);
         }}
-        placeholder={t.placeholder}
+        placeholder={topic ?? t.placeholder}
         placeholderTextColor={colors.muted}
         multiline
         style={s.input}
       />
       <P muted small>
-        {t.privacy}
+        🔒 {t.privacy}
       </P>
       {msg ? <P>{msg}</P> : null}
-      <Btn testID="journal-save" label={ui.common.save} onPress={save} />
-      <Btn kind="ghost" label={ui.exercise.toToday} onPress={() => router.replace('/today')} />
 
       {recent.length > 0 ? (
-        <Card>
+        <Card tone="soft">
           <H2>{t.recent}</H2>
           {recent.map((j) => (
             <P key={j.id}>
@@ -76,19 +75,20 @@ export default function Journal() {
           ))}
         </Card>
       ) : null}
-    </Screen>
+    </LessonScreen>
   );
 }
 
 const s = StyleSheet.create({
   input: {
-    minHeight: 140,
-    borderWidth: 1,
+    minHeight: 180,
+    borderWidth: 2,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    padding: space.lg,
     fontSize: font.md,
+    fontFamily: fonts.regular,
     color: colors.text,
     textAlignVertical: 'top',
   },

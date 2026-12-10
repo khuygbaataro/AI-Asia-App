@@ -1,18 +1,21 @@
-// 05 Дасгал: өмнө 1–5 → алхам → дараа 1–5 → "Тусалсан уу?" Үгүй → өөр дасгал.
+// 05 Дасгал (хичээл маягаар): өмнө 1–5 → алхам → дараа 1–5 → "Тусалсан уу?"
+// Тийм → баярын дэлгэц. Үгүй → өөр дасгал эсвэл тусламжийн утас.
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useMemo, useRef, useState } from 'react';
-import { Text } from 'react-native';
 
-import { Btn, Card, H2, HotlineCard, Label, P, Scale, Screen } from '../src/components/ui';
+import { MascotSays } from '../src/components/Mascot';
+import { Btn, Card, DraftBadge, H1, H2, HotlineCard, Label, LessonScreen, P, Scale, Screen } from '../src/components/ui';
 import type { Exercise } from '../src/content';
 import { getMood, sources, ui } from '../src/content';
 import { newId } from '../src/db';
 import { lastHelpedFor, nextExercise } from '../src/psych/exercises';
-import { dayKey } from '../src/psych/habit';
-import { useApp } from '../src/state/store';
-import { colors, font } from '../src/theme';
+import { dayKey, totalDays } from '../src/psych/habit';
+import { plantStage } from '../src/psych/plant';
+import { activitiesOf, useApp } from '../src/state/store';
 
-type Phase = 'before' | 'doing' | 'after' | 'thanks' | 'another';
+type Phase = 'before' | 'doing' | 'after' | 'another';
+const PROGRESS: Record<Phase, number> = { before: 0.15, doing: 0.5, after: 0.85, another: 1 };
 
 export default function ExerciseScreen() {
   const router = useRouter();
@@ -28,8 +31,9 @@ export default function ExerciseScreen() {
   const moodId = params.moodId ?? latestMood?.moodId ?? null;
   const entryId = params.entryId ?? (params.moodId ? null : latestMood?.id ?? null);
   const mood = moodId ? getMood(moodId) : undefined;
+  const stage = plantStage(totalDays(activitiesOf(data)));
 
-  // Эхлэх үеийн "сүүлд тусалсан" дасгалыг тогтоож авна (дасгал хийх явцад дараалал солигдохгүй).
+  // Эхлэх үеийн "сүүлд тусалсан" дасгалыг тогтоож авна (явцад дараалал солигдохгүй).
   const [lastHelped] = useState(() => (moodId ? lastHelpedFor(moodId, data.exercises) : null));
   const [tried, setTried] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('before');
@@ -43,6 +47,8 @@ export default function ExerciseScreen() {
     [moodId, tried, lastHelped],
   );
 
+  const close = () => router.replace('/today');
+
   if (!mood) {
     return (
       <Screen title={t.noMood}>
@@ -51,39 +57,109 @@ export default function ExerciseScreen() {
     );
   }
 
+  if (!current) {
+    return (
+      <LessonScreen progress={1} onClose={close} footer={<Btn kind="secondary" label={t.toToday} onPress={close} />}>
+        <H1>{mood.label}</H1>
+        <P>{t.noMore}</P>
+        <HotlineCard />
+      </LessonScreen>
+    );
+  }
+
   const sentence = mood.sentences.length > 0 ? mood.sentences[new Date().getDate() % mood.sentences.length] : null;
+  const refs = current.sources
+    .map((n) => sources.find((x) => x.n === n))
+    .filter((x): x is NonNullable<typeof x> => x !== undefined);
 
   const goNext = () => {
-    if (current) setTried((xs) => [...xs, current.id]);
+    setTried((xs) => [...xs, current.id]);
     setBefore(null);
     setAfter(null);
     setSessionId(null);
     setPhase('before');
   };
 
-  if (!current) {
-    return (
-      <Screen title={mood.label} draft>
-        <P>{t.noMore}</P>
-        <HotlineCard />
-        <Btn kind="secondary" label={t.toToday} onPress={() => router.replace('/today')} />
-      </Screen>
-    );
-  }
+  const start = async () => {
+    if (starting.current) return;
+    starting.current = true;
+    const id = newId();
+    await addExercise({
+      id,
+      at: new Date().toISOString(),
+      moodId: mood.id,
+      moodEntryId: entryId,
+      exerciseId: current.id,
+      before,
+      after: null,
+      helped: null,
+      completedAt: null,
+    });
+    setSessionId(id);
+    setPhase('doing');
+    starting.current = false;
+  };
 
-  const refs = current.sources
-    .map((n) => sources.find((x) => x.n === n))
-    .filter((x): x is NonNullable<typeof x> => x !== undefined);
+  const footers: Record<Phase, ReactNode> = {
+    before: (
+      <>
+        <Btn testID="exercise-start" label={t.start} onPress={start} />
+        <Btn kind="ghost" label={t.skip} onPress={goNext} />
+      </>
+    ),
+    doing: (
+      <>
+        <Btn
+          testID="exercise-done"
+          label={t.done}
+          onPress={async () => {
+            if (sessionId) await updateExercise(sessionId, { completedAt: new Date().toISOString() });
+            setPhase('after');
+          }}
+        />
+        <Btn kind="ghost" label={t.skip} onPress={goNext} />
+      </>
+    ),
+    after: (
+      <>
+        <Btn
+          testID="helped-yes"
+          label={t.yes}
+          onPress={async () => {
+            if (sessionId) await updateExercise(sessionId, { helped: true });
+            router.replace('/celebrate?step=exercise');
+          }}
+        />
+        <Btn
+          testID="helped-no"
+          kind="secondary"
+          label={t.no}
+          onPress={async () => {
+            if (sessionId) await updateExercise(sessionId, { helped: false });
+            setPhase('another');
+          }}
+        />
+      </>
+    ),
+    another: (
+      <>
+        <Btn testID="exercise-next" label={t.nextExercise} onPress={goNext} />
+        <Btn kind="ghost" label={t.toToday} onPress={close} />
+      </>
+    ),
+  };
 
   return (
-    <Screen title={mood.label} draft>
-      {sentence ? <Text style={{ fontStyle: 'italic', color: colors.muted, fontSize: font.md }}>{sentence}</Text> : null}
+    <LessonScreen progress={PROGRESS[phase]} onClose={close} footer={footers[phase]}>
+      <DraftBadge />
+      {sentence && phase === 'before' ? <MascotSays stage={stage} text={sentence} size={84} /> : null}
+
       <Card>
         <H2>{current.title}</H2>
         <P muted small>
-          {current.minutes} {t.minutes}
+          ⏱ {current.minutes} {t.minutes} · {mood.label}
         </P>
-        {phase !== 'before' ? (
+        {phase === 'doing' ? (
           <>
             <Label>{t.stepsTitle}</Label>
             <P>{current.steps}</P>
@@ -102,52 +178,16 @@ export default function ExerciseScreen() {
 
       {phase === 'before' ? (
         <>
-          <Label>{t.beforeLabel}</Label>
+          <Label>{t.beforeTitle}</Label>
+          <P>{t.beforeLabel}</P>
           <Scale value={before} onChange={setBefore} />
-          <Btn
-            testID="exercise-start"
-            label={t.start}
-            onPress={async () => {
-              if (starting.current) return;
-              starting.current = true;
-              const id = newId();
-              await addExercise({
-                id,
-                at: new Date().toISOString(),
-                moodId: mood.id,
-                moodEntryId: entryId,
-                exerciseId: current.id,
-                before,
-                after: null,
-                helped: null,
-                completedAt: null,
-              });
-              setSessionId(id);
-              setPhase('doing');
-              starting.current = false;
-            }}
-          />
-          <Btn kind="ghost" label={t.skip} onPress={goNext} />
-        </>
-      ) : null}
-
-      {phase === 'doing' ? (
-        <>
-          <Btn
-            testID="exercise-done"
-            label={t.done}
-            onPress={async () => {
-              if (sessionId) await updateExercise(sessionId, { completedAt: new Date().toISOString() });
-              setPhase('after');
-            }}
-          />
-          <Btn kind="ghost" label={t.skip} onPress={goNext} />
         </>
       ) : null}
 
       {phase === 'after' ? (
         <>
-          <Label>{t.afterLabel}</Label>
+          <Label>{t.afterTitle}</Label>
+          <P>{t.afterLabel}</P>
           <Scale
             value={after}
             onChange={async (v) => {
@@ -155,43 +195,16 @@ export default function ExerciseScreen() {
               if (sessionId) await updateExercise(sessionId, { after: v });
             }}
           />
-          <Label>{t.helpedQuestion}</Label>
-          <Btn
-            testID="helped-yes"
-            label={t.yes}
-            onPress={async () => {
-              if (sessionId) await updateExercise(sessionId, { helped: true });
-              setPhase('thanks');
-            }}
-          />
-          <Btn
-            testID="helped-no"
-            kind="secondary"
-            label={t.no}
-            onPress={async () => {
-              if (sessionId) await updateExercise(sessionId, { helped: false });
-              setPhase('another');
-            }}
-          />
-        </>
-      ) : null}
-
-      {phase === 'thanks' ? (
-        <>
-          <P>{t.thanks}</P>
-          <Btn label={t.toJournal} onPress={() => router.replace('/journal')} />
-          <Btn kind="secondary" label={t.toToday} onPress={() => router.replace('/today')} />
+          <H2>{t.helpedQuestion}</H2>
         </>
       ) : null}
 
       {phase === 'another' ? (
         <>
           <P>{t.tryAnother}</P>
-          <Btn testID="exercise-next" label={t.nextExercise} onPress={goNext} />
           <HotlineCard />
-          <Btn kind="ghost" label={t.toToday} onPress={() => router.replace('/today')} />
         </>
       ) : null}
-    </Screen>
+    </LessonScreen>
   );
 }

@@ -1,31 +1,36 @@
-// 04 Мэдрэмж (xlsx-ийн 10) + нойр + стресс 1–5 + нэмэлт бичвэр. Crisis үг → 11.
+// 04 Мэдрэмж: хичээл маягаар 4 алхам (мэдрэмж → нойр → стресс → нэмэлт бичвэр).
+// Crisis үг илэрвэл (мэдрэмж сонгоогүй ч) шууд 11.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
-import { Btn, Chip, Label, P, Row, Scale, Screen } from '../src/components/ui';
+import { MascotSays, useMascotStage } from '../src/components/Mascot';
+import { Btn, Grid, LessonScreen, Scale, Tile } from '../src/components/ui';
 import { moods, ui } from '../src/content';
 import { newId } from '../src/db';
 import { routeAfterText } from '../src/screens/flows';
 import { useApp } from '../src/state/store';
-import { colors, font, radius, space } from '../src/theme';
+import { colors, font, fonts, moodTint, radius, space } from '../src/theme';
+
+const STEPS = 4;
+const emoji: Record<string, string> = ui.mood.emoji;
 
 export default function MoodScreen() {
   const router = useRouter();
   const addMood = useApp((s) => s.addMood);
+  const [step, setStep] = useState(0);
   const [moodId, setMoodId] = useState<string | null>(null);
   const [sleep, setSleep] = useState<string | null>(null);
   const [stress, setStress] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const [error, setError] = useState(false);
   const t = ui.mood;
+  const stage = useMascotStage();
 
   const save = async () => {
-    // Crisis үгийг мэдрэмж сонгоогүй байсан ч шалгана.
     if (!moodId) {
       const urgent = routeAfterText(note, null);
       if (urgent) router.replace(urgent);
-      else setError(true);
+      else setStep(0);
       return;
     }
     const id = newId();
@@ -34,59 +39,86 @@ export default function MoodScreen() {
     if (next) router.replace(next);
   };
 
+  const answered = [moodId !== null, sleep !== null, stress !== null, note.trim().length > 0][step] ?? false;
+  const isLast = step === STEPS - 1;
+
+  const footer = (
+    <>
+      {isLast ? (
+        <Btn testID="mood-save" label={t.saveAndExercise} onPress={save} />
+      ) : (
+        <Btn
+          testID="mood-continue"
+          label={answered || step === 0 ? ui.common.continue : ui.common.skip}
+          kind={answered || step === 0 ? 'primary' : 'secondary'}
+          disabled={step === 0 && !answered}
+          onPress={() => setStep(step + 1)}
+        />
+      )}
+      {step > 0 ? <Btn kind="ghost" label={ui.common.back} onPress={() => setStep(step - 1)} /> : null}
+    </>
+  );
+
   return (
-    <Screen title={t.title} draft>
-      <Label>{t.feelingLabel}</Label>
-      <Row>
-        {moods.map((m) => (
-          <Chip
-            key={m.id}
-            label={m.label}
-            selected={moodId === m.id}
-            onPress={() => {
-              setMoodId(m.id);
-              setError(false);
-            }}
-          />
-        ))}
-      </Row>
-      {error ? <P muted>{t.needFeeling}</P> : null}
+    <LessonScreen
+      progress={(step + (answered ? 1 : 0)) / STEPS}
+      onClose={() => router.replace('/today')}
+      footer={footer}
+      prompt={<MascotSays stage={stage} text={t.stepTitles[step] ?? ''} size={84} />}
+    >
 
-      <Label>{t.sleepLabel}</Label>
-      <Row>
-        {t.sleepOptions.map((o) => (
-          <Chip key={o.k} label={o.t} selected={sleep === o.k} onPress={() => setSleep(o.k)} />
-        ))}
-      </Row>
+      {step === 0 ? (
+        <Grid>
+          {moods.map((m) => (
+            <Tile
+              half
+              key={m.id}
+              testID={`mood-${m.id}`}
+              label={m.label}
+              emoji={emoji[m.id]}
+              tint={moodTint[m.id]}
+              selected={moodId === m.id}
+              onPress={() => setMoodId(m.id)}
+            />
+          ))}
+        </Grid>
+      ) : null}
 
-      <Label>{t.stressLabel}</Label>
-      <Scale value={stress} onChange={setStress} />
+      {step === 1 ? (
+        <Grid>
+          {t.sleepOptions.map((o) => (
+            <Tile half key={o.k} label={o.t} emoji="🌙" selected={sleep === o.k} onPress={() => setSleep(o.k)} />
+          ))}
+        </Grid>
+      ) : null}
 
-      <Label>{t.noteLabel}</Label>
-      <TextInput
-        testID="mood-note"
-        value={note}
-        onChangeText={setNote}
-        placeholder={t.notePlaceholder}
-        placeholderTextColor={colors.muted}
-        multiline
-        style={s.input}
-      />
+      {step === 2 ? <Scale value={stress} onChange={setStress} hint={t.stressHint} /> : null}
 
-      <Btn testID="mood-save" label={t.saveAndExercise} onPress={save} />
-    </Screen>
+      {step === 3 ? (
+        <TextInput
+          testID="mood-note"
+          value={note}
+          onChangeText={setNote}
+          placeholder={t.notePlaceholder}
+          placeholderTextColor={colors.muted}
+          multiline
+          style={s.input}
+        />
+      ) : null}
+    </LessonScreen>
   );
 }
 
 const s = StyleSheet.create({
   input: {
-    minHeight: 80,
-    borderWidth: 1,
+    minHeight: 160,
+    borderWidth: 2,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    padding: space.lg,
     fontSize: font.md,
+    fontFamily: fonts.regular,
     color: colors.text,
     textAlignVertical: 'top',
   },

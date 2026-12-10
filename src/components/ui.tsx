@@ -1,21 +1,72 @@
-// Энгийн UI блокууд. Өнгө бүгд src/theme-ээс.
+// UI блокууд: тод, бөөрөнхий, "3D" товч ба хавтан. Өнгө, фонт бүгд src/theme-ээс.
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { ui } from '../content';
-import { colors, font, layout, radius, space } from '../theme';
+import { colors, depth, font, fonts, layout, radius, space } from '../theme';
+
+// ---------- Дэлгэцийн хүрээ ----------
 
 export function Screen({ title, children, draft }: { title?: string; children: ReactNode; draft?: boolean }) {
   return (
     <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
       <View style={s.inner}>
         {draft ? <DraftBadge /> : null}
-        {title ? <Text style={s.title}>{title}</Text> : null}
+        {title ? <H1>{title}</H1> : null}
         {children}
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * "Хичээл" маягийн дэлгэц: дээр хаах товч + ахицын зурвас + яаралтай товч,
+ * доор тогтмол үйлдлийн товч.
+ */
+export function LessonScreen({
+  progress,
+  onClose,
+  children,
+  footer,
+  prompt,
+}: {
+  progress: number;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  /** Маскотын асуулт (дэлгэцийн дээд хэсэгт). */
+  prompt?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= 700;
+  return (
+    <View style={[s.lesson, { paddingTop: insets.top }]}>
+      <View style={s.lessonTop}>
+        <View style={s.lessonTopInner}>
+          <Pressable accessibilityRole="button" accessibilityLabel={ui.common.closeLesson} onPress={onClose} hitSlop={12}>
+            <Text style={s.close}>✕</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <ProgressBar value={progress} />
+          </View>
+          <EmergencyHeaderButton />
+        </View>
+      </View>
+      <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
+        <View style={s.inner}>
+          {prompt}
+          {children}
+        </View>
+      </ScrollView>
+      {footer ? (
+        <View style={[s.footer, { paddingBottom: insets.bottom + space.lg }]}>
+          <View style={[s.footerInner, wide && s.footerWide]}>{footer}</View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -27,7 +78,34 @@ export function DraftBadge() {
   );
 }
 
+// ---------- Текст ----------
+
+export function H1({ children }: { children: ReactNode }) {
+  return <Text style={s.h1}>{children}</Text>;
+}
+
+export function H2({ children }: { children: ReactNode }) {
+  return <Text style={s.h2}>{children}</Text>;
+}
+
+export function Label({ children }: { children: ReactNode }) {
+  return <Text style={s.label}>{children}</Text>;
+}
+
+export function P({ children, muted, small }: { children: ReactNode; muted?: boolean; small?: boolean }) {
+  return <Text style={[s.p, muted && s.muted, small && s.small]}>{children}</Text>;
+}
+
+// ---------- Товч, хавтан ----------
+
 type BtnKind = 'primary' | 'secondary' | 'ghost' | 'emergency';
+
+const BTN: Record<BtnKind, { bg: string; edge: string; text: string; border?: string }> = {
+  primary: { bg: colors.primary, edge: colors.primaryDark, text: colors.onPrimary },
+  secondary: { bg: colors.card, edge: colors.borderDark, text: colors.primary, border: colors.border },
+  ghost: { bg: 'transparent', edge: 'transparent', text: colors.primary },
+  emergency: { bg: colors.emergency, edge: colors.emergencyDark, text: colors.onEmergency },
+};
 
 export function Btn({
   label,
@@ -42,33 +120,88 @@ export function Btn({
   disabled?: boolean;
   testID?: string;
 }) {
+  const c = BTN[kind];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       testID={testID}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.btn, s[`btn_${kind}`], disabled && s.btnDisabled, pressed && s.btnPressed]}
+      style={({ pressed }) => [
+        s.btn,
+        {
+          backgroundColor: disabled ? colors.dotOff : c.bg,
+          borderColor: disabled ? colors.dotOff : (c.border ?? c.bg),
+          borderBottomColor: disabled ? colors.borderDark : c.edge,
+          borderBottomWidth: kind === 'ghost' ? 0 : pressed ? 1 : depth.btn,
+          transform: [{ translateY: pressed && kind !== 'ghost' ? depth.btn - 1 : 0 }],
+        },
+      ]}
     >
-      <Text style={[s.btnText, s[`btnText_${kind}`]]}>{label}</Text>
+      <Text style={[s.btnText, { color: disabled ? colors.muted : c.text }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Card({ children, tone }: { children: ReactNode; tone?: 'support' | 'emergency' }) {
-  return <View style={[s.card, tone === 'support' && s.cardSupport, tone === 'emergency' && s.cardEmergency]}>{children}</View>;
-}
-
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/** Том сонголтын хавтан (мэдрэмж, хариулт). */
+export function Tile({
+  label,
+  emoji,
+  selected,
+  onPress,
+  tint,
+  testID,
+  compact,
+  half,
+}: {
+  label: string;
+  emoji?: string;
+  selected: boolean;
+  onPress: () => void;
+  tint?: string;
+  testID?: string;
+  compact?: boolean;
+  /** Grid дотор хоёр баганаар. */
+  half?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      testID={testID}
       onPress={onPress}
-      style={[s.chip, selected && s.chipOn]}
+      style={({ pressed }) => [
+        s.tile,
+        half && s.tileHalf,
+        compact && s.tileCompact,
+        tint && !selected ? { backgroundColor: tint } : null,
+        selected && s.tileOn,
+        { borderBottomWidth: pressed ? 2 : depth.tile + 2, transform: [{ translateY: pressed ? depth.tile : 0 }] },
+      ]}
     >
-      <Text style={[s.chipText, selected && s.chipTextOn]}>{label}</Text>
+      {emoji ? <Text style={s.tileEmoji}>{emoji}</Text> : null}
+      <Text style={[s.tileText, selected && s.tileTextOn]}>{label}</Text>
     </Pressable>
+  );
+}
+
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return <Tile label={label} selected={selected} onPress={onPress} compact />;
+}
+
+export function Card({ children, tone }: { children: ReactNode; tone?: 'support' | 'emergency' | 'soft' }) {
+  return (
+    <View
+      style={[
+        s.card,
+        tone === 'support' && s.cardSupport,
+        tone === 'emergency' && s.cardEmergency,
+        tone === 'soft' && s.cardSoft,
+      ]}
+    >
+      {children}
+    </View>
   );
 }
 
@@ -76,34 +209,68 @@ export function Row({ children }: { children: ReactNode }) {
   return <View style={s.row}>{children}</View>;
 }
 
-export function Label({ children }: { children: ReactNode }) {
-  return <Text style={s.label}>{children}</Text>;
+/** Хоёр баганатай хавтангийн тор. */
+export function Grid({ children }: { children: ReactNode }) {
+  return <View style={s.grid}>{children}</View>;
 }
 
-export function P({ children, muted, small }: { children: ReactNode; muted?: boolean; small?: boolean }) {
-  return <Text style={[s.p, muted && s.muted, small && s.small]}>{children}</Text>;
-}
-
-export function H2({ children }: { children: ReactNode }) {
-  return <Text style={s.h2}>{children}</Text>;
-}
-
-/** 1–5 үнэлгээ. */
-export function Scale({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
+/** 1–5 үнэлгээ: 5 дөрвөлжин хавтан. */
+export function Scale({ value, onChange, hint }: { value: number | null; onChange: (v: number) => void; hint?: string }) {
   return (
-    <Row>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Chip key={n} label={String(n)} selected={value === n} onPress={() => onChange(n)} />
-      ))}
-    </Row>
+    <View style={{ gap: space.sm }}>
+      <View style={s.scale}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable
+            key={n}
+            accessibilityRole="button"
+            accessibilityState={{ selected: value === n }}
+            onPress={() => onChange(n)}
+            style={({ pressed }) => [
+              s.scaleItem,
+              value === n && s.tileOn,
+              { borderBottomWidth: pressed ? 2 : depth.tile + 2 },
+            ]}
+          >
+            <Text style={[s.scaleText, value === n && s.tileTextOn]}>{n}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {hint ? <P muted small>{hint}</P> : null}
+    </View>
   );
 }
+
+export function ProgressBar({ value }: { value: number }) {
+  const pct = Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
+      <View style={[s.barFill, { width: `${pct}%` }]}>
+        <View style={s.barShine} />
+      </View>
+    </View>
+  );
+}
+
+/** Жижиг статистикийн "пин". */
+export function StatChip({ icon, value, label, color }: { icon: string; value: string; label: string; color: string }) {
+  return (
+    <View style={s.stat}>
+      <Text style={s.statIcon}>{icon}</Text>
+      <View>
+        <Text style={[s.statValue, { color }]}>{value}</Text>
+        <Text style={s.statLabel}>{label}</Text>
+      </View>
+    </View>
+  );
+}
+
+// ---------- Аюулгүй байдал ----------
 
 export function callHotline() {
   void Linking.openURL(PRIMARY_HOTLINE.tel);
 }
 
-/** 1800-2000 карт: интернэтгүй ажиллана (дугаар апп дотор). */
+/** 1800-2000 карт (дугаар апп дотор хадгалагдсан). */
 export function HotlineCard() {
   return (
     <Card tone="emergency">
@@ -142,7 +309,7 @@ export function EmergencyHeaderButton() {
       accessibilityRole="button"
       testID="emergency-button"
       onPress={() => router.push('/emergency')}
-      style={s.emergencyBtn}
+      style={({ pressed }) => [s.emergencyBtn, { borderBottomWidth: pressed ? 1 : 3 }]}
     >
       <Text style={s.emergencyBtnText}>{ui.common.emergencyButton}</Text>
     </Pressable>
@@ -151,13 +318,16 @@ export function EmergencyHeaderButton() {
 
 export function WeekDots({ done, todayIndex, labels }: { done: boolean[]; todayIndex: number; labels: string[] }) {
   return (
-    <Row>
+    <View style={s.dots}>
       {done.map((on, i) => (
-        <View key={labels[i]} style={[s.dot, on && s.dotOn, i === todayIndex && s.dotToday]}>
-          <Text style={[s.dotText, on && s.dotTextOn]}>{labels[i]}</Text>
+        <View key={labels[i]} style={s.dotCol}>
+          <View style={[s.dot, on && s.dotOn, i === todayIndex && s.dotToday]}>
+            <Text style={[s.dotMark, on && s.dotMarkOn]}>{on ? '✓' : ''}</Text>
+          </View>
+          <Text style={[s.dotText, i === todayIndex && s.dotTextToday]}>{labels[i]}</Text>
         </View>
       ))}
-    </Row>
+    </View>
   );
 }
 
@@ -165,12 +335,39 @@ const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
   scrollContent: { padding: space.lg, paddingBottom: space.xxl * 2 },
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
-  title: { fontSize: font.xl, fontWeight: '700', color: colors.text, marginBottom: space.xs },
-  h2: { fontSize: font.lg, fontWeight: '700', color: colors.text },
-  p: { fontSize: font.md, color: colors.text, lineHeight: 22 },
+  lesson: { flex: 1, backgroundColor: colors.bg },
+  lessonTop: { paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: colors.bg },
+  lessonTopInner: {
+    width: '100%',
+    maxWidth: layout.maxWidth,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  close: { fontSize: font.xl, color: colors.muted, fontFamily: fonts.bold, paddingHorizontal: space.xs },
+  footer: {
+    borderTopWidth: 2,
+    borderTopColor: colors.border,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    backgroundColor: colors.bg,
+  },
+  footerInner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.sm },
+  footerWide: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start' },
+  h1: { fontSize: font.xl, fontFamily: fonts.black, color: colors.heading, marginBottom: space.xs },
+  h2: { fontSize: font.lg, fontFamily: fonts.bold, color: colors.heading },
+  p: { fontSize: font.md, fontFamily: fonts.regular, color: colors.text, lineHeight: 24 },
   muted: { color: colors.muted },
-  small: { fontSize: font.sm },
-  label: { fontSize: font.md, fontWeight: '600', color: colors.text, marginTop: space.sm },
+  small: { fontSize: font.sm, lineHeight: 19 },
+  label: {
+    fontSize: font.sm,
+    fontFamily: fonts.bold,
+    color: colors.muted,
+    marginTop: space.sm,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
   draft: {
     alignSelf: 'flex-start',
     backgroundColor: colors.draftBg,
@@ -178,67 +375,111 @@ const s = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },
-  draftText: { color: colors.draft, fontSize: font.sm, fontWeight: '600' },
+  draftText: { color: colors.draft, fontSize: font.sm, fontFamily: fonts.bold },
   btn: {
-    borderRadius: radius.md,
-    paddingVertical: space.md,
+    minWidth: 180,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    paddingVertical: space.md + 2,
     paddingHorizontal: space.lg,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
-  btn_primary: { backgroundColor: colors.primary },
-  btn_secondary: { backgroundColor: colors.card, borderColor: colors.primary },
-  btn_ghost: { backgroundColor: 'transparent' },
-  btn_emergency: { backgroundColor: colors.emergency },
-  btnDisabled: { opacity: 0.4 },
-  btnPressed: { opacity: 0.8 },
-  btnText: { fontSize: font.md, fontWeight: '600' },
-  btnText_primary: { color: colors.onPrimary },
-  btnText_secondary: { color: colors.primary },
-  btnText_ghost: { color: colors.primary },
-  btnText_emergency: { color: colors.onEmergency },
+  btnText: { fontSize: font.md, fontFamily: fonts.black, letterSpacing: 0.6, textTransform: 'uppercase' },
+  tile: {
+    minHeight: 64,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderBottomColor: colors.borderDark,
+    backgroundColor: colors.card,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+  },
+  tileHalf: { flexGrow: 1, flexBasis: '45%' },
+  tileCompact: { flexBasis: 'auto', flexGrow: 0, minHeight: 0, paddingVertical: space.sm },
+  tileOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary, borderBottomColor: colors.primaryDark },
+  tileEmoji: { fontSize: 30 },
+  tileText: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text, textAlign: 'center' },
+  tileTextOn: { color: colors.primaryDark },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: space.lg,
     gap: space.sm,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
   },
+  cardSoft: { backgroundColor: colors.surface },
   cardSupport: { backgroundColor: colors.support, borderColor: colors.supportBorder },
   cardEmergency: { backgroundColor: colors.emergencySoft, borderColor: colors.emergency },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: {
-    borderRadius: radius.pill,
-    borderWidth: 1,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  scale: { flexDirection: 'row', gap: space.sm },
+  scaleItem: {
+    flex: 1,
+    aspectRatio: 1,
+    maxHeight: 72,
+    borderRadius: radius.md,
+    borderWidth: 2,
     borderColor: colors.border,
+    borderBottomColor: colors.borderDark,
     backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scaleText: { fontSize: font.xl, fontFamily: fonts.black, color: colors.text },
+  bar: { height: 16, borderRadius: radius.pill, backgroundColor: colors.dotOff, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary, minWidth: 16 },
+  barShine: {
+    position: 'absolute',
+    top: 3,
+    left: 8,
+    right: 8,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.shine,
+  },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    flexGrow: 1,
   },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: font.md },
-  chipTextOn: { color: colors.onPrimary, fontWeight: '600' },
-  hotlineNumber: { fontSize: font.xxl, fontWeight: '800', color: colors.emergency },
+  statIcon: { fontSize: 22 },
+  statValue: { fontSize: font.lg, fontFamily: fonts.black },
+  statLabel: { fontSize: font.sm, fontFamily: fonts.regular, color: colors.muted },
+  hotlineNumber: { fontSize: font.xxl, fontFamily: fonts.black, color: colors.emergency },
   emergencyBtn: {
     backgroundColor: colors.emergency,
     borderRadius: radius.pill,
+    borderBottomColor: colors.emergencyDark,
     paddingVertical: space.xs + 2,
     paddingHorizontal: space.md,
-    marginRight: space.sm,
   },
-  emergencyBtnText: { color: colors.onEmergency, fontWeight: '700', fontSize: font.sm },
+  emergencyBtnText: { color: colors.onEmergency, fontFamily: fonts.black, fontSize: font.sm },
+  dots: { flexDirection: 'row', justifyContent: 'space-between' },
+  dotCol: { alignItems: 'center', gap: space.xs },
   dot: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.dotOff,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotOn: { backgroundColor: colors.primary },
-  dotToday: { borderWidth: 2, borderColor: colors.primaryDark },
-  dotText: { fontSize: font.sm, color: colors.muted },
-  dotTextOn: { color: colors.onPrimary, fontWeight: '700' },
+  dotOn: { backgroundColor: colors.sun },
+  dotToday: { borderWidth: 3, borderColor: colors.primary },
+  dotMark: { fontSize: font.md, fontFamily: fonts.black, color: colors.muted },
+  dotMarkOn: { color: colors.onPrimary },
+  dotText: { fontSize: font.sm, fontFamily: fonts.bold, color: colors.muted },
+  dotTextToday: { color: colors.primary },
 });
