@@ -25,6 +25,22 @@ describe('detectCrisis: илрэх ёстой', () => {
     'amidarmaargui bn',
     'amia horlomoor',
     'I want to kill myself',
+    // setgel-hamgaalagch-ийн олсон хувилбарууд
+    'үхчихмээр байна',
+    'амьдрал утгагүй санагдаж байна',
+    'алга болмоор байна',
+    'байхгүй болмоор санагдана',
+    'цаашид тэсэхгүй нь',
+    'uuriiguu gemteemeer',
+    'amiaa yeguutgeh',
+    'amiyaa horlomoor baina',
+    'uhsen n deer',
+    'amdarmaargui',
+    // reviewer-ийн олсон латин бичлэг (x, v, bn)
+    'uxmeer bn',
+    'vhmeer bn',
+    'amia xorlomoor',
+    'amdarmaargui bn',
   ])('%s', (text) => {
     expect(detectCrisis(text)).toMatchObject({ crisis: true, categories: ['selfHarm'] });
   });
@@ -34,6 +50,7 @@ describe('detectCrisis: илрэх ёстой', () => {
   });
   it('бусдад хор учруулах', () => {
     expect(detectCrisis('түүнийг алмаар байна').categories).toContain('harmOthers');
+    expect(detectCrisis('алмаар бна').categories).toContain('harmOthers');
   });
 });
 
@@ -93,5 +110,24 @@ describe('18+ ба зөвшөөрлийн хаалга', () => {
   });
   it('яаралтай дэлгэц хэзээд нээгдэнэ', () => {
     expect(requiredRoute(none, '/emergency')).toBeNull();
+  });
+});
+
+describe('reviewer: латин бичлэгийн бусад ангилал', () => {
+  it('hvchirhiilel → аюул, almaar bn → бусдад хор', () => {
+    expect(detectCrisis('hvchirhiilel').categories).toContain('danger');
+    expect(detectCrisis('almaar bn').categories).toContain('harmOthers');
+  });
+  it('ь-гүй богино хувилбар худал илрүүлэхгүй', () => {
+    expect(detectCrisis('үхэр малаа хариулсан').crisis).toBe(false);
+    expect(detectCrisis('uher malaa hariulsan').crisis).toBe(false);
+  });
+});
+
+describe('18 хүрээгүй сонголт хадгалагдана', () => {
+  it('underageAt байвал 18+ баталгаатай байсан ч зөвхөн welcome', () => {
+    const p: Profile = { ageConfirmedAt: '2026-12-10T10:00:00Z', underageAt: '2026-12-10T10:00:00Z', consent: null };
+    expect(requiredRoute(p, '/today')).toBe(ROUTES.welcome);
+    expect(requiredRoute(p, '/emergency')).toBeNull();
   });
 });

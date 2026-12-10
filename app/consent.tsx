@@ -29,7 +29,6 @@ export default function Consent() {
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [sensitive, setSensitive] = useState(false);
-  const [analytics, setAnalytics] = useState(false);
   const t = ui.consent;
   const ok = terms && privacy && sensitive;
 
@@ -45,7 +44,6 @@ export default function Consent() {
       <Check label={t.terms} value={terms} onChange={setTerms} />
       <Check label={t.privacy} value={privacy} onChange={setPrivacy} />
       <Check label={t.sensitive} value={sensitive} onChange={setSensitive} />
-      <Check label={t.analytics} value={analytics} onChange={setAnalytics} />
       <P muted small>
         {t.draftDocs}
       </P>
@@ -56,7 +54,7 @@ export default function Consent() {
         onPress={async () => {
           await setProfile({
             ...profile,
-            consent: { terms, privacy, sensitive, analytics, at: new Date().toISOString() },
+            consent: { terms, privacy, sensitive, analytics: false, at: new Date().toISOString() },
           });
           router.replace('/today');
         }}

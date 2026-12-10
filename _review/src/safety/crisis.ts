@@ -23,7 +23,9 @@ const CYR_TO_LAT: Record<string, string> = {
 
 /**
  * Кирилл, латин бичвэрийг нэг ижил "араг" хэлбэрт оруулна:
- * кирилл → латин, ө/о, ү/у ялгахгүй, kh→h, c→ts, y→u, давхар үсгийг нэг болгоно.
+ * кирилл → латин, о/ө/у/ү-г нэг үсэг болгоно (латинаар ө-г "u", ү-г "y" гэж бичдэг тул),
+ * kh/x→h, q→o, v→o (латинаар ү-г "v" гэж бичдэг), zh→j, c→ts, ye→e, "bn"→"baina",
+ * давхар үсгийг нэг болгоно. Эргэлзвэл crisis гэж үзэх тул илүү таарах нь зөв тал.
  * Түлхүүр үг, бичвэр хоёуланд нь ижил хувиргалт хийдэг тул тааралт тогтвортой.
  */
 export function skeleton(input: string): string {
@@ -35,16 +37,33 @@ export function skeleton(input: string): string {
     .replace(/ö/g, 'o')
     .replace(/ü/g, 'u')
     .replace(/kh/g, 'h')
+    .replace(/x/g, 'h')
+    .replace(/q/g, 'o')
     .replace(/zh/g, 'j')
     .replace(/ch/g, '\u0001')
     .replace(/c/g, 'ts')
     .replace(/\u0001/g, 'ch')
-    .replace(/y/g, 'u')
+    .replace(/ye/g, 'e')
+    .replace(/iy/g, 'i')
+    .replace(/[yuv]/g, 'o')
     .replace(/[^a-z]+/g, ' ')
     .replace(/([a-z])\1+/g, '$1')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    .replace(/(^| )bn(?= |$)/g, '$1baina');
   return s;
+}
+
+/**
+ * Түлхүүр үгийн хувилбарууд: ь-тэй ("ami") ба ь-гүй ("am") бичлэг хоёулаа таарна.
+ * ь-гүй хувилбар хэт богино бол (жишээ нь "үхье" → "ohe", "үхэр"-т таарна) нэмэхгүй.
+ */
+export const MIN_VARIANT_LENGTH = 6;
+
+export function keyVariants(word: string): string[] {
+  const main = skeleton(word);
+  const noSoft = skeleton(word.replace(/ь/g, ''));
+  return noSoft !== main && noSoft.length >= MIN_VARIANT_LENGTH ? [main, noSoft] : [main];
 }
 
 const compiled: { category: CrisisCategory; key: string }[] = (
@@ -52,7 +71,7 @@ const compiled: { category: CrisisCategory; key: string }[] = (
 )
   .filter((k): k is CrisisCategory => k === 'selfHarm' || k === 'danger' || k === 'harmOthers')
   .flatMap((category) =>
-    keywords[category].map((word) => ({ category, key: skeleton(word) })),
+    keywords[category].flatMap((word) => keyVariants(word).map((key) => ({ category, key }))),
   )
   .filter((k) => k.key.length > 0);
 

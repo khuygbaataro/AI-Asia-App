@@ -1,6 +1,6 @@
 // 05 Дасгал: өмнө 1–5 → алхам → дараа 1–5 → "Тусалсан уу?" Үгүй → өөр дасгал.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
 import { Btn, Card, H2, HotlineCard, Label, P, Scale, Screen } from '../src/components/ui';
@@ -8,6 +8,7 @@ import type { Exercise } from '../src/content';
 import { getMood, sources, ui } from '../src/content';
 import { newId } from '../src/db';
 import { lastHelpedFor, nextExercise } from '../src/psych/exercises';
+import { dayKey } from '../src/psych/habit';
 import { useApp } from '../src/state/store';
 import { colors, font } from '../src/theme';
 
@@ -21,7 +22,9 @@ export default function ExerciseScreen() {
   const updateExercise = useApp((s) => s.updateExercise);
   const t = ui.exercise;
 
-  const latestMood = data.moods[data.moods.length - 1];
+  // Өнөөдрөөс дасгал руу орвол зөвхөн өнөөдрийн мэдрэмжийг ашиглана (хуучин мэдрэмж биш).
+  const last = data.moods[data.moods.length - 1];
+  const latestMood = last && dayKey(last.at) === dayKey(new Date()) ? last : undefined;
   const moodId = params.moodId ?? latestMood?.moodId ?? null;
   const entryId = params.entryId ?? (params.moodId ? null : latestMood?.id ?? null);
   const mood = moodId ? getMood(moodId) : undefined;
@@ -33,6 +36,7 @@ export default function ExerciseScreen() {
   const [before, setBefore] = useState<number | null>(null);
   const [after, setAfter] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const starting = useRef(false);
 
   const current: Exercise | null = useMemo(
     () => (moodId ? nextExercise(moodId, tried, lastHelped) : null),
@@ -104,6 +108,8 @@ export default function ExerciseScreen() {
             testID="exercise-start"
             label={t.start}
             onPress={async () => {
+              if (starting.current) return;
+              starting.current = true;
               const id = newId();
               await addExercise({
                 id,
@@ -118,6 +124,7 @@ export default function ExerciseScreen() {
               });
               setSessionId(id);
               setPhase('doing');
+              starting.current = false;
             }}
           />
           <Btn kind="ghost" label={t.skip} onPress={goNext} />

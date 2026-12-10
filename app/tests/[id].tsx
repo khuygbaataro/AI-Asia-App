@@ -1,6 +1,6 @@
 // Нэг асуулт = нэг дэлгэц. Эрсдэлтэй хариулт илэрвэл тэр даруй дэмжлэгийн карт + 1800-2000.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Btn, Card, H2, Label, P, Screen, SupportCard } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
@@ -17,6 +17,7 @@ export default function TestRun() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
   const [interrupted, setInterrupted] = useState(false);
+  const submitting = useRef(false);
   const t = ui.tests;
 
   if (!test || !test.enabled) {
@@ -32,7 +33,8 @@ export default function TestRun() {
 
   const finish = async (final: (number | undefined)[]) => {
     const complete = final.filter((v): v is number => v !== undefined);
-    if (complete.length !== questions.length) return;
+    if (complete.length !== questions.length || submitting.current) return;
+    submitting.current = true;
     const result = scoreTest(test, complete);
     const safety = assessSafety(test, complete, result);
     const recordId = newId();

@@ -13,6 +13,8 @@ export interface Consent {
 
 export interface Profile {
   ageConfirmedAt: string | null;
+  /** "18 хүрээгүй" дарсан бол: дахин ачаалахад ч хаалт хэвээр. */
+  underageAt?: string | null;
   consent: Consent | null;
 }
 

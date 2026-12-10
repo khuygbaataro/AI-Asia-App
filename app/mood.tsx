@@ -21,8 +21,11 @@ export default function MoodScreen() {
   const t = ui.mood;
 
   const save = async () => {
+    // Crisis үгийг мэдрэмж сонгоогүй байсан ч шалгана.
     if (!moodId) {
-      setError(true);
+      const urgent = routeAfterText(note, null);
+      if (urgent) router.replace(urgent);
+      else setError(true);
       return;
     }
     const id = newId();

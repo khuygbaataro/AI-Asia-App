@@ -54,6 +54,13 @@ Claude дотор:
 **6. Эхний ажил**
 `docs/ehnii-daalgavar.md` доторх текстийг хуулж Claude-д өг.
 
+## Аппыг вэб дээр ажиллуулах (test-v1)
+```bat
+npm install
+npx expo start --web
+```
+Тест: `npm test` · `npm run typecheck` · `npm run lint`. Контентыг xlsx-ээс дахин хөрвүүлэх: `npm run content`.
+
 ## Өдөр тутам
 ```bat
 cd "C:\Users\Lenovo\Desktop\AI-academy-asia app"

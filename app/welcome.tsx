@@ -10,7 +10,8 @@ export default function Welcome() {
   const router = useRouter();
   const profile = useApp((s) => s.data.profile);
   const setProfile = useApp((s) => s.setProfile);
-  const [underage, setUnderage] = useState(false);
+  const [underageLocal, setUnderage] = useState(false);
+  const underage = underageLocal || Boolean(profile.underageAt);
   const t = ui.welcome;
 
   if (underage) {
@@ -18,7 +19,14 @@ export default function Welcome() {
       <Screen title={t.underageTitle}>
         <P>{t.underageText}</P>
         <HotlineCard />
-        <Btn kind="ghost" label={t.underageBack} onPress={() => setUnderage(false)} />
+        <Btn
+          kind="ghost"
+          label={t.underageBack}
+          onPress={async () => {
+            await setProfile({ ...profile, underageAt: null });
+            setUnderage(false);
+          }}
+        />
       </Screen>
     );
   }
@@ -38,11 +46,14 @@ export default function Welcome() {
         testID="age-yes"
         label={t.ageYes}
         onPress={async () => {
-          await setProfile({ ...profile, ageConfirmedAt: new Date().toISOString() });
+          await setProfile({ ...profile, underageAt: null, ageConfirmedAt: new Date().toISOString() });
           router.replace('/consent');
         }}
       />
-      <Btn testID="age-no" kind="secondary" label={t.ageNo} onPress={() => setUnderage(true)} />
+      <Btn testID="age-no" kind="secondary" label={t.ageNo} onPress={async () => {
+          await setProfile({ ...profile, ageConfirmedAt: null, underageAt: new Date().toISOString() });
+          setUnderage(true);
+        }} />
     </Screen>
   );
 }

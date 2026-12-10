@@ -13,7 +13,7 @@ export const ROUTES = {
 /** Нэвтрэлтгүй үеийн хаалга: 18+ баталгаа → зөвшөөрөл → апп. Яаралтай дэлгэц үргэлж нээлттэй. */
 export function requiredRoute(profile: Profile, currentPath: string): string | null {
   if (currentPath.startsWith(ROUTES.emergency)) return null;
-  if (!profile.ageConfirmedAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
+  if (profile.underageAt || !profile.ageConfirmedAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
   const c = profile.consent;
   if (!c || !c.terms || !c.privacy || !c.sensitive) {
     return currentPath === ROUTES.consent ? null : ROUTES.consent;
