@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { WallBackdrop } from './IntroScene';
 import { DraftBadge, EmergencyHeaderButton, H1 } from './ui';
 import { layout, paper, radius, space } from '../theme';
 
@@ -31,13 +30,13 @@ export function PaperSheet({
     <View
       style={[
         s.outer,
+        backdrop && { backgroundColor: paper.backdrop },
         {
           paddingTop: insets.top + PAPER_TOP,
           paddingBottom: insets.bottom + PAPER_MARGIN,
         },
       ]}
     >
-      {backdrop ? <WallBackdrop /> : null}
       {emergency ? (
         <View style={[s.emergency, { top: insets.top + space.sm }]}>
           <EmergencyHeaderButton />

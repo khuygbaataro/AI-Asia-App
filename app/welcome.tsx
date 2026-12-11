@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { PaperSheet } from '../src/components/PaperSheet';
-import { Btn, Card, H2, HotlineCard, P } from '../src/components/ui';
+import { Btn, HotlineCard, P } from '../src/components/ui';
+import { WelcomeBody } from '../src/components/WelcomeBody';
 import { ui } from '../src/content';
 import { useApp } from '../src/state/store';
 
@@ -34,15 +35,7 @@ export default function Welcome() {
 
   return (
     <PaperSheet title={ui.appName} draft>
-      <P>{t.tagline}</P>
-      <Card>
-        <H2>{t.whatTitle}</H2>
-        {t.what.map((line) => (
-          <P key={line}>• {line}</P>
-        ))}
-      </Card>
-      <P muted>{t.notice}</P>
-      <P>{t.ageQuestion}</P>
+      <WelcomeBody>
       <Btn
         testID="age-yes"
         kind="secondary"
@@ -56,6 +49,7 @@ export default function Welcome() {
           await setProfile({ ...profile, ageConfirmedAt: null, underageAt: new Date().toISOString() });
           setUnderage(true);
         }} />
+      </WelcomeBody>
     </PaperSheet>
   );
 }

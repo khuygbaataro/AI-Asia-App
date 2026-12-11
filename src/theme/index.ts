@@ -81,8 +81,8 @@ export const paper = {
   edge: '#E3D2B2',
   roll: '#EAD9B6',
   rollEdge: '#D2BC92',
-  backdrop: '#8C6B4A',
-  backdropLine: '#9A7957',
+  /** Интро, тавтай морил, зөвшөөрлийн зөөлөн нэг өнгө дэвсгэр (хээгүй). */
+  backdrop: '#F6F1E7',
 } as const;
 
 /** Гэрийн дотор дүрслэл (интро). ger-design-ийн өнгө. */
@@ -100,6 +100,7 @@ export const gerArt = {
   ink: '#1E1B1A',
   skin: '#E8B98E',
   fur: '#6B3F2A',
+  chimney: '#7A6A5E',
   jade: '#3E8E6A',
   bubble: '#FFFFFF',
 } as const;

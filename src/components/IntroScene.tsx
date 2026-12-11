@@ -1,21 +1,26 @@
 // Интрогийн 2D дүрслэл: монгол гэрийн дотор (ger-design 2-р хэсэг) ба дээлтэй дүр.
-// Гурван давхарга (өрөө, бие, гар) нэг координатын системтэй (390 × 844) тул тус тусдаа хөдөлгөж болно.
+// Давхаргууд (өрөө, гэрэл, бие, гар) нэг координатын системтэй (390 × 844) тул тус тусдаа хөдөлгөж болно.
 import type { ReactNode } from 'react';
-import Svg, { Circle, Defs, Ellipse, G, Line, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
-import { gerArt as g, paper } from '../theme';
+import { gerArt as g } from '../theme';
 
 export const SCENE_W = 390;
 export const SCENE_H = 844;
 
+/** Сценийг (slice) дэлгэцэнд тааруулсан масштаб, шилжилт. Бөмбөлөг, цаасыг сценийн координатад холбоход. */
+export function sceneFit(width: number, height: number): { k: number; ox: number; oy: number } {
+  const k = Math.max(width / SCENE_W, height / SCENE_H);
+  return { k, ox: (width - SCENE_W * k) / 2, oy: (height - SCENE_H * k) / 2 };
+}
+
+/** Дүрийн байрлал (хөл дундаа) ба масштаб. */
+export const FIGURE = { x: 250, y: 690, scale: 1.05 } as const;
+const FIG = `translate(${FIGURE.x} ${FIGURE.y}) scale(${FIGURE.scale})`;
+
 function Layer({ children }: { children: ReactNode }) {
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
-      preserveAspectRatio="xMidYMid slice"
-    >
+    <Svg width="100%" height="100%" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice">
       {children}
     </Svg>
   );
@@ -23,14 +28,14 @@ function Layer({ children }: { children: ReactNode }) {
 
 const UNI_ENDS = [-30, 10, 50, 90, 130, 170, 210, 250, 290, 330, 370, 410, 450, 490];
 
-/** Гэрийн дотор: тооно, унь, хана, багана, зуух, хоймор, хивс. */
+/** Гэрийн дотор: тооно, унь, хана, хоёр багана, зуух, хоймор, хивс. Жижиг зүйлгүй, цэвэр. */
 export function GerRoom() {
   const lattice: ReactNode[] = [];
   for (let i = -8; i < 12; i += 1) {
-    const x = i * 40;
+    const x = i * 48;
     lattice.push(
-      <Line key={`a${i}`} x1={x} y1={318} x2={x + 150} y2={640} stroke={g.woodLight} strokeWidth={3} />,
-      <Line key={`b${i}`} x1={x + 150} y1={318} x2={x} y2={640} stroke={g.woodLight} strokeWidth={3} />,
+      <Line key={`a${i}`} x1={x} y1={318} x2={x + 150} y2={640} stroke={g.woodLight} strokeWidth={3} opacity={0.7} />,
+      <Line key={`b${i}`} x1={x + 150} y1={318} x2={x} y2={640} stroke={g.woodLight} strokeWidth={3} opacity={0.7} />,
     );
   }
   return (
@@ -50,43 +55,44 @@ export function GerRoom() {
       {lattice}
       <Rect x={0} y={312} width={SCENE_W} height={14} fill={g.red} />
       <Rect x={0} y={626} width={SCENE_W} height={14} fill={g.wood} />
-      {/* хойморын хоёр авдар, дээр нь гэр бүлийн зургийн хүрээ */}
-      <Rect x={118} y={470} width={72} height={96} rx={6} fill={g.wood} stroke={g.gold} strokeWidth={4} />
-      <Rect x={200} y={470} width={72} height={96} rx={6} fill={g.wood} stroke={g.gold} strokeWidth={4} />
-      <Rect x={150} y={420} width={90} height={50} rx={4} fill={g.woodLight} stroke={g.blue} strokeWidth={4} />
-      <Rect x={160} y={428} width={70} height={34} fill={g.felt} />
-      {/* үзэгчийн зүүн гар = гэрийн баруун тал: эрэгтэй тал (хөхүүр, эмээл) */}
-      <Path d="M24 560 C24 520 70 520 70 560 L70 600 L24 600 Z" fill={g.woodLight} stroke={g.stove} strokeWidth={3} />
-      <Path d="M20 612 Q48 584 78 612 L74 626 L24 626 Z" fill={g.stove} />
-      {/* үзэгчийн баруун гар = гэрийн зүүн тал: эмэгтэй тал (шүүгээ, аяга таваг) */}
-      <Rect x={316} y={500} width={56} height={110} rx={4} fill={g.wood} stroke={g.stove} strokeWidth={3} />
-      <Circle cx={336} cy={526} r={8} fill={g.felt} />
-      <Circle cx={354} cy={526} r={8} fill={g.felt} />
-      <Rect x={324} y={556} width={40} height={4} fill={g.gold} />
-      {/* хоёр багана: хөх, улаан туузтай */}
-      {[88, 302].map((x) => (
-        <G key={x}>
-          <Rect x={x - 9} y={150} width={18} height={500} fill={g.wood} />
-          <Rect x={x - 9} y={330} width={18} height={10} fill={g.blue} />
-          <Rect x={x - 9} y={346} width={18} height={6} fill={g.red} />
-        </G>
-      ))}
+      {/* хойморын хоёр авдар */}
+      <Rect x={112} y={480} width={80} height={90} rx={6} fill={g.wood} stroke={g.gold} strokeWidth={4} />
+      <Rect x={198} y={480} width={80} height={90} rx={6} fill={g.wood} stroke={g.gold} strokeWidth={4} />
+      {/* үзэгчийн зүүн гар = гэрийн баруун тал: эрэгтэй тал (хөхүүр) */}
+      <Path d="M24 566 C24 524 72 524 72 566 L72 604 L24 604 Z" fill={g.woodLight} />
+      {/* үзэгчийн баруун гар = гэрийн зүүн тал: эмэгтэй тал (шүүгээ) */}
+      <Rect x={318} y={510} width={54} height={100} rx={4} fill={g.wood} />
       {/* шал, улаан хивс */}
       <Rect x={0} y={640} width={SCENE_W} height={204} fill={g.woodLight} />
       <Path d="M52 664 L338 664 L390 844 L0 844 Z" fill={g.red} />
       <Path d="M66 676 L324 676 L368 844 L22 844 Z" fill="none" stroke={g.gold} strokeWidth={4} />
-      {/* зуух ба яндан: голд, тооно руу */}
-      <Rect x={191} y={560} width={8} height={44} fill={g.stove} />
+      {/* яндан: зуухнаас тооно руу */}
+      <Rect x={192} y={150} width={6} height={460} fill={g.chimney} />
+      {/* хоёр багана: тоонотой тулж, зуухны хоёр талд. Хөх, улаан туузтай */}
+      {[150, 240].map((x) => (
+        <G key={x}>
+          <Rect x={x - 9} y={140} width={18} height={510} fill={g.wood} />
+          <Rect x={x - 9} y={340} width={18} height={10} fill={g.blue} />
+          <Rect x={x - 9} y={356} width={18} height={6} fill={g.red} />
+        </G>
+      ))}
+      {/* зуух */}
       <Rect x={160} y={600} width={70} height={56} rx={6} fill={g.stove} />
       <Rect x={176} y={622} width={38} height={24} rx={4} fill={g.gold} />
     </Layer>
   );
 }
 
-// Дүрийн орон нутгийн координат: (0,0) = хөл, дээш сөрөг. Масштаб, байршлыг доор тохируулна.
-const FIG = 'translate(250 826) scale(1.2)';
+/** Тооноос орж ирсэн зөөлөн гэрэл. */
+export function ToonoLight() {
+  return (
+    <Layer>
+      <Path d="M140 130 L250 130 L370 650 L20 650 Z" fill={g.gold} opacity={0.16} />
+    </Layer>
+  );
+}
 
-/** Дээл, бүс, толгой. Гараа тусад нь хөдөлгөнө. */
+/** Дээл, бүс, малгай, толгой. Гараа тусад нь хөдөлгөнө. */
 export function FigureBody() {
   return (
     <Layer>
@@ -118,14 +124,11 @@ export function FigureArms() {
   return (
     <Layer>
       <G transform={FIG}>
-        {/* зүүн гар: бие дээгүүр баруун тохой руу */}
         <Path d="M40 -238 L58 -168 L-58 -158" stroke={g.blueLight} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <Circle cx={-66} cy={-152} r={13} fill={g.skin} />
-        {/* баруун гар: тохойноос гадагш */}
         <Path d="M-40 -238 L-62 -176 L-138 -192" stroke={g.blueLight} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <Ellipse cx={-150} cy={-194} rx={24} ry={13} fill={g.skin} />
         <Ellipse cx={-146} cy={-208} rx={7} ry={11} fill={g.skin} />
-        {/* хөөрөг: алган дээр */}
         <Rect x={-158} y={-232} width={20} height={32} rx={9} fill={g.jade} />
         <Rect x={-153} y={-242} width={10} height={12} rx={3} fill={g.gold} />
       </G>
@@ -133,18 +136,19 @@ export function FigureArms() {
   );
 }
 
-/** Хойд талын торон хананы дэвсгэр: интро ба цаасан дэлгэцийн хоёр талд (өргөн дэлгэцэд) харагдана. */
-export function WallBackdrop() {
+/** Хоёр гараараа цаас өргөх (хүндэтгэл): хоёр гар урд талд, алга дээш. Цаасыг тусад нь дүрсэлнэ. */
+export function FigureArmsOffering() {
   return (
-    <Svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-      <Defs>
-        <Pattern id="lattice" width={56} height={56} patternUnits="userSpaceOnUse">
-          <Line x1={0} y1={0} x2={56} y2={56} stroke={paper.backdropLine} strokeWidth={3} />
-          <Line x1={56} y1={0} x2={0} y2={56} stroke={paper.backdropLine} strokeWidth={3} />
-        </Pattern>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" fill={paper.backdrop} />
-      <Rect x={0} y={0} width="100%" height="100%" fill="url(#lattice)" />
-    </Svg>
+    <Layer>
+      <G transform={FIG}>
+        <Path d="M-40 -238 L-62 -176 L-22 -168" stroke={g.blueLight} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M40 -238 L62 -176 L22 -168" stroke={g.blueLight} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Ellipse cx={-14} cy={-166} rx={20} ry={11} fill={g.skin} />
+        <Ellipse cx={14} cy={-166} rx={20} ry={11} fill={g.skin} />
+      </G>
+    </Layer>
   );
 }
+
+/** Цаасны эхлэх цэг (хоёр гарын дунд), сценийн координатаар. */
+export const PAPER_ORIGIN = { x: FIGURE.x, y: FIGURE.y - 175 * FIGURE.scale } as const;
