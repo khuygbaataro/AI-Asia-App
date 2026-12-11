@@ -74,3 +74,32 @@ export const moodTint: Record<string, string> = {
   medehgui: '#F2F4F4',
   'yuch-medregdehgui': '#EDEFF2',
 };
+
+/** Цаасан хуудас (интро, тавтай морил, зөвшөөрөл). Бүгд нэг "цаас" болж үргэлжилнэ. */
+export const paper = {
+  sheet: '#FBF3E2',
+  edge: '#E3D2B2',
+  roll: '#EAD9B6',
+  rollEdge: '#D2BC92',
+  backdrop: '#8C6B4A',
+  backdropLine: '#9A7957',
+} as const;
+
+/** Гэрийн дотор дүрслэл (интро). ger-design-ийн өнгө. */
+export const gerArt = {
+  felt: '#F3E6CF',
+  feltShade: '#E6D4B3',
+  wood: '#D9773A',
+  woodLight: '#D9A066',
+  red: '#C8463C',
+  blue: '#2F5D8C',
+  blueLight: '#3E6FA3',
+  gold: '#E8B43A',
+  sky: '#8FCBF2',
+  stove: '#3A2F2A',
+  ink: '#1E1B1A',
+  skin: '#E8B98E',
+  fur: '#6B3F2A',
+  jade: '#3E8E6A',
+  bubble: '#FFFFFF',
+} as const;

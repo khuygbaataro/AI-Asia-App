@@ -4,6 +4,7 @@ import { detectCrisis } from '../../_review/src/safety/crisis';
 import type { Profile } from '../db/types';
 
 export const ROUTES = {
+  intro: '/intro',
   welcome: '/welcome',
   consent: '/consent',
   today: '/today',
@@ -13,7 +14,12 @@ export const ROUTES = {
 /** Нэвтрэлтгүй үеийн хаалга: 18+ баталгаа → зөвшөөрөл → апп. Яаралтай дэлгэц үргэлж нээлттэй. */
 export function requiredRoute(profile: Profile, currentPath: string): string | null {
   if (currentPath.startsWith(ROUTES.emergency)) return null;
-  if (profile.underageAt || !profile.ageConfirmedAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
+  if (profile.underageAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
+  // Интро зөвхөн анхны нээлтэд (introSeenAt === null). undefined = хуучин өгөгдөл, харуулахгүй.
+  if (profile.introSeenAt === null && !profile.ageConfirmedAt) {
+    return currentPath === ROUTES.intro ? null : ROUTES.intro;
+  }
+  if (!profile.ageConfirmedAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
   const c = profile.consent;
   if (!c || !c.terms || !c.privacy || !c.sensitive) {
     return currentPath === ROUTES.consent ? null : ROUTES.consent;
@@ -24,4 +30,17 @@ export function requiredRoute(profile: Profile, currentPath: string): string | n
 /** Бичвэр хадгалсны дараа: crisis үг илэрвэл шууд 11 (яаралтай), үгүй бол ердийн зам. */
 export function routeAfterText(text: string | null | undefined, normalRoute: string | null): string | null {
   return detectCrisis(text).crisis ? ROUTES.emergency : normalRoute;
+}
+
+/** Интро дууссаны дараах зам: шинэ хэрэглэгч → /welcome, бүгдийг дүүргэсэн бол /today. */
+export function introNextRoute(profile: Profile): string {
+  return requiredRoute(profile, ROUTES.today) ?? ROUTES.today;
+}
+
+/**
+ * Интро өөрөө дуусах эсэх. Хэрэглэгч яаралтай дэлгэц рүү явсан (интро фокусгүй) бол
+ * таймер дуусахад дэлгэцийг орлуулж хаахгүй.
+ */
+export function canFinishIntro(state: { focused: boolean; done: boolean }): boolean {
+  return state.focused && !state.done;
 }

@@ -2,7 +2,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { Btn, Card, H2, HotlineCard, P, Screen } from '../src/components/ui';
+import { PaperSheet } from '../src/components/PaperSheet';
+import { Btn, Card, H2, HotlineCard, P } from '../src/components/ui';
 import { ui } from '../src/content';
 import { useApp } from '../src/state/store';
 
@@ -16,7 +17,7 @@ export default function Welcome() {
 
   if (underage) {
     return (
-      <Screen title={t.underageTitle}>
+      <PaperSheet title={t.underageTitle}>
         <P>{t.underageText}</P>
         <HotlineCard />
         <Btn
@@ -27,12 +28,12 @@ export default function Welcome() {
             setUnderage(false);
           }}
         />
-      </Screen>
+      </PaperSheet>
     );
   }
 
   return (
-    <Screen title={ui.appName} draft>
+    <PaperSheet title={ui.appName} draft>
       <P>{t.tagline}</P>
       <Card>
         <H2>{t.whatTitle}</H2>
@@ -44,6 +45,7 @@ export default function Welcome() {
       <P>{t.ageQuestion}</P>
       <Btn
         testID="age-yes"
+        kind="secondary"
         label={t.ageYes}
         onPress={async () => {
           await setProfile({ ...profile, underageAt: null, ageConfirmedAt: new Date().toISOString() });
@@ -54,6 +56,6 @@ export default function Welcome() {
           await setProfile({ ...profile, ageConfirmedAt: null, underageAt: new Date().toISOString() });
           setUnderage(true);
         }} />
-    </Screen>
+    </PaperSheet>
   );
 }

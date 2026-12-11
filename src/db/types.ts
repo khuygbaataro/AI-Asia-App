@@ -15,6 +15,8 @@ export interface Profile {
   ageConfirmedAt: string | null;
   /** "18 хүрээгүй" дарсан бол: дахин ачаалахад ч хаалт хэвээр. */
   underageAt?: string | null;
+  /** Бүтэн интро үзсэн цаг. null = үзээгүй. Хуучин өгөгдөлд талбар байхгүй (undefined) бол интро харуулахгүй. */
+  introSeenAt?: string | null;
   consent: Consent | null;
 }
 
@@ -83,7 +85,7 @@ export interface Repository {
 export function emptyData(): DbData {
   return {
     version: 1,
-    profile: { ageConfirmedAt: null, consent: null },
+    profile: { ageConfirmedAt: null, introSeenAt: null, consent: null },
     moods: [],
     exercises: [],
     journal: [],

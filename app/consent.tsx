@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Btn, Card, P, Screen } from '../src/components/ui';
+import { PaperSheet } from '../src/components/PaperSheet';
+import { Btn, Card, P } from '../src/components/ui';
 import { ui } from '../src/content';
 import { useApp } from '../src/state/store';
 import { colors, font, radius, space } from '../src/theme';
@@ -33,7 +34,7 @@ export default function Consent() {
   const ok = terms && privacy && sensitive;
 
   return (
-    <Screen title={t.title} draft>
+    <PaperSheet title={t.title} draft>
       <Card>
         {t.facts.map((f) => (
           <P key={f}>{f}</P>
@@ -59,7 +60,7 @@ export default function Consent() {
           router.replace('/today');
         }}
       />
-    </Screen>
+    </PaperSheet>
   );
 }
 
