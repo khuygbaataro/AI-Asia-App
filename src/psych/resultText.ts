@@ -2,7 +2,7 @@
 // Сэтгэл зүйчийн бичвэр content/draft/tests/results.json-оос үг үсгээр, засахгүй.
 
 import type { TestResult } from '../../_review/src/psych/scoring/types';
-import type { Level, ResultLevel, ResultsFile } from '../content';
+import type { Guide, GuideSection, Level, ResultLevel, ResultsFile } from '../content';
 import { resultsFile, ui } from '../content';
 
 export type { Level } from '../content';
@@ -136,20 +136,32 @@ export function compareLines(prev: readonly GaugeView[], now: readonly GaugeView
   });
 }
 
-/** "Сэтгэл зүйч бичиж байна" жагсаалт (тест бүрийн хэсгүүд). */
-export function pendingSections(testId: string, file: ResultsFile = resultsFile): string[] {
+/** Тестийн тайлбар (guide). Танигдаагүй тест бол null. */
+export function guideFor(testId: string, file: ResultsFile = resultsFile): Guide | null {
   switch (testId) {
     case 'dass21':
-      return file.dass21.guide.pending ? file.dass21.guide.sections : [];
+      return file.dass21.guide;
     case 'gad7':
-      return file.gad7.guide.pending ? file.gad7.guide.sections : [];
+      return file.gad7.guide;
     case 'rosenberg':
-      return file.rosenberg.guide.pending ? file.rosenberg.guide.sections : [];
+      return file.rosenberg.guide;
     case 'cbi':
-      return file.cbi.guide.pendingSections;
+      return file.cbi.guide;
     default:
-      return [];
+      return null;
   }
+}
+
+/** "Сэтгэл зүйч бичиж байна" жагсаалт: pending хэсгүүдийн гарчиг. */
+export function pendingSections(testId: string, file: ResultsFile = resultsFile): string[] {
+  const g = guideFor(testId, file);
+  return g ? g.sections.filter((x) => x.pending === true).map((x) => x.title) : [];
+}
+
+/** Харуулах хэсгүүд (pending биш). */
+export function guideSections(testId: string, file: ResultsFile = resultsFile): GuideSection[] {
+  const g = guideFor(testId, file);
+  return g ? g.sections.filter((x) => x.pending !== true) : [];
 }
 
 /** "Оноог хэрхэн тооцдог вэ": мэдэгдэж буй бичвэрүүд. */

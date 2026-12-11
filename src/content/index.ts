@@ -95,39 +95,51 @@ export interface GuideGroup {
   items: string[];
 }
 
+export type GuideAuthor = 'psychologist' | 'agent-draft';
+
+export interface GuideSection {
+  title: string;
+  /** psychologist = сэтгэл зүйчийн эх (шошгогүй); agent-draft = агентын ноорог (шошготой). */
+  author: GuideAuthor;
+  /** true бол «Сэтгэл зүйч бичиж байна» жагсаалтад орно. */
+  pending?: boolean;
+  text?: string;
+  items?: string[];
+  groups?: GuideGroup[];
+}
+
+export interface Guide {
+  pending: boolean;
+  title: string;
+  icon: string;
+  sources: string[];
+  sections: GuideSection[];
+}
+
 export interface ResultsFile {
   dass21: {
     intro: string;
     levelMap: Record<string, Level>;
     levelLabels: Record<Level, string>;
     subscales: Record<string, { title: string } & Record<Level, string>>;
-    guide: { pending: boolean; sections: string[] };
+    guide: Guide;
   };
   gad7: {
     howScored: string;
     levels: ResultLevel[];
     disclaimer: string;
-    guide: { pending: boolean; sections: string[] };
+    guide: Guide;
   };
   cbi: {
     howScored: string;
     scaleNote: string;
     levels: ResultLevel[];
     disclaimer: string;
-    guide: {
-      pending: boolean;
-      symptomsTitle: string;
-      symptomsIntro: string;
-      groups: GuideGroup[];
-      preventionTitle: string;
-      preventionIntro: string;
-      prevention: string[];
-      pendingSections: string[];
-    };
+    guide: Guide;
   };
   rosenberg: {
     levels: ResultLevel[];
-    guide: { pending: boolean; sections: string[] };
+    guide: Guide;
   };
 }
 

@@ -6,12 +6,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { MascotSays, useMascotStage } from '../../src/components/Mascot';
 import { Accordion, BulletList, Gauge, StepRow } from '../../src/components/ResultParts';
 import { Btn, Card, DraftBadge, H1, H2, HotlineCard, P, Screen, SupportCard } from '../../src/components/ui';
-import { getTest, resultsFile, ui } from '../../src/content';
+import { getTest, ui } from '../../src/content';
 import { needsProfessionalHint } from '../../src/psych/results';
 import type { StepAction } from '../../src/psych/resultText';
 import {
   compareLines,
   gaugesFor,
+  guideFor,
+  guideSections,
   howScoredTexts,
   pendingSections,
   stepsFor,
@@ -57,7 +59,8 @@ export default function TestResultScreen() {
   const steps = stepsFor(test.id, topLevel(gauges));
   const pending = pendingSections(test.id);
   const how = howScoredTexts(test.id);
-  const cbi = test.id === 'cbi' ? resultsFile.cbi.guide : null;
+  const guide = guideFor(test.id);
+  const sections = guideSections(test.id);
   const stepLabel = (a: StepAction): string => {
     if (a.kind === 'exercise') return t.actions[a.labelKey];
     return a.kind === 'journal' ? t.actions.journal : t.actions.mood;
@@ -119,19 +122,20 @@ export default function TestResultScreen() {
         </>
       ) : null}
 
-      {cbi ? (
-        <Accordion icon="🔋" title={t.guideCbiTitle} testID="cbi-guide">
-          <P>{cbi.symptomsIntro}</P>
-          <Text style={s.sub}>{cbi.symptomsTitle}</Text>
-          {cbi.groups.map((g, i) => (
-            <Accordion key={g.title} icon={GROUP_ICONS[i] ?? '•'} title={g.title} soft>
-              <BulletList items={g.items} />
+      {guide && sections.length > 0 ? (
+        <Accordion icon={guide.icon} title={guide.title} testID={`${test.id}-guide`}>
+          {sections.map((sec) => (
+            <Accordion key={sec.title} title={sec.title} soft>
+              {sec.author === 'agent-draft' ? <Text style={s.draftLabel}>{t.agentDraftLabel}</Text> : null}
+              {sec.text ? <P>{sec.text}</P> : null}
+              {sec.items ? <BulletList items={sec.items} /> : null}
+              {sec.groups?.map((g, i) => (
+                <Accordion key={g.title} icon={GROUP_ICONS[i] ?? '•'} title={g.title} soft>
+                  <BulletList items={g.items} />
+                </Accordion>
+              ))}
             </Accordion>
           ))}
-          <Accordion icon="🌱" title={cbi.preventionTitle} soft>
-            <P>{cbi.preventionIntro}</P>
-            <BulletList items={cbi.prevention} />
-          </Accordion>
         </Accordion>
       ) : null}
 
@@ -163,5 +167,6 @@ export default function TestResultScreen() {
 
 const s = StyleSheet.create({
   gaugeGap: { marginTop: space.lg },
+  draftLabel: { fontSize: font.sm, fontFamily: fonts.bold, color: colors.muted },
   sub: { fontSize: font.md, fontFamily: fonts.bold, color: colors.heading, lineHeight: 22 },
 });

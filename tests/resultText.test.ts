@@ -8,6 +8,8 @@ import {
   gaugesFor,
   howScoredTexts,
   levelForScore,
+  guideFor,
+  guideSections,
   pendingSections,
   rosenbergView,
   stepsFor,
@@ -148,10 +150,58 @@ describe('алхам, харьцуулалт, хүлээгдэж буй хэсэ
     expect(compareLines(gaugesFor(a), gaugesFor(b))).toEqual(['Өмнөх: Дунд → Одоо: Маш бага']);
   });
   it('pending жагсаалт', () => {
-    expect(pendingSections('gad7')).toHaveLength(4);
-    expect(pendingSections('dass21')).toHaveLength(4);
-    expect(pendingSections('rosenberg')).toHaveLength(3);
-    expect(pendingSections('cbi')).toHaveLength(2);
+    for (const id of ['gad7', 'dass21', 'rosenberg', 'cbi']) expect(pendingSections(id)).toEqual([]);
     expect(howScoredTexts('cbi')).toHaveLength(3);
+  });
+});
+
+describe('Тестийн тайлбар (guide)', () => {
+  const ids = ['dass21', 'gad7', 'rosenberg', 'cbi'] as const;
+  const expected: Record<(typeof ids)[number], number> = { dass21: 4, gad7: 4, rosenberg: 3, cbi: 4 };
+  const allText = (id: string): string[] => {
+    const g = guideFor(id);
+    if (!g) return [];
+    return [g.title, ...g.sections.flatMap((x) => [x.title, x.text ?? '', ...(x.items ?? []), ...(x.groups ?? []).flatMap((gr) => [gr.title, ...gr.items])])];
+  };
+
+  it.each(ids)('%s: бүтэц зөв', (id) => {
+    const g = guideFor(id);
+    expect(g).not.toBeNull();
+    if (!g) return;
+    expect(g.title.length).toBeGreaterThan(0);
+    expect(g.sources.length).toBeGreaterThan(0);
+    for (const u of g.sources) expect(u).toMatch(/^https:\/\//);
+    expect(guideSections(id)).toHaveLength(expected[id]);
+    for (const sec of g.sections) {
+      expect(['psychologist', 'agent-draft']).toContain(sec.author);
+      expect(Boolean(sec.text) || Boolean(sec.items?.length) || Boolean(sec.groups?.length)).toBe(true);
+      for (const gr of sec.groups ?? []) expect(gr.items.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(ids)('%s: зөвхөн 1800-2000, хориотой үггүй', (id) => {
+    const txt = allText(id).join('\n');
+    expect(txt).not.toMatch(/\b10[38]\b/);
+    for (const w of ['онош тавина', 'эмчилнэ', 'эдгээнэ', 'гарантай']) expect(txt).not.toContain(w);
+  });
+
+  it.each(['dass21', 'gad7', 'rosenberg'])('%s: алхмын сүүлийн мөр 1800-2000 руу чиглүүлнэ', (id) => {
+    const secs = guideSections(id);
+    const last = secs[secs.length - 1]?.items ?? [];
+    expect(last.length).toBeGreaterThanOrEqual(4);
+    expect(last.length).toBeLessThanOrEqual(6);
+    expect(last[last.length - 1]).toContain('1800-2000');
+  });
+
+  it('CBI: сэтгэл зүйчийн текст үг үсгээрээ, шошгогүй', () => {
+    const psych = resultsFile.cbi.guide.sections.filter((x) => x.author === 'psychologist');
+    expect(psych).toHaveLength(2);
+    expect(psych[0]?.groups?.[1]?.items).toContain('Ичүүргүй сөрөг зүйлүүд хийх;');
+    expect(psych[1]?.items?.[0]).toBe('Ажил, амралтаа зохицуулах;');
+  });
+
+  it('GAD-7: засвар орсон', () => {
+    expect(resultsFile.gad7.levels[2]?.text).toContain('Мэргэжлийн сэтгэл зүйчтэй');
+    expect(resultsFile.gad7.levels[3]?.text).toContain('Мэргэжлийн сэтгэл зүйчтэй');
   });
 });
