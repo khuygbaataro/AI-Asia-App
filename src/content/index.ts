@@ -1,6 +1,7 @@
 // content/-оос уншина. content/approved/ бэлэн болбол энд солино (одоо draft).
 import exercisesJson from '../../content/draft/exercises.json';
 import moodsJson from '../../content/draft/moods.json';
+import resultsJson from '../../content/draft/tests/results.json';
 import testsJson from '../../content/draft/tests/tests.json';
 import avatarJson from '../../content/draft/avatar.json';
 import uiJson from '../../content/draft/ui.json';
@@ -75,3 +76,59 @@ export function getTest(id: string): TestDef | undefined {
 export function enabledTests(): TestDef[] {
   return testsFile.tests.filter((t) => t.enabled);
 }
+
+// ---------- Тестийн үр дүнгийн тайлбар (сэтгэл зүйчийн бичвэр, үг үсгээр) ----------
+
+export type Level = 'low' | 'mid' | 'high';
+
+export interface ResultLevel {
+  min: number;
+  max: number;
+  label: string;
+  level: Level;
+  text: string;
+  short?: string;
+}
+
+export interface GuideGroup {
+  title: string;
+  items: string[];
+}
+
+export interface ResultsFile {
+  dass21: {
+    intro: string;
+    levelMap: Record<string, Level>;
+    levelLabels: Record<Level, string>;
+    subscales: Record<string, { title: string } & Record<Level, string>>;
+    guide: { pending: boolean; sections: string[] };
+  };
+  gad7: {
+    howScored: string;
+    levels: ResultLevel[];
+    disclaimer: string;
+    guide: { pending: boolean; sections: string[] };
+  };
+  cbi: {
+    howScored: string;
+    scaleNote: string;
+    levels: ResultLevel[];
+    disclaimer: string;
+    guide: {
+      pending: boolean;
+      symptomsTitle: string;
+      symptomsIntro: string;
+      groups: GuideGroup[];
+      preventionTitle: string;
+      preventionIntro: string;
+      prevention: string[];
+      pendingSections: string[];
+    };
+  };
+  rosenberg: {
+    levels: ResultLevel[];
+    guide: { pending: boolean; sections: string[] };
+  };
+}
+
+export const resultsFile = resultsJson as unknown as ResultsFile;

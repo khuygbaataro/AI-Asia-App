@@ -94,13 +94,13 @@ describe('CBI: ажлын хэсгийн хил (7-р асуулт эргэнэ)
   const build = (six: number, seventh: number, huviin = 0) =>
     qs.map((q) => (q.section === 'huviin' ? huviin : q.number === 7 ? seventh : six));
   const ajil = (a: number[]) => (scoreTest(cbi, a) as SectionsResult).sections.ajil;
-  it('350/7 = 50 → дунд, 325/7 → бага', () => {
-    expect(ajil(build(50, 50))).toMatchObject({ score: 50, band: 'дунд' });
-    expect(ajil(build(50, 75))?.band).toBe('бага'); // 7-р: 75 → 25
+  it('175/7 = 25 → дунд, 150/7 → бага', () => {
+    expect(ajil(build(25, 75))).toMatchObject({ score: 25, band: 'дунд' }); // 7-р: 75 → 25
+    expect(ajil(build(25, 100))?.band).toBe('бага'); // (150+0)/7 ≈ 21.4
   });
-  it('525/7 = 75 → өндөр, 500/7 → дунд', () => {
-    expect(ajil(build(75, 25))).toMatchObject({ score: 75, band: 'өндөр' }); // 7-р: 25 → 75
-    expect(ajil(build(75, 50))?.band).toBe('дунд');
+  it('350/7 = 50 → өндөр, 325/7 → дунд', () => {
+    expect(ajil(build(50, 50))).toMatchObject({ score: 50, band: 'өндөр' });
+    expect(ajil(build(50, 75))?.band).toBe('дунд'); // 7-р: 75 → 25
   });
   it('хэсэг тусдаа: хувийн өндөр, ажлын бага хоёр зэрэг гарна', () => {
     const r = scoreTest(cbi, build(0, 100, 100)) as SectionsResult;

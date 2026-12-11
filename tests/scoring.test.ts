@@ -40,17 +40,17 @@ describe('тестийн жагсаалт', () => {
 
 describe('bandFor', () => {
   const bands: Band[] = [
-    [0, 49, 'бага'],
-    [50, 74, 'дунд'],
-    [75, 100, 'өндөр'],
+    [0, 24, 'бага'],
+    [25, 49, 'дунд'],
+    [50, 100, 'өндөр'],
   ];
   it('хил дээр', () => {
     expect(bandFor(0, bands).band).toBe('бага');
-    expect(bandFor(49, bands).band).toBe('бага');
-    expect(bandFor(49.5, bands).band).toBe('бага');
-    expect(bandFor(50, bands).band).toBe('дунд');
-    expect(bandFor(74.9, bands).band).toBe('дунд');
-    expect(bandFor(75, bands).band).toBe('өндөр');
+    expect(bandFor(24, bands).band).toBe('бага');
+    expect(bandFor(24.5, bands).band).toBe('бага');
+    expect(bandFor(25, bands).band).toBe('дунд');
+    expect(bandFor(49.9, bands).band).toBe('дунд');
+    expect(bandFor(50, bands).band).toBe('өндөр');
     expect(bandFor(100, bands).band).toBe('өндөр');
   });
   it('хязгаараас гадуур бол алдаа', () => {
@@ -153,13 +153,13 @@ describe('CBI: хэсэг бүрийн дундаж 0–100, ажлын 7-р а�
     expect(r.sections.ajil?.score).toBeCloseTo(100 / 7, 5);
     expect(r.sections.ajil?.band).toBe('бага');
   });
-  it('хувийн хэсгийн хил 45/50/70/75', () => {
+  it('хувийн хэсгийн хил 20/25/45/50', () => {
     const ajil = [0, 0, 0, 0, 0, 0, 100];
     const at = (h: number[]) => (scoreTest(cbi, build(h, ajil)) as SectionsResult).sections.huviin;
-    expect(at([50, 50, 50, 50, 25])).toMatchObject({ score: 45, band: 'бага' });
-    expect(at([50, 50, 50, 50, 50])).toMatchObject({ score: 50, band: 'дунд' });
-    expect(at([75, 75, 75, 75, 50])).toMatchObject({ score: 70, band: 'дунд' });
-    expect(at([75, 75, 75, 75, 75])).toMatchObject({ score: 75, band: 'өндөр' });
+    expect(at([25, 25, 25, 25, 0])).toMatchObject({ score: 20, band: 'бага' });
+    expect(at([25, 25, 25, 25, 25])).toMatchObject({ score: 25, band: 'дунд' });
+    expect(at([50, 50, 50, 50, 25])).toMatchObject({ score: 45, band: 'дунд' });
+    expect(at([50, 50, 50, 50, 50])).toMatchObject({ score: 50, band: 'өндөр' });
   });
 });
 
