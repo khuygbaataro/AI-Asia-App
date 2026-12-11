@@ -57,7 +57,7 @@ export default function Consent() {
             ...profile,
             consent: { terms, privacy, sensitive, analytics: false, at: new Date().toISOString() },
           });
-          router.replace('/today');
+          router.replace('/signin');
         }}
       />
     </PaperSheet>

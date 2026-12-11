@@ -3,12 +3,12 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
-import { ui } from '../../src/content';
+import { avatarText, ui } from '../../src/content';
+import { deleteAllMyData } from '../../src/state/deleteAll';
 import { useApp } from '../../src/state/store';
 
 export default function Settings() {
   const router = useRouter();
-  const clearAll = useApp((s) => s.clearAll);
   const loadSample = useApp((s) => s.loadSample);
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -28,10 +28,12 @@ export default function Settings() {
               kind="emergency"
               label={t.deleteYes}
               onPress={async () => {
-                await clearAll();
-                router.replace('/welcome');
+                const res = await deleteAllMyData();
+                if (res === 'deleted') router.replace('/welcome');
+                else setMsg(avatarText.deleteAccount.error);
               }}
             />
+            {msg ? <P>{msg}</P> : null}
             <Btn kind="secondary" label={t.deleteNo} onPress={() => setConfirm(false)} />
           </>
         ) : (

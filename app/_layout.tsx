@@ -11,6 +11,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { EmergencyHeaderButton } from '../src/components/ui';
 import { ui } from '../src/content';
 import { requiredRoute } from '../src/screens/flows';
+import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
 import { colors, fonts } from '../src/theme';
 
@@ -21,9 +22,19 @@ export default function RootLayout() {
   const pathname = usePathname();
   const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black });
 
+  const initAccount = useAccount((s) => s.init);
+  const accountReady = useAccount((s) => s.ready);
+  const accountMode = useAccount((s) => s.mode);
+  const snapshot = useAccount((s) => s.snapshot);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Бүртгэлийн горим (үүл / локал) уншина. Хүлээхгүй: сэтгэлзүйн хэсэг, яаралтай дэлгэц үүнээс хамаарахгүй.
+  useEffect(() => {
+    void initAccount();
+  }, [initAccount]);
 
   // Фонт ачаалж чадахгүй бол системийн фонтоор үргэлжилнэ (яаралтай дэлгэц хүлээлгүй нээгдэнэ).
   if (!loaded || (!fontsLoaded && !fontError)) {
@@ -34,7 +45,13 @@ export default function RootLayout() {
     );
   }
 
-  const redirect = pathname === '/' ? null : requiredRoute(profile, pathname);
+  const gate = {
+    ready: accountReady,
+    mode: accountMode,
+    loaded: snapshot !== null,
+    hasAvatar: Boolean(snapshot?.avatar && snapshot.displayName),
+  };
+  const redirect = pathname === '/' ? null : requiredRoute(profile, pathname, gate);
 
   return (
     <>
@@ -52,12 +69,16 @@ export default function RootLayout() {
         <Stack.Screen name="intro" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="consent" options={{ headerShown: false }} />
+        <Stack.Screen name="signin" options={{ headerShown: false }} />
+        <Stack.Screen name="cloud-consent" options={{ headerShown: false }} />
+        <Stack.Screen name="create" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="mood" options={{ headerShown: false }} />
         <Stack.Screen name="exercise" options={{ headerShown: false }} />
         <Stack.Screen name="journal" options={{ headerShown: false }} />
         <Stack.Screen name="tests/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="celebrate" options={{ headerShown: false }} />
+        <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         <Stack.Screen name="emergency" options={{ headerRight: () => null, title: ui.common.emergencyButton }} />
       </Stack>
       {redirect ? <Redirect href={redirect} /> : null}

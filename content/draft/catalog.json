@@ -1,0 +1,831 @@
+{
+  "_note": "Ноорог. Барааны нэрийг setgel-hamgaalagch, Цогтоо хянана. Үнэ эрдэнээр. Өөрчилсний дараа: node scripts/gen-seed-catalog.mjs",
+  "draft": true,
+  "prices": [
+    30,
+    60,
+    100,
+    180
+  ],
+  "items": [
+    {
+      "id": "deel-simple-blue",
+      "category": "deel",
+      "colorId": "blue",
+      "price": 0,
+      "free": true,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-blue"
+    },
+    {
+      "id": "deel-simple-red",
+      "category": "deel",
+      "colorId": "red",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-red"
+    },
+    {
+      "id": "deel-simple-green",
+      "category": "deel",
+      "colorId": "green",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-green"
+    },
+    {
+      "id": "deel-simple-navy",
+      "category": "deel",
+      "colorId": "navy",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-navy"
+    },
+    {
+      "id": "deel-simple-maroon",
+      "category": "deel",
+      "colorId": "maroon",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-maroon"
+    },
+    {
+      "id": "deel-simple-purple",
+      "category": "deel",
+      "colorId": "purple",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-purple"
+    },
+    {
+      "id": "deel-simple-sky-blue",
+      "category": "deel",
+      "colorId": "skyBlue",
+      "price": 100,
+      "free": false,
+      "mesh3d": "deel_simple",
+      "layers2d": [
+        "deel_simple_body",
+        "deel_simple_sash"
+      ],
+      "nameKey": "item.deel-simple-sky-blue"
+    },
+    {
+      "id": "deel-silk-gold",
+      "category": "deel",
+      "colorId": "gold",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-gold"
+    },
+    {
+      "id": "deel-silk-blue",
+      "category": "deel",
+      "colorId": "blue",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-blue"
+    },
+    {
+      "id": "deel-silk-red",
+      "category": "deel",
+      "colorId": "red",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-red"
+    },
+    {
+      "id": "deel-silk-teal",
+      "category": "deel",
+      "colorId": "teal",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-teal"
+    },
+    {
+      "id": "deel-silk-pink",
+      "category": "deel",
+      "colorId": "pink",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-pink"
+    },
+    {
+      "id": "deel-silk-white",
+      "category": "deel",
+      "colorId": "white",
+      "price": 180,
+      "free": false,
+      "mesh3d": "deel_silk",
+      "layers2d": [
+        "deel_silk_body",
+        "deel_silk_trim",
+        "deel_silk_sash"
+      ],
+      "nameKey": "item.deel-silk-white"
+    },
+    {
+      "id": "top-tshirt-white",
+      "category": "top",
+      "colorId": "white",
+      "price": 0,
+      "free": true,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-white"
+    },
+    {
+      "id": "top-tshirt-gray",
+      "category": "top",
+      "colorId": "gray",
+      "price": 0,
+      "free": true,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-gray"
+    },
+    {
+      "id": "top-tshirt-black",
+      "category": "top",
+      "colorId": "black",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-black"
+    },
+    {
+      "id": "top-tshirt-red",
+      "category": "top",
+      "colorId": "red",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-red"
+    },
+    {
+      "id": "top-tshirt-yellow",
+      "category": "top",
+      "colorId": "yellow",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-yellow"
+    },
+    {
+      "id": "top-tshirt-sky-blue",
+      "category": "top",
+      "colorId": "skyBlue",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-sky-blue"
+    },
+    {
+      "id": "top-tshirt-pink",
+      "category": "top",
+      "colorId": "pink",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-pink"
+    },
+    {
+      "id": "top-tshirt-green",
+      "category": "top",
+      "colorId": "green",
+      "price": 30,
+      "free": false,
+      "mesh3d": "top_tshirt",
+      "layers2d": [
+        "top_tshirt"
+      ],
+      "nameKey": "item.top-tshirt-green"
+    },
+    {
+      "id": "top-hoodie-teal",
+      "category": "top",
+      "colorId": "teal",
+      "price": 0,
+      "free": true,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-teal"
+    },
+    {
+      "id": "top-hoodie-gray",
+      "category": "top",
+      "colorId": "gray",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-gray"
+    },
+    {
+      "id": "top-hoodie-navy",
+      "category": "top",
+      "colorId": "navy",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-navy"
+    },
+    {
+      "id": "top-hoodie-maroon",
+      "category": "top",
+      "colorId": "maroon",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-maroon"
+    },
+    {
+      "id": "top-hoodie-purple",
+      "category": "top",
+      "colorId": "purple",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-purple"
+    },
+    {
+      "id": "top-hoodie-orange",
+      "category": "top",
+      "colorId": "orange",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_hoodie",
+      "layers2d": [
+        "top_hoodie",
+        "top_hoodie_hood"
+      ],
+      "nameKey": "item.top-hoodie-orange"
+    },
+    {
+      "id": "top-shirt-white",
+      "category": "top",
+      "colorId": "white",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_shirt",
+      "layers2d": [
+        "top_shirt",
+        "top_shirt_collar"
+      ],
+      "nameKey": "item.top-shirt-white"
+    },
+    {
+      "id": "top-shirt-sky-blue",
+      "category": "top",
+      "colorId": "skyBlue",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_shirt",
+      "layers2d": [
+        "top_shirt",
+        "top_shirt_collar"
+      ],
+      "nameKey": "item.top-shirt-sky-blue"
+    },
+    {
+      "id": "top-shirt-beige",
+      "category": "top",
+      "colorId": "beige",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_shirt",
+      "layers2d": [
+        "top_shirt",
+        "top_shirt_collar"
+      ],
+      "nameKey": "item.top-shirt-beige"
+    },
+    {
+      "id": "top-shirt-pink",
+      "category": "top",
+      "colorId": "pink",
+      "price": 60,
+      "free": false,
+      "mesh3d": "top_shirt",
+      "layers2d": [
+        "top_shirt",
+        "top_shirt_collar"
+      ],
+      "nameKey": "item.top-shirt-pink"
+    },
+    {
+      "id": "top-sweater-beige",
+      "category": "top",
+      "colorId": "beige",
+      "price": 100,
+      "free": false,
+      "mesh3d": "top_sweater",
+      "layers2d": [
+        "top_sweater"
+      ],
+      "nameKey": "item.top-sweater-beige"
+    },
+    {
+      "id": "top-sweater-maroon",
+      "category": "top",
+      "colorId": "maroon",
+      "price": 100,
+      "free": false,
+      "mesh3d": "top_sweater",
+      "layers2d": [
+        "top_sweater"
+      ],
+      "nameKey": "item.top-sweater-maroon"
+    },
+    {
+      "id": "top-sweater-green",
+      "category": "top",
+      "colorId": "green",
+      "price": 100,
+      "free": false,
+      "mesh3d": "top_sweater",
+      "layers2d": [
+        "top_sweater"
+      ],
+      "nameKey": "item.top-sweater-green"
+    },
+    {
+      "id": "top-sweater-navy",
+      "category": "top",
+      "colorId": "navy",
+      "price": 100,
+      "free": false,
+      "mesh3d": "top_sweater",
+      "layers2d": [
+        "top_sweater"
+      ],
+      "nameKey": "item.top-sweater-navy"
+    },
+    {
+      "id": "bottom-jeans-blue",
+      "category": "bottom",
+      "colorId": "blue",
+      "price": 0,
+      "free": true,
+      "mesh3d": "bottom_jeans",
+      "layers2d": [
+        "bottom_jeans"
+      ],
+      "nameKey": "item.bottom-jeans-blue"
+    },
+    {
+      "id": "bottom-jeans-black",
+      "category": "bottom",
+      "colorId": "black",
+      "price": 30,
+      "free": false,
+      "mesh3d": "bottom_jeans",
+      "layers2d": [
+        "bottom_jeans"
+      ],
+      "nameKey": "item.bottom-jeans-black"
+    },
+    {
+      "id": "bottom-jeans-gray",
+      "category": "bottom",
+      "colorId": "gray",
+      "price": 30,
+      "free": false,
+      "mesh3d": "bottom_jeans",
+      "layers2d": [
+        "bottom_jeans"
+      ],
+      "nameKey": "item.bottom-jeans-gray"
+    },
+    {
+      "id": "bottom-pants-gray",
+      "category": "bottom",
+      "colorId": "gray",
+      "price": 0,
+      "free": true,
+      "mesh3d": "bottom_pants",
+      "layers2d": [
+        "bottom_pants"
+      ],
+      "nameKey": "item.bottom-pants-gray"
+    },
+    {
+      "id": "bottom-pants-beige",
+      "category": "bottom",
+      "colorId": "beige",
+      "price": 30,
+      "free": false,
+      "mesh3d": "bottom_pants",
+      "layers2d": [
+        "bottom_pants"
+      ],
+      "nameKey": "item.bottom-pants-beige"
+    },
+    {
+      "id": "bottom-pants-black",
+      "category": "bottom",
+      "colorId": "black",
+      "price": 30,
+      "free": false,
+      "mesh3d": "bottom_pants",
+      "layers2d": [
+        "bottom_pants"
+      ],
+      "nameKey": "item.bottom-pants-black"
+    },
+    {
+      "id": "bottom-pants-olive",
+      "category": "bottom",
+      "colorId": "olive",
+      "price": 30,
+      "free": false,
+      "mesh3d": "bottom_pants",
+      "layers2d": [
+        "bottom_pants"
+      ],
+      "nameKey": "item.bottom-pants-olive"
+    },
+    {
+      "id": "bottom-skirt-navy",
+      "category": "bottom",
+      "colorId": "navy",
+      "price": 60,
+      "free": false,
+      "mesh3d": "bottom_skirt",
+      "layers2d": [
+        "bottom_skirt"
+      ],
+      "nameKey": "item.bottom-skirt-navy"
+    },
+    {
+      "id": "bottom-skirt-maroon",
+      "category": "bottom",
+      "colorId": "maroon",
+      "price": 60,
+      "free": false,
+      "mesh3d": "bottom_skirt",
+      "layers2d": [
+        "bottom_skirt"
+      ],
+      "nameKey": "item.bottom-skirt-maroon"
+    },
+    {
+      "id": "bottom-skirt-beige",
+      "category": "bottom",
+      "colorId": "beige",
+      "price": 60,
+      "free": false,
+      "mesh3d": "bottom_skirt",
+      "layers2d": [
+        "bottom_skirt"
+      ],
+      "nameKey": "item.bottom-skirt-beige"
+    },
+    {
+      "id": "bottom-skirt-pink",
+      "category": "bottom",
+      "colorId": "pink",
+      "price": 60,
+      "free": false,
+      "mesh3d": "bottom_skirt",
+      "layers2d": [
+        "bottom_skirt"
+      ],
+      "nameKey": "item.bottom-skirt-pink"
+    },
+    {
+      "id": "shoes-sneakers-white",
+      "category": "shoes",
+      "colorId": "white",
+      "price": 0,
+      "free": true,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-white"
+    },
+    {
+      "id": "shoes-sneakers-black",
+      "category": "shoes",
+      "colorId": "black",
+      "price": 0,
+      "free": true,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-black"
+    },
+    {
+      "id": "shoes-sneakers-red",
+      "category": "shoes",
+      "colorId": "red",
+      "price": 30,
+      "free": false,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-red"
+    },
+    {
+      "id": "shoes-sneakers-sky-blue",
+      "category": "shoes",
+      "colorId": "skyBlue",
+      "price": 30,
+      "free": false,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-sky-blue"
+    },
+    {
+      "id": "shoes-sneakers-pink",
+      "category": "shoes",
+      "colorId": "pink",
+      "price": 30,
+      "free": false,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-pink"
+    },
+    {
+      "id": "shoes-sneakers-yellow",
+      "category": "shoes",
+      "colorId": "yellow",
+      "price": 60,
+      "free": false,
+      "mesh3d": "shoes_sneakers",
+      "layers2d": [
+        "shoes_sneakers"
+      ],
+      "nameKey": "item.shoes-sneakers-yellow"
+    },
+    {
+      "id": "shoes-boots-brown",
+      "category": "shoes",
+      "colorId": "brown",
+      "price": 0,
+      "free": true,
+      "mesh3d": "shoes_boots",
+      "layers2d": [
+        "shoes_boots"
+      ],
+      "nameKey": "item.shoes-boots-brown"
+    },
+    {
+      "id": "shoes-boots-black",
+      "category": "shoes",
+      "colorId": "black",
+      "price": 60,
+      "free": false,
+      "mesh3d": "shoes_boots",
+      "layers2d": [
+        "shoes_boots"
+      ],
+      "nameKey": "item.shoes-boots-black"
+    },
+    {
+      "id": "shoes-boots-beige",
+      "category": "shoes",
+      "colorId": "beige",
+      "price": 60,
+      "free": false,
+      "mesh3d": "shoes_boots",
+      "layers2d": [
+        "shoes_boots"
+      ],
+      "nameKey": "item.shoes-boots-beige"
+    },
+    {
+      "id": "shoes-gutal-brown",
+      "category": "shoes",
+      "colorId": "brown",
+      "price": 180,
+      "free": false,
+      "mesh3d": "shoes_gutal",
+      "layers2d": [
+        "shoes_gutal",
+        "shoes_gutal_trim"
+      ],
+      "nameKey": "item.shoes-gutal-brown"
+    },
+    {
+      "id": "shoes-gutal-red",
+      "category": "shoes",
+      "colorId": "red",
+      "price": 180,
+      "free": false,
+      "mesh3d": "shoes_gutal",
+      "layers2d": [
+        "shoes_gutal",
+        "shoes_gutal_trim"
+      ],
+      "nameKey": "item.shoes-gutal-red"
+    },
+    {
+      "id": "shoes-gutal-black",
+      "category": "shoes",
+      "colorId": "black",
+      "price": 180,
+      "free": false,
+      "mesh3d": "shoes_gutal",
+      "layers2d": [
+        "shoes_gutal",
+        "shoes_gutal_trim"
+      ],
+      "nameKey": "item.shoes-gutal-black"
+    }
+  ],
+  "starterOutfits": [
+    {
+      "id": "casual",
+      "nameKey": "outfit.casual",
+      "items": [
+        "top-tshirt-white",
+        "bottom-jeans-blue",
+        "shoes-sneakers-white"
+      ]
+    },
+    {
+      "id": "warm",
+      "nameKey": "outfit.warm",
+      "items": [
+        "top-hoodie-teal",
+        "bottom-pants-gray",
+        "shoes-sneakers-black"
+      ]
+    },
+    {
+      "id": "traditional",
+      "nameKey": "outfit.traditional",
+      "items": [
+        "deel-simple-blue",
+        "shoes-boots-brown"
+      ]
+    }
+  ],
+  "text": {
+    "item.deel-simple-blue": "Хөх дээл",
+    "item.deel-simple-red": "Улаан дээл",
+    "item.deel-simple-green": "Ногоон дээл",
+    "item.deel-simple-navy": "Хар хөх дээл",
+    "item.deel-simple-maroon": "Хүрэн улаан дээл",
+    "item.deel-simple-purple": "Нил ягаан дээл",
+    "item.deel-simple-sky-blue": "Цэнхэр дээл",
+    "item.deel-silk-gold": "Алтан шар торгон дээл",
+    "item.deel-silk-blue": "Хөх торгон дээл",
+    "item.deel-silk-red": "Улаан торгон дээл",
+    "item.deel-silk-teal": "Оюу торгон дээл",
+    "item.deel-silk-pink": "Ягаан торгон дээл",
+    "item.deel-silk-white": "Цагаан торгон дээл",
+    "item.top-tshirt-white": "Цагаан подволк",
+    "item.top-tshirt-gray": "Саарал подволк",
+    "item.top-tshirt-black": "Хар подволк",
+    "item.top-tshirt-red": "Улаан подволк",
+    "item.top-tshirt-yellow": "Шар подволк",
+    "item.top-tshirt-sky-blue": "Цэнхэр подволк",
+    "item.top-tshirt-pink": "Ягаан подволк",
+    "item.top-tshirt-green": "Ногоон подволк",
+    "item.top-hoodie-teal": "Оюу малгайтай цамц",
+    "item.top-hoodie-gray": "Саарал малгайтай цамц",
+    "item.top-hoodie-navy": "Хар хөх малгайтай цамц",
+    "item.top-hoodie-maroon": "Хүрэн улаан малгайтай цамц",
+    "item.top-hoodie-purple": "Нил ягаан малгайтай цамц",
+    "item.top-hoodie-orange": "Улбар шар малгайтай цамц",
+    "item.top-shirt-white": "Цагаан захтай цамц",
+    "item.top-shirt-sky-blue": "Цэнхэр захтай цамц",
+    "item.top-shirt-beige": "Цайвар шаргал захтай цамц",
+    "item.top-shirt-pink": "Ягаан захтай цамц",
+    "item.top-sweater-beige": "Цайвар шаргал ноосон цамц",
+    "item.top-sweater-maroon": "Хүрэн улаан ноосон цамц",
+    "item.top-sweater-green": "Ногоон ноосон цамц",
+    "item.top-sweater-navy": "Хар хөх ноосон цамц",
+    "item.bottom-jeans-blue": "Хөх жинсэн өмд",
+    "item.bottom-jeans-black": "Хар жинсэн өмд",
+    "item.bottom-jeans-gray": "Саарал жинсэн өмд",
+    "item.bottom-pants-gray": "Саарал өмд",
+    "item.bottom-pants-beige": "Цайвар шаргал өмд",
+    "item.bottom-pants-black": "Хар өмд",
+    "item.bottom-pants-olive": "Хаки өмд",
+    "item.bottom-skirt-navy": "Хар хөх банзал",
+    "item.bottom-skirt-maroon": "Хүрэн улаан банзал",
+    "item.bottom-skirt-beige": "Цайвар шаргал банзал",
+    "item.bottom-skirt-pink": "Ягаан банзал",
+    "item.shoes-sneakers-white": "Цагаан пүүз",
+    "item.shoes-sneakers-black": "Хар пүүз",
+    "item.shoes-sneakers-red": "Улаан пүүз",
+    "item.shoes-sneakers-sky-blue": "Цэнхэр пүүз",
+    "item.shoes-sneakers-pink": "Ягаан пүүз",
+    "item.shoes-sneakers-yellow": "Шар пүүз",
+    "item.shoes-boots-brown": "Бор ботинк",
+    "item.shoes-boots-black": "Хар ботинк",
+    "item.shoes-boots-beige": "Цайвар шаргал ботинк",
+    "item.shoes-gutal-brown": "Бор монгол гутал",
+    "item.shoes-gutal-red": "Улаан монгол гутал",
+    "item.shoes-gutal-black": "Хар монгол гутал",
+    "outfit.casual": "Энгийн",
+    "outfit.warm": "Дулаахан",
+    "outfit.traditional": "Уламжлалт"
+  }
+}

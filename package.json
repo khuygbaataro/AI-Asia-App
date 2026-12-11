@@ -10,11 +10,13 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "content": "python -I -X utf8 scripts/xlsx_to_json.py",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "catalog:sql": "node scripts/gen-seed-catalog.js"
   },
   "dependencies": {
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/metro-runtime": "~58.0.19",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",

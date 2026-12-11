@@ -5,10 +5,10 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmergencyHeaderButton } from '../../src/components/ui';
-import { ui } from '../../src/content';
+import { avatarText, ui } from '../../src/content';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
-const ICONS: Record<string, string> = { today: '🏠', week: '📊', tests: '🧭', settings: '⚙️' };
+const ICONS: Record<string, string> = { today: '🏠', avatar: '🧑', week: '📊', tests: '🧭', settings: '⚙️' };
 const WIDE = 900;
 
 function icon(glyph: string) {
@@ -65,6 +65,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="today" options={{ title: ui.tabs.today, tabBarIcon: icon(ICONS.today ?? '') }} />
+      <Tabs.Screen name="avatar" options={{ title: avatarText.tab.title, tabBarIcon: icon(ICONS.avatar ?? '') }} />
       <Tabs.Screen name="week" options={{ title: ui.tabs.week, tabBarIcon: icon(ICONS.week ?? '') }} />
       <Tabs.Screen name="tests" options={{ title: ui.tabs.tests, tabBarIcon: icon(ICONS.tests ?? '') }} />
       <Tabs.Screen name="settings" options={{ title: ui.tabs.settings, tabBarIcon: icon(ICONS.settings ?? '') }} />

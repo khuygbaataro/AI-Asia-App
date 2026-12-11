@@ -13,6 +13,8 @@ import type {
 } from '../db';
 import { db as defaultDb, emptyData } from '../db';
 import { sampleData } from '../db/sample';
+import { useAccount } from './account';
+import type { StepNumber } from '../economy/rules';
 import type { Activity } from '../psych/habit';
 
 export interface AppState {
@@ -29,9 +31,24 @@ export interface AppState {
   clearAll(): Promise<void>;
 }
 
-export function createAppStore(repo: Repository) {
+export interface AppHooks {
+  /**
+   * Өдрийн алхам дуусахад (1 = мэдрэмж, 2 = дасгал, 3 = тэмдэглэл). Зөвхөн дугаар дамжина:
+   * мэдрэмж, бичвэр, үнэлгээ хэзээ ч энэ hook-оор гарахгүй. Алдаа нь алхмыг хэзээ ч зогсоохгүй.
+   */
+  onStepDone?: (step: StepNumber) => void;
+}
+
+export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
   return create<AppState>((set, get) => {
     const refresh = async () => set({ data: await repo.load(), loaded: true });
+    const stepDone = (step: StepNumber) => {
+      try {
+        hooks.onStepDone?.(step);
+      } catch {
+        // эрдэнийн алдаа алхмыг зогсоохгүй
+      }
+    };
     return {
       loaded: false,
       data: emptyData(),
@@ -43,6 +60,7 @@ export function createAppStore(repo: Repository) {
       addMood: async (e) => {
         await repo.addMood(e);
         await refresh();
+        stepDone(1);
       },
       addExercise: async (s) => {
         await repo.addExercise(s);
@@ -51,10 +69,12 @@ export function createAppStore(repo: Repository) {
       updateExercise: async (id, patch) => {
         await repo.updateExercise(id, patch);
         await refresh();
+        if (patch.completedAt) stepDone(2);
       },
       addJournal: async (e) => {
         await repo.addJournal(e);
         await refresh();
+        stepDone(3);
       },
       addTest: async (r) => {
         await repo.addTest(r);
@@ -72,7 +92,12 @@ export function createAppStore(repo: Repository) {
   });
 }
 
-export const useApp = createAppStore(defaultDb);
+export const useApp = createAppStore(defaultDb, {
+  // Бүртгэлгүй (горим сонгоогүй) бол claimStep юу ч хийхгүй.
+  onStepDone: (step) => {
+    void useAccount.getState().claimStep(step);
+  },
+});
 
 /** Өдрийн 3 алхмын үйлдлүүд: мэдрэмж, дуусгасан дасгал, тэмдэглэл. */
 export function activitiesOf(data: DbData): Activity[] {

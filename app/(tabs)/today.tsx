@@ -1,17 +1,25 @@
 // 03 Өнөөдөр: гарчгийн самбар, маскот, 3 алхмын зам; өргөн дэлгэцэнд баруун багана.
 // Оноо хасахгүй, streak (дараалсан өдөр) харуулахгүй, алхмыг түгжихгүй.
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { MascotSays } from '../../src/components/Mascot';
+import { GemChip } from '../../src/components/avatarUi';
 import { callHotline, Card, DraftBadge, H2, P, StatChip, WeekDots } from '../../src/components/ui';
-import { ui } from '../../src/content';
+import { avatarText, ui } from '../../src/content';
+import { earnToastKey } from '../../src/economy';
+import type { EarnToastKey } from '../../src/economy/rules';
+import { useAccount } from '../../src/state/account';
 import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/psych/habit';
 import type { StepKind } from '../../src/psych/habit';
 import { plantStage } from '../../src/psych/plant';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, depth, font, fonts, layout, radius, space } from '../../src/theme';
+
+/** Нэг дор хэд хэдэн шагнал ирвэл хамгийн томыг нь харуулна. */
+const TOAST_PRIORITY: readonly EarnToastKey[] = ['milestone14', 'milestone7', 'milestone3', 'allThree', 'step'];
 
 const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' } as const;
 const STEP_ICON: Record<StepKind, string> = { mood: '🙂', exercise: '🌬️', journal: '✏️' };
@@ -28,6 +36,20 @@ export default function Today() {
   const week = weekProgress(activities, now);
   const total = totalDays(activities);
   const t = ui.today;
+  const snapshot = useAccount((st) => st.snapshot);
+  const celebrate = useAccount((st) => st.celebrate);
+  const lastGains = useAccount((st) => st.lastGains);
+  const clearGains = useAccount((st) => st.clearGains);
+  const gainKeys = lastGains.map((g) => earnToastKey(g));
+  const toastKey = celebrate ? TOAST_PRIORITY.find((k) => gainKeys.includes(k)) ?? null : null;
+  // Зөвхөн энэ дэлгэц нээлттэй байх үед тоолно (баяр хүргэлтийн дэлгэцийн ард алга болохгүй).
+  useFocusEffect(
+    useCallback(() => {
+      if (lastGains.length === 0) return undefined;
+      const timer = setTimeout(clearGains, 6000);
+      return () => clearTimeout(timer);
+    }, [lastGains, clearGains]),
+  );
   const next = STEP_ORDER.find((k) => !today.has(k));
   const greeting = next
     ? ui.mascot.greetings[now.getDate() % ui.mascot.greetings.length] ?? t.greeting
@@ -35,7 +57,18 @@ export default function Today() {
 
   const main = (
     <View style={s.main}>
-      <DraftBadge />
+      <View style={s.topRow}>
+        <DraftBadge />
+        {snapshot ? <GemChip balance={snapshot.balance} onPress={() => router.push('/avatar')} /> : null}
+      </View>
+      {toastKey ? (
+        <View style={s.toast} accessibilityRole="alert">
+          <Text style={s.toastText}>{avatarText.earnToast[toastKey]}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/avatar')} style={s.toastLink}>
+            <Text style={s.toastLinkText}>{avatarText.onboarding.welcome.toShop}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={s.banner}>
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={s.kicker}>
@@ -134,6 +167,18 @@ const s = StyleSheet.create({
   main: { flex: 1, gap: space.md },
   side: { gap: space.md },
   sideWide: { width: 340 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  toast: {
+    backgroundColor: colors.sunSoft,
+    borderWidth: 2,
+    borderColor: colors.sun,
+    borderRadius: radius.lg,
+    padding: space.md,
+    gap: space.xs,
+  },
+  toastText: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
+  toastLink: { minHeight: 36, justifyContent: 'center' },
+  toastLinkText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primaryDark },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
