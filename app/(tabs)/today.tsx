@@ -181,6 +181,15 @@ export default function Today() {
           </P>
         </Pressable>
       </FadeIn>
+      <Pressable accessibilityRole="button" testID="today-orgs" onPress={() => router.push('/organizations')} style={s.card}>
+        <View style={s.cardHead}>
+          <H2>{ui.organizations.homeTitle}</H2>
+          <Text style={s.link}>{ui.organizations.homeLink} ›</Text>
+        </View>
+        <P muted small>
+          {ui.organizations.homeText}
+        </P>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={callHotline} style={s.sos}>
         <Text style={s.sosTitle}>🆘 {t.emergencyCardTitle}</Text>
         <Text style={s.sosText}>

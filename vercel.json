@@ -6,7 +6,8 @@
   "outputDirectory": "dist",
   "functions": {
     "api/tryon.ts": { "maxDuration": 60 },
-    "api/avatar.ts": { "maxDuration": 120 }
+    "api/avatar.ts": { "maxDuration": 120 },
+    "api/ai.ts": { "maxDuration": 15 }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

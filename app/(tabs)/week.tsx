@@ -1,9 +1,14 @@
 // 06 Миний өсөлт: стрессийн хандлага, дасгалын өмнө/дараа, мэдрэмжүүд, тестийн түүх.
 // Бүгд зөвхөн утсан дээрх өгөгдлөөс. Дүгнэлт, шийтгэл, онош байхгүй.
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { buildWeeklyPayload, fallbackWeekly, weeklyIfAllowed } from '../../src/ai/client';
+import type { WeeklyPayload } from '../../src/ai/client';
+import { aiAllowed, shouldAskAiConsent, useAiPref } from '../../src/ai/prefs';
+import { AiBadge } from '../../src/components/AiBadge';
+import { AiConsentCard } from '../../src/components/AiConsentCard';
 import { BeforeAfter, LineChart, Sparkline } from '../../src/components/charts';
 import { FadeIn } from '../../src/components/motion';
 import { Plant } from '../../src/components/Mascot';
@@ -13,6 +18,7 @@ import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSe
 import { dayKey, totalDays, weekProgress } from '../../src/psych/habit';
 import { plantStage } from '../../src/psych/plant';
 import { gaugesFor } from '../../src/psych/resultText';
+import { useAccount } from '../../src/state/account';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
@@ -42,6 +48,28 @@ export default function Growth() {
   const dayLabel = (k: string): string => shortDate(`${k}T12:00:00`);
   const maxCount = counts[0]?.count ?? 1;
   const tests = enabledTests().filter((x) => data.tests.some((r) => r.testId === x.id));
+
+  // Товч ажиглалт: зөвхөн нэгтгэсэн тоо (src/ai/client.ts). AI унтраалттай/ажиллахгүй бол дүрмийн өгүүлбэр.
+  const aiPref = useAiPref((st) => st.pref);
+  const crisisAt = useAccount((st) => st.crisisAt);
+  // Зөвшөөрөөгүй эсвэл crisis-ийн дараах нам гүм үед: сүлжээ дуудахгүй, AI текст харуулахгүй.
+  const aiEnabled = aiAllowed(aiPref, crisisAt, now.getTime());
+  const askConsent = shouldAskAiConsent(aiPref, crisisAt, now.getTime());
+  const weekly = buildWeeklyPayload(data, now, range, sleepHours);
+  const weeklyKey = JSON.stringify(weekly);
+  const [obs, setObs] = useState<{ key: string; text: string } | null>(null);
+  useEffect(() => {
+    const p = JSON.parse(weeklyKey) as WeeklyPayload;
+    if (!aiEnabled || p.entries === 0) return;
+    let alive = true;
+    void weeklyIfAllowed(aiEnabled, p).then((text) => {
+      if (alive && text) setObs({ key: weeklyKey, text });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [aiEnabled, weeklyKey]);
+  const aiText = aiEnabled && obs?.key === weeklyKey ? obs.text : null;
 
   return (
     <Screen title={t.title} draft>
@@ -84,6 +112,22 @@ export default function Growth() {
         <StatChip icon="🌙" value={avg(sleeps) === null ? dash : `${avg(sleeps)} ${t.hours}`} label={t.avgSleep} color={colors.skyDark} />
         <StatChip icon="💭" value={avg(stresses) === null ? dash : `${avg(stresses)}/5`} label={t.avgStress} color={colors.plumDark} />
       </View>
+
+      <Card tone="soft">
+        <H2>{ui.ai.weeklyTitle}</H2>
+        {aiText ? (
+          <>
+            <AiBadge />
+            <P>{aiText}</P>
+            <P muted small>
+              {ui.ai.weeklyNote}
+            </P>
+          </>
+        ) : (
+          <P>{fallbackWeekly(weekly, ui.ai)}</P>
+        )}
+        {askConsent && weekly.entries > 0 ? <AiConsentCard /> : null}
+      </Card>
 
       <Card>
         <H2>{t.stressTitle}</H2>

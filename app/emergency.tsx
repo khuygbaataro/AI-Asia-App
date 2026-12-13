@@ -21,6 +21,7 @@ export default function Emergency() {
       <P muted small>
         {t.note}
       </P>
+      <Btn kind="ghost" label={ui.organizations.emergencyLink} onPress={() => router.push('/organizations')} />
       <Btn
         kind="secondary"
         label={t.back}

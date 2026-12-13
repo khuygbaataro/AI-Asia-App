@@ -2,6 +2,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { useAiPref } from '../../src/ai/prefs';
+import { AiBadge } from '../../src/components/AiBadge';
 import { Logo, Tagline } from '../../src/components/brand';
 import { Breathe } from '../../src/components/motion';
 import { View } from 'react-native';
@@ -17,6 +19,9 @@ export default function Settings() {
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const t = ui.settings;
+  const aiPref = useAiPref((s) => s.pref);
+  const setAiPref = useAiPref((s) => s.setPref);
+  const aiEnabled = aiPref === 'on';
 
   return (
     <Screen title={t.title} draft>
@@ -36,6 +41,24 @@ export default function Settings() {
           <Btn testID="settings-pro-manage" kind="ghost" label={proText.manage.title} onPress={() => router.push('/pro/manage')} />
         </Card>
       ) : null}
+
+      <Btn testID="settings-orgs" kind="secondary" label={ui.organizations.settingsLink} onPress={() => router.push('/organizations')} />
+
+      <Card>
+        <H2>{ui.ai.settingsTitle}</H2>
+        <AiBadge label={false} />
+        <P>{ui.ai.settingsText}</P>
+        <P small muted>
+          {ui.ai.settingsPrivacy}
+        </P>
+        <P small>{aiEnabled ? ui.ai.settingsOn : aiPref === 'off' ? ui.ai.settingsOff : ui.ai.settingsUnset}</P>
+        <Btn
+          testID="settings-ai-toggle"
+          kind="secondary"
+          label={aiEnabled ? ui.ai.turnOff : ui.ai.turnOn}
+          onPress={() => setAiPref(aiEnabled ? 'off' : 'on')}
+        />
+      </Card>
 
       <Card>
         {confirm ? (

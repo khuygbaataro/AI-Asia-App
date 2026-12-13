@@ -10,8 +10,9 @@ const IMG = {
   meditationColor: require('../../assets/brand/meditation/symbol_color_480.png'),
   meditationDark: require('../../assets/brand/meditation/symbol_dark_480.png'),
   meditationIcon: require('../../assets/brand/meditation/app_icon_192.png'),
-  gerColor: require('../../assets/brand/ger/symbol_color_480.png'),
-  gerDark: require('../../assets/brand/ger/symbol_dark_480.png'),
+  // 64 өнгөтэй хувилбар (нүдэнд ижил, ~80KB; эх нь 315KB). Эх файл хажууд нь хэвээр.
+  gerColor: require('../../assets/brand/ger/symbol_color_480_64c.png'),
+  gerDark: require('../../assets/brand/ger/symbol_dark_480_64c.png'),
   pattern: require('../../assets/brand/pattern/pattern-640.png'),
 } as const;
 
@@ -22,11 +23,14 @@ export function Logo({
   size = 120,
   variant = 'meditation',
   dark,
+  label,
 }: {
   size?: number;
   variant?: 'meditation' | 'ger';
   /** Какао дэвсгэр дээр. */
   dark?: boolean;
+  /** Дэлгэц уншигчийн тайлбар (өгөгдмөл: үндсэн логоны тайлбар). */
+  label?: string;
 }) {
   const small = size < LOGO_MIN[variant];
   // Туслах лого (гэр) 120px-ээс жижиг бол оронд нь үндсэн логоны icon.
@@ -43,8 +47,13 @@ export function Logo({
   return (
     <Image
       source={source}
-      accessibilityLabel={ui.brand.logoAlt}
-      style={{ width: size, height: size, borderRadius: useIcon ? Math.round(size * 0.22) : 0 }}
+      accessibilityLabel={label ?? ui.brand.logoAlt}
+      // Гэр лого дугуй, харин PNG нь дөрвөлжин дэвсгэртэй: өөр өнгийн дэвсгэр (цаас) дээр булан нь харагдахгүй байхаар дугуй тайрна.
+      style={{
+        width: size,
+        height: size,
+        borderRadius: useIcon ? Math.round(size * 0.22) : variant === 'ger' ? size / 2 : 0,
+      }}
       resizeMode="contain"
     />
   );

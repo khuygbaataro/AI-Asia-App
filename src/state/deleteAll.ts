@@ -2,6 +2,8 @@
 // Үүлэн устгалт амжилтгүй бол (интернэтгүй г.м.) юуг ч устгахгүй: хэрэглэгч дахин оролдох боломжтой хэвээр.
 
 import { clearCloudConsent } from '../account/consentStore';
+import { clearAiCache } from '../ai/client';
+import { useAiPref } from '../ai/prefs';
 import { useAccount } from './account';
 import type { DeleteResult } from './account';
 import { useProState } from './pro';
@@ -26,6 +28,9 @@ export function deleteAllMyData(): Promise<DeleteResult> {
       clearCloudConsent();
       // Pro горим: биеийн хэмжээ, зураг, AI дүр (бүгд зөвхөн утсан дээр байдаг).
       useProState.getState().clear();
+      // AI тохиргоо, санах ойн ажиглалтын кэш.
+      useAiPref.getState().reset();
+      clearAiCache();
       await useApp.getState().clearAll();
     },
   });

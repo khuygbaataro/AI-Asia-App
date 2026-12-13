@@ -6,6 +6,7 @@ import testsJson from '../../content/draft/tests/tests.json';
 import avatarJson from '../../content/draft/avatar.json';
 import proJson from '../../content/draft/pro.json';
 import uiJson from '../../content/draft/ui.json';
+import organizationsJson from '../../content/draft/organizations.json';
 
 import type { TestDef, TestsFile } from '../../_review/src/psych/scoring/types';
 
@@ -62,6 +63,24 @@ export const avatarText = avatarJson;
 /** Pro горим (өөрийн зургаар хувцас өмсөж үзэх) ноорог текст. */
 export const proText = proJson;
 export type Ui = typeof uiJson;
+
+export interface Organization {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  phone?: string;
+  website?: string;
+  address?: string;
+  city: string;
+  hours?: string;
+  free: boolean | null;
+  sourceUrl: string;
+  verified: boolean;
+}
+
+/** Тусламжийн байгууллагын туршилтын жагсаалт (verified:false). */
+export const organizations = (organizationsJson as { organizations: Organization[] }).organizations;
 
 export function getMood(id: string): Mood | undefined {
   return moods.find((m) => m.id === id);

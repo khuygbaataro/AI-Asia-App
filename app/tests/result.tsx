@@ -1,5 +1,6 @@
 // 08 Тестийн үр дүн: онош биш. Түвшин + сэтгэл зүйчийн тайлбар + хийж болох алхам.
 // Эрсдэлтэй бол дэмжлэгийн карт хамгийн эхэнд. DASS-д "хүнд" гэх үг харуулахгүй (3 түвшин).
+import { useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +22,7 @@ import {
   stepsFor,
   topLevel,
 } from '../../src/psych/resultText';
+import { signalCrisisIf } from '../../src/state/crisisSignal';
 import { useApp } from '../../src/state/store';
 import { colors, font, fonts, space } from '../../src/theme';
 
@@ -40,6 +42,11 @@ export default function TestResultScreen() {
   const record = tests.find((r) => r.id === id);
   const test = record ? getTest(record.testId) : undefined;
   const t = ui.result;
+  const risky = record?.risk === true;
+  // Эрсдэлтэй үр дүн харагдвал crisis гэж тэмдэглэнэ (AI, гялбаа түр унтарна).
+  useEffect(() => {
+    signalCrisisIf(risky);
+  }, [risky, id]);
 
   const gauges = record ? gaugesFor(record.result) : [];
   const series = record ? testSeries(tests, record.testId) : [];
@@ -147,6 +154,7 @@ export default function TestResultScreen() {
           <H2>{t.proTitle}</H2>
           <P>{t.moderateHint}</P>
           <HotlineCard />
+          <Btn testID="result-orgs" kind="secondary" label={ui.organizations.resultLink} onPress={() => router.push('/organizations')} />
         </>
       ) : null}
 

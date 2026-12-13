@@ -1,4 +1,4 @@
-// 01 Тавтай морил + 18+ шалгалт. 18 хүрээгүй бол 1800-2000-г харуулаад цааш оруулахгүй.
+// 01 Тавтай морил + 18+ шалгалт. Интрогийн цаастай ижил харагдана (тасралтгүй шилжилт). 18 хүрээгүй бол 1800-2000-г харуулаад цааш оруулахгүй.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -34,7 +34,8 @@ export default function Welcome() {
   }
 
   return (
-    <PaperSheet title={ui.appName} draft>
+    // Гарчгийн оронд WelcomeBody-ийн brand lockup (лого, нэр, уриа).
+    <PaperSheet draft>
       <WelcomeBody>
       <Btn
         testID="age-yes"

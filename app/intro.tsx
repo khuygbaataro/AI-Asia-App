@@ -1,40 +1,34 @@
-// Интро: гэрийн дотор дээлтэй дүр «Амар байна уу?» гэж мэндэлнэ → хэрэглэгч хариулна → дүр хоёр гараараа
-// цаас өргөж, цаас дэлгэгдэн тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
+// Интро (brand book 2026): какао splash дээр туслах лого (хурууны хээн дотор гэр), эргэн тойронд нь цагираг
+// долгион шиг аажуухан тэлнэ. Уриа «Амар байна уу?» (Lora Italic) мэндчилгээ болно → хэрэглэгч хариулна →
+// цөцгий цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
 // Хэрэглэгч өөрөө удирдана: хариулах хүртэл таймераар цааш явахгүй. Зөвхөн transform/opacity хөдөлнө.
+// Автомат хэсгийн нийт урт: асуулт хүртэл ~2.4 сек + хариултын дараа ≤3.5 сек.
 import { useFocusEffect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
   Easing,
-  type LayoutChangeEvent,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  FigureArms,
-  FigureArmsOffering,
-  FigureBody,
-  GerRoom,
-  PAPER_ORIGIN,
-  SCENE_H,
-  SCENE_W,
-  sceneFit,
-  ToonoLight,
-} from '../src/components/IntroScene';
-import { PAPER_MARGIN, PaperSheet } from '../src/components/PaperSheet';
+import { FingerprintRipple, RIPPLE_MAX_SCALE } from '../src/components/anim/FingerprintRipple';
+import { Logo } from '../src/components/brand';
+import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, EmergencyHeaderButton } from '../src/components/ui';
 import { WelcomeBody } from '../src/components/WelcomeBody';
 import { ui } from '../src/content';
 import { canFinishIntro, introNextRoute } from '../src/screens/flows';
 import { introInitial, introReducer } from '../src/screens/introFlow';
 import { useApp } from '../src/state/store';
-import { colors, font, fonts, gerArt, layout, paper, radius, space } from '../src/theme';
+import { colors, font, fonts, layout, paper, radius, space } from '../src/theme';
 
 const native = Platform.OS !== 'web';
 const soft = Easing.inOut(Easing.cubic);
@@ -47,35 +41,34 @@ function useValue() {
   return useState(() => new Animated.Value(0))[0];
 }
 
+/** Доод товчны самбарт үлдээх зай (2 товч + зай). */
+const PANEL_SPACE = 150;
+
 export default function Intro() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const profile = useApp((st) => st.data.profile);
   const setProfile = useApp((st) => st.setProfile);
   const t = ui.intro;
 
-  // null = шалгаж байна. true = хөдөлгөөнгүй горим (reduce motion эсвэл screen reader).
+  // null = шалгаж байна. true = хөдөлгөөнгүй горим (reduce motion эсвэл native screen reader).
   const [stillMode, setStillMode] = useState<boolean | null>(null);
   const [interrupted, setInterrupted] = useState(false);
   const [state, dispatch] = useReducer(introReducer, introInitial(false));
   const [showReply, setShowReply] = useState(false);
-  const [size, setSize] = useState({ w: SCENE_W, h: SCENE_H });
   const done = useRef(false);
   const focused = useRef(true);
   const still = Boolean(stillMode) || interrupted;
 
-  const scene = useValue();
-  const light = useValue();
-  const figure = useValue();
-  const armsA = useValue();
-  const armsB = useValue();
-  const nod = useValue();
-  const breath = useValue();
-  const bubble = useValue();
+  const logo = useValue();
+  const name = useValue();
+  const greet = useValue();
+  const reply = useValue();
   const buttons = useValue();
+  const cover = useValue();
   const sheet = useValue();
   const reveal = useValue();
-  const dim = useValue();
 
   const latest = useRef({ profile, setProfile, router });
   useEffect(() => {
@@ -108,7 +101,7 @@ export default function Intro() {
     // react-native-web-ийн isScreenReaderEnabled үргэлж true буцаадаг тул web дээр зөвхөн reduce motion-ыг харна.
     const reader = native ? AccessibilityInfo.isScreenReaderEnabled() : Promise.resolve(false);
     Promise.all([AccessibilityInfo.isReduceMotionEnabled(), reader])
-      .then(([motion, reader]) => alive && setStillMode(motion || reader))
+      .then(([motion, readerOn]) => alive && setStillMode(motion || readerOn))
       .catch(() => alive && setStillMode(false));
     return () => {
       alive = false;
@@ -123,19 +116,6 @@ export default function Intro() {
     if (state.step === 'done') void finish();
   }, [state.step, finish]);
 
-  // Амьсгалах idle хөдөлгөөн (scale 1 → 1.01, ~3.6 сек)
-  useEffect(() => {
-    if (still || stillMode === null) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
-        Animated.timing(breath, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [still, stillMode, breath]);
-
   // Алхам бүрийн анимейшн. Алхам дуусахад 'timer' (ask дээр хэрэглэгчийг хүлээнэ).
   useEffect(() => {
     if (still || stillMode === null) return;
@@ -143,31 +123,29 @@ export default function Intro() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     switch (state.step) {
       case 'enter':
-        anim = Animated.parallel([timing(scene, 1, 1500), timing(light, 1, 1500, 300), timing(figure, 1, 1100, 500)]);
+        // Лого зөөлөн тодорч, нэр нь араас нь.
+        anim = Animated.parallel([timing(logo, 1, 1000), timing(name, 1, 600, 450)]);
         break;
       case 'greet':
-        anim = Animated.parallel([timing(bubble, 1, 800), timing(armsA, 1, 800), Animated.delay(1000)]);
+        anim = Animated.sequence([timing(greet, 1, 700), Animated.delay(200)]);
         break;
       case 'ask':
-        anim = timing(buttons, 1, 600);
+        anim = timing(buttons, 1, 500);
         break;
-      case 'reply': {
-        const nodding = Animated.sequence([timing(nod, 1, 450), timing(nod, 0, 450)]);
-        const swap = Animated.parallel([timing(armsA, 0, 900), timing(armsB, 1, 900), timing(buttons, 0, 400)]);
+      case 'reply':
         if (state.answer === 'notok') {
-          timer = setTimeout(() => setShowReply(true), 350);
+          timer = setTimeout(() => setShowReply(true), 0);
           anim = Animated.parallel([
-            nodding,
-            swap,
-            Animated.sequence([timing(bubble, 0, 300), timing(bubble, 1, 600), Animated.delay(1300)]),
+            timing(buttons, 0, 400),
+            Animated.sequence([timing(reply, 1, 600), Animated.delay(1100)]),
           ]);
         } else {
-          anim = Animated.parallel([nodding, swap, timing(bubble, 0, 700)]);
+          anim = timing(buttons, 0, 400);
         }
         break;
-      }
       case 'paper':
-        anim = Animated.parallel([timing(sheet, 1, 2600), timing(reveal, 1, 2000, 800), timing(dim, 1, 1800, 500)]);
+        // Цөцгий дэвсгэр бүрхэж, цаас доороос гарна, агуулга мөр мөрөөр.
+        anim = Animated.parallel([timing(cover, 1, 900), timing(sheet, 1, 1100, 300), timing(reveal, 1, 1200, 600)]);
         break;
       default:
         break;
@@ -181,16 +159,12 @@ export default function Intro() {
       anim?.stop();
       if (timer) clearTimeout(timer);
     };
-  }, [state.step, state.answer, still, stillMode, scene, light, figure, armsA, armsB, nod, bubble, buttons, sheet, reveal, dim]);
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (width > 0 && height > 0) setSize({ w: width, h: height });
-  };
+  }, [state.step, state.answer, still, stillMode, logo, name, greet, reply, buttons, cover, sheet, reveal]);
 
   if (stillMode === null) {
     return (
       <View style={s.root}>
+        <StatusBar style="light" />
         <View pointerEvents="box-none" style={[s.topBar, { top: insets.top + space.sm }]}>
           <EmergencyHeaderButton />
         </View>
@@ -198,88 +172,91 @@ export default function Intro() {
     );
   }
 
-  const fade = dim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const op = (v: Animated.Value, stillValue = 1) => (still ? stillValue : Animated.multiply(v, fade));
-  const rise = figure.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
-  const nodY = nod.interpolate({ inputRange: [0, 1], outputRange: [0, 7] });
-  const breathScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.01] });
-  const bubbleScale = bubble.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+  const op = (v: Animated.Value, stillValue = 1) => (still ? stillValue : v);
+  const rise = (v: Animated.Value, from: number) =>
+    still ? [] : [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }];
 
-  const fit = sceneFit(size.w, size.h);
-  const toPx = {
-    x: fit.ox + fit.k * PAPER_ORIGIN.x - size.w / 2,
-    y: fit.oy + fit.k * PAPER_ORIGIN.y - size.h / 2,
-  };
-  const sheetStyle = {
-    opacity: sheet.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
-    transform: [
-      { translateX: sheet.interpolate({ inputRange: [0, 1], outputRange: [toPx.x, 0] }) },
-      { translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [toPx.y, 0] }) },
-      { scaleX: sheet.interpolate({ inputRange: [0, 1], outputRange: [0.22, 1] }) },
-      { scaleY: sheet.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1] }) },
-    ],
-  };
+  // Логоны хэмжээ: дэлгэцийн өндөр, өргөнд тааруулна (390×844 дээр 176px). Туслах логоны доод хэмжээ 120px.
+  const room = height - insets.top - insets.bottom - 60 - PANEL_SPACE - 190;
+  const logoSize = Math.round(Math.max(120, Math.min(176, width * 0.45, room / RIPPLE_MAX_SCALE)));
 
   const asking = state.step === 'ask';
-  const bubbleText = state.answer === 'notok' && (showReply || still) ? t.replyNotOk : t.greeting;
-  const showPaper = !still && (state.step === 'paper' || state.step === 'done');
+  const leaving = state.step === 'paper' || state.step === 'done';
+  const showPaper = !still && leaving;
+  const replyVisible = state.answer === 'notok' && (showReply || still);
   const answer = (a: 'ok' | 'notok') => dispatch({ type: 'answer', answer: a, still });
 
   return (
     <View style={s.root}>
-      <View style={s.stage} onLayout={onLayout}>
+      <StatusBar style={leaving ? 'dark' : 'light'} />
+
+      <View style={[s.center, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + PANEL_SPACE }]}>
         <Animated.View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t.sceneLabel}
-          style={[s.fill, { opacity: op(scene) }]}
+          style={{
+            opacity: op(logo),
+            transform: still ? [] : [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
+          }}
         >
-          <GerRoom />
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[s.fill, { opacity: op(light) }]}>
-          <ToonoLight />
-        </Animated.View>
-        <Animated.View
-          style={[
-            s.fill,
-            still ? null : { transform: [{ scale: breathScale }, { translateY: nodY }, { translateY: rise }] },
-          ]}
-        >
-          <Animated.View style={[s.fill, { opacity: op(figure) }]}>
-            <FigureBody />
-          </Animated.View>
-          <Animated.View style={[s.fill, { opacity: op(armsA) }]}>
-            <FigureArms />
-          </Animated.View>
-          <Animated.View style={[s.fill, { opacity: op(armsB, 0) }]}>
-            <FigureArmsOffering />
-          </Animated.View>
+          <FingerprintRipple size={logoSize} color={colors.peach} still={still}>
+            {/* PNG нь дөрвөлжин какао дэвсгэртэй: дугуй хэлбэрээр тайрч, ард нь цагираг харагдана. */}
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={ui.intro2.sceneLabel}
+              style={{ width: logoSize, height: logoSize, borderRadius: logoSize / 2, overflow: 'hidden' }}
+            >
+              <Logo variant="ger" dark size={logoSize} label={ui.intro2.logoAlt} />
+            </View>
+          </FingerprintRipple>
         </Animated.View>
 
-        <Animated.View
-          style={[
-            s.bubble,
-            {
-              width: 240 * fit.k,
-              left: fit.ox + 110 * fit.k,
-              bottom: size.h - (fit.oy + 272 * fit.k),
-              opacity: op(bubble),
-              transform: [{ scale: still ? 1 : bubbleScale }],
-            },
-          ]}
-        >
-          <Text style={s.greeting}>{bubbleText}</Text>
-          <View style={[s.tail, { left: 140 * fit.k - 9 }]} />
-        </Animated.View>
+        <Animated.Text style={[s.name, { opacity: op(name), transform: rise(name, 6) }]}>{ui.appName}</Animated.Text>
 
-        {showPaper ? (
+        <Animated.Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={[s.greeting, { opacity: op(greet), transform: rise(greet, 8) }]}
+        >
+          {t.greeting}
+        </Animated.Text>
+
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          style={[s.replyBox, { opacity: replyVisible ? op(reply) : 0, transform: rise(reply, 6) }]}
+        >
+          {replyVisible ? <Text style={s.reply}>{t.replyNotOk}</Text> : null}
+        </Animated.View>
+      </View>
+
+      <Animated.View
+        pointerEvents={asking ? 'auto' : 'none'}
+        accessibilityElementsHidden={!asking}
+        importantForAccessibility={asking ? 'auto' : 'no-hide-descendants'}
+        style={[s.panel, { bottom: insets.bottom + space.lg, opacity: asking || !still ? op(buttons) : 0 }]}
+      >
+        <View style={s.panelInner}>
+          <Btn testID="intro-ok" kind="secondary" label={t.answerOk} onPress={() => answer('ok')} />
+          <Btn testID="intro-notok" kind="secondary" label={t.answerNotOk} onPress={() => answer('notok')} />
+        </View>
+      </Animated.View>
+
+      {showPaper ? (
+        <>
+          <Animated.View pointerEvents="none" style={[s.fill, s.cover, { opacity: cover }]} />
           <Animated.View
             pointerEvents="none"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={[s.fill, sheetStyle]}
+            style={[
+              s.fill,
+              s.sheetWrap,
+              {
+                opacity: sheet.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+                transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [48, 0] }) }],
+              },
+            ]}
           >
-            <PaperSheet backdrop={false} emergency={false} title={ui.appName} draft>
+            <PaperSheet backdrop={false} emergency={false} draft>
               <WelcomeBody reveal={reveal}>
                 <View style={{ gap: space.md }}>
                   <Btn kind="secondary" label={ui.welcome.ageYes} onPress={() => undefined} />
@@ -288,71 +265,47 @@ export default function Intro() {
               </WelcomeBody>
             </PaperSheet>
           </Animated.View>
-        ) : null}
-
-        <Animated.View
-          pointerEvents={asking ? 'auto' : 'none'}
-          accessibilityElementsHidden={!asking}
-          importantForAccessibility={asking ? 'auto' : 'no-hide-descendants'}
-          style={[s.panel, { bottom: insets.bottom + space.lg, opacity: asking || !still ? op(buttons) : 0 }]}
-        >
-          <Btn testID="intro-ok" kind="secondary" label={t.answerOk} onPress={() => answer('ok')} />
-          <Btn testID="intro-notok" kind="secondary" label={t.answerNotOk} onPress={() => answer('notok')} />
-        </Animated.View>
-      </View>
+        </>
+      ) : null}
 
       <View pointerEvents="box-none" style={[s.topBar, { top: insets.top + space.sm }]}>
         <EmergencyHeaderButton />
-        <Pressable
-          testID="intro-skip"
-          accessibilityRole="button"
-          accessibilityLabel={t.skipLabel}
-          onPress={() => dispatch({ type: 'skip' })}
-          style={({ pressed }) => [s.skip, pressed && { opacity: 0.8 }]}
-        >
-          <Text style={s.skipText}>{ui.common.skip}</Text>
-        </Pressable>
+        {leaving ? null : (
+          <Pressable
+            testID="intro-skip"
+            accessibilityRole="button"
+            accessibilityLabel={t.skipLabel}
+            onPress={() => dispatch({ type: 'skip' })}
+            style={({ pressed }) => [s.skip, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={s.skipText}>{ui.common.skip}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: paper.backdrop, alignItems: 'center' },
-  stage: { flex: 1, width: '100%', maxWidth: layout.maxWidth + PAPER_MARGIN * 2, overflow: 'hidden' },
+  // Brand book: splash = какао дэвсгэр + туслах лого.
+  root: { flex: 1, backgroundColor: colors.dark, alignItems: 'center', overflow: 'hidden' },
+  center: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignItems: 'center', justifyContent: 'center' },
+  name: {
+    fontFamily: fonts.black,
+    fontSize: font.hero,
+    lineHeight: 50,
+    color: colors.onDark,
+    marginTop: space.sm,
+    letterSpacing: 0.3,
+  },
+  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.peach, marginTop: space.xs },
+  replyBox: { minHeight: 56, marginTop: space.md, paddingHorizontal: space.xl, justifyContent: 'center' },
+  reply: { fontFamily: fonts.regular, fontSize: font.lg, lineHeight: 28, color: colors.onDarkMuted, textAlign: 'center' },
+  panel: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },
+  panelInner: { width: '100%', maxWidth: layout.maxWidth, gap: space.sm },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  bubble: {
-    position: 'absolute',
-    backgroundColor: gerArt.bubble,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: colors.border,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-  },
-  greeting: { fontFamily: fonts.black, fontSize: font.xxl, lineHeight: 38, color: colors.heading },
-  tail: {
-    position: 'absolute',
-    bottom: -10,
-    width: 18,
-    height: 18,
-    backgroundColor: gerArt.bubble,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: colors.border,
-    transform: [{ rotate: '45deg' }],
-  },
-  panel: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    gap: space.xs,
-    padding: space.md,
-    borderRadius: radius.xl,
-    backgroundColor: paper.sheet,
-    borderWidth: 2,
-    borderColor: paper.edge,
-  },
+  cover: { backgroundColor: paper.backdrop },
+  sheetWrap: { alignItems: 'stretch' },
   topBar: {
     position: 'absolute',
     left: space.lg,
@@ -361,16 +314,16 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  // Какао дээр: цөцгий хүрээ, цөцгий бичвэр (контраст 12:1).
   skip: {
     minHeight: 44,
     minWidth: 96,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.onDarkMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  skipText: { fontFamily: fonts.black, fontSize: font.md, color: colors.primaryDark },
+  skipText: { fontFamily: fonts.black, fontSize: font.md, color: colors.onDark },
 });

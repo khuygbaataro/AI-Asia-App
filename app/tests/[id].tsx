@@ -7,6 +7,7 @@ import { Btn, Card, DraftBadge, H1, H2, Label, LessonScreen, P, Screen, SupportC
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
 import { assessSafety, isRiskyAnswer, questionsOf, scoreTest } from '../../_review/src/psych/scoring';
+import { signalCrisisIf } from '../../src/state/crisisSignal';
 import { useApp } from '../../src/state/store';
 
 export default function TestRun() {
@@ -40,6 +41,7 @@ export default function TestRun() {
     submitting.current = true;
     const result = scoreTest(test, complete);
     const safety = assessSafety(test, complete, result);
+    signalCrisisIf(safety.risk);
     const recordId = newId();
     await addTest({
       id: recordId,
@@ -112,8 +114,10 @@ export default function TestRun() {
             disabled={selected === undefined}
             onPress={() => {
               if (selected === undefined) return;
-              if (isRiskyAnswer(test.id, q, selected)) setInterrupted(true);
-              else advance();
+              if (isRiskyAnswer(test.id, q, selected)) {
+                signalCrisisIf(true);
+                setInterrupted(true);
+              } else advance();
             }}
           />
           {index > 0 ? <Btn kind="ghost" label={ui.common.prev} onPress={() => setIndex(index - 1)} /> : null}
