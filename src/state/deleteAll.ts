@@ -2,6 +2,7 @@
 // Үүлэн устгалт амжилтгүй бол (интернэтгүй г.м.) юуг ч устгахгүй: хэрэглэгч дахин оролдох боломжтой хэвээр.
 
 import { clearCloudConsent } from '../account/consentStore';
+import { useChatPref } from '../ai/chatPrefs';
 import { clearAiCache } from '../ai/client';
 import { useAiPref } from '../ai/prefs';
 import { useAccount } from './account';
@@ -30,6 +31,7 @@ export function deleteAllMyData(): Promise<DeleteResult> {
       useProState.getState().clear();
       // AI тохиргоо, санах ойн ажиглалтын кэш.
       useAiPref.getState().reset();
+      useChatPref.getState().reset();
       clearAiCache();
       await useApp.getState().clearAll();
     },

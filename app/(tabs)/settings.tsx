@@ -2,11 +2,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { useChatPref } from '../../src/ai/chatPrefs';
 import { useAiPref } from '../../src/ai/prefs';
 import { AiBadge } from '../../src/components/AiBadge';
 import { Logo, Tagline } from '../../src/components/brand';
 import { Breathe } from '../../src/components/motion';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
 import { avatarText, proText, ui } from '../../src/content';
 import { PRO_ENABLED } from '../../src/pro/flag';
@@ -22,6 +23,9 @@ export default function Settings() {
   const aiPref = useAiPref((s) => s.pref);
   const setAiPref = useAiPref((s) => s.setPref);
   const aiEnabled = aiPref === 'on';
+  const chatPref = useChatPref((s) => s.pref);
+  const setChatPref = useChatPref((s) => s.setPref);
+  const chatOn = chatPref === 'on';
 
   return (
     <Screen title={t.title} draft>
@@ -59,6 +63,29 @@ export default function Settings() {
           onPress={() => setAiPref(aiEnabled ? 'off' : 'on')}
         />
       </Card>
+
+      {Platform.OS === 'web' ? (
+        <Card>
+          <H2>{ui.chat.settingsTitle}</H2>
+          <AiBadge label={false} />
+          <P>{ui.chat.settingsText}</P>
+          <P small>{chatOn ? ui.chat.settingsOn : ui.chat.settingsOff}</P>
+          <Btn
+            testID="settings-chat-toggle"
+            kind="secondary"
+            label={chatOn ? ui.chat.turnOff : ui.chat.turnOn}
+            onPress={() => {
+              if (chatOn) {
+                setChatPref('off');
+              } else {
+                // Асаахдаа зөвшөөрлийн картыг дахин харуулна (чат дэлгэц дээр).
+                setChatPref('unset');
+                router.push('/chat');
+              }
+            }}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         {confirm ? (

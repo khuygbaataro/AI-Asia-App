@@ -2,12 +2,13 @@
 // Оноо хасахгүй, streak (дараалсан өдөр) харуулахгүй, алхмыг түгжихгүй.
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { PatternBackdrop, Tagline } from '../../src/components/brand';
 import { FadeIn } from '../../src/components/motion';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
+import { inQuietPeriod } from '../../src/ai/chatPrefs';
 import { MascotSays } from '../../src/components/Mascot';
 import { GemChip } from '../../src/components/avatarUi';
 import { Btn, callHotline, DraftBadge, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
@@ -42,6 +43,9 @@ export default function Today() {
   const celebrate = useAccount((st) => st.celebrate);
   const lastGains = useAccount((st) => st.lastGains);
   const clearGains = useAccount((st) => st.clearGains);
+  const crisisAt = useAccount((st) => st.crisisAt);
+  // Чат зөвхөн вэб дээр. Crisis-ийн дараах нам гүм үед оролтыг нуух (chat дэлгэц өөрөө ч хаалттай).
+  const showChat = Platform.OS === 'web' && !inQuietPeriod(crisisAt, now.getTime());
   const gainKeys = lastGains.map((g) => earnToastKey(g));
   const toastKey = celebrate ? TOAST_PRIORITY.find((k) => gainKeys.includes(k)) ?? null : null;
   // Зөвхөн энэ дэлгэц нээлттэй байх үед тоолно (баяр хүргэлтийн дэлгэцийн ард алга болохгүй).
@@ -181,6 +185,18 @@ export default function Today() {
           </P>
         </Pressable>
       </FadeIn>
+      {showChat ? (
+        <Pressable accessibilityRole="button" testID="today-chat" onPress={() => router.push('/chat')} style={s.card}>
+          <View style={s.cardHead}>
+            <H2>{ui.chat.entryTitle}</H2>
+            <Text style={s.chatTag}>{ui.chat.entryTag}</Text>
+          </View>
+          <P muted small>
+            {ui.chat.entryText}
+          </P>
+          <Text style={s.link}>{ui.chat.entryLink} ›</Text>
+        </Pressable>
+      ) : null}
       <Pressable accessibilityRole="button" testID="today-orgs" onPress={() => router.push('/organizations')} style={s.card}>
         <View style={s.cardHead}>
           <H2>{ui.organizations.homeTitle}</H2>
@@ -251,6 +267,16 @@ const s = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   link: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary },
+  chatTag: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    color: colors.skyDark,
+    backgroundColor: colors.skySoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
   progressText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
   stats: { flexDirection: 'row', gap: space.sm },
   moodRow: { gap: space.sm, paddingVertical: space.xs },
