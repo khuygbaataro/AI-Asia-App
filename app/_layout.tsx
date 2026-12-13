@@ -1,15 +1,19 @@
+import { Lora_500Medium_Italic } from '@expo-google-fonts/lora';
 import {
+  Nunito_400Regular,
   Nunito_600SemiBold,
+  Nunito_700Bold,
   Nunito_800ExtraBold,
-  Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { Wordmark } from '../src/components/brand';
 import { EmergencyHeaderButton } from '../src/components/ui';
 import { ui } from '../src/content';
+import { isProRoute, PRO_ENABLED } from '../src/pro/flag';
 import { requiredRoute } from '../src/screens/flows';
 import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
@@ -20,7 +24,13 @@ export default function RootLayout() {
   const load = useApp((s) => s.load);
   const profile = useApp((s) => s.data.profile);
   const pathname = usePathname();
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black });
+  const [fontsLoaded, fontError] = useFonts({
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Lora_500Medium_Italic,
+  });
 
   const initAccount = useAccount((s) => s.init);
   const accountReady = useAccount((s) => s.ready);
@@ -51,17 +61,22 @@ export default function RootLayout() {
     loaded: snapshot !== null,
     hasAvatar: Boolean(snapshot?.avatar && snapshot.displayName),
   };
-  const redirect = pathname === '/' ? null : requiredRoute(profile, pathname, gate);
+  const redirect =
+    !PRO_ENABLED && isProRoute(pathname)
+      ? '/today'
+      : pathname === '/' ? null : requiredRoute(profile, pathname, gate);
 
   return (
     <>
       <Stack
         screenOptions={{
           title: ui.appName,
+          headerTitle: () => <Wordmark />,
+          headerTitleAlign: 'left',
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.heading,
-          headerTitleStyle: { fontFamily: fonts.black, color: colors.primary },
+          headerTitleStyle: { fontFamily: fonts.black, color: colors.brand },
           headerRight: () => <EmergencyHeaderButton />,
           contentStyle: { backgroundColor: colors.bg },
         }}
@@ -77,9 +92,12 @@ export default function RootLayout() {
         <Stack.Screen name="exercise" options={{ headerShown: false }} />
         <Stack.Screen name="journal" options={{ headerShown: false }} />
         <Stack.Screen name="tests/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="pro/index" options={{ headerShown: false }} />
+        <Stack.Screen name="pro/flow" options={{ headerShown: false }} />
+        <Stack.Screen name="pro/manage" options={{ headerShown: false }} />
         <Stack.Screen name="celebrate" options={{ headerShown: false }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
-        <Stack.Screen name="emergency" options={{ headerRight: () => null, title: ui.common.emergencyButton }} />
+        <Stack.Screen name="emergency" options={{ headerRight: () => null, title: ui.common.emergencyButton, headerTitle: ui.common.emergencyButton, headerTitleStyle: { fontFamily: fonts.black, color: colors.heading } }} />
       </Stack>
       {redirect ? <Redirect href={redirect} /> : null}
     </>

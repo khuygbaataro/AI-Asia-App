@@ -2,8 +2,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { Logo, Tagline } from '../../src/components/brand';
+import { Breathe } from '../../src/components/motion';
+import { View } from 'react-native';
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
-import { avatarText, ui } from '../../src/content';
+import { avatarText, proText, ui } from '../../src/content';
+import { PRO_ENABLED } from '../../src/pro/flag';
 import { deleteAllMyData } from '../../src/state/deleteAll';
 import { useApp } from '../../src/state/store';
 
@@ -16,7 +20,22 @@ export default function Settings() {
 
   return (
     <Screen title={t.title} draft>
+      <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
+        <Breathe>
+          <Logo size={120} />
+        </Breathe>
+        <Tagline size={24} />
+      </View>
       <P muted>{t.storageNote}</P>
+
+      {PRO_ENABLED ? (
+        <Card>
+          <H2>{proText.entryCard.title}</H2>
+          <P small muted>{proText.screen.settingsLink}</P>
+          <Btn testID="settings-pro" kind="secondary" label={proText.screen.openPro} onPress={() => router.push('/pro')} />
+          <Btn testID="settings-pro-manage" kind="ghost" label={proText.manage.title} onPress={() => router.push('/pro/manage')} />
+        </Card>
+      ) : null}
 
       <Card>
         {confirm ? (

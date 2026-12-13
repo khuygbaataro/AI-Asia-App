@@ -3,10 +3,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { LineChart } from '../../src/components/charts';
 import { MascotSays, useMascotStage } from '../../src/components/Mascot';
 import { Accordion, BulletList, Gauge, StepRow } from '../../src/components/ResultParts';
 import { Btn, Card, DraftBadge, H1, H2, HotlineCard, P, Screen, SupportCard } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
+import { shortDate, testSeries } from '../../src/psych/growth';
 import { needsProfessionalHint } from '../../src/psych/results';
 import type { StepAction } from '../../src/psych/resultText';
 import {
@@ -40,6 +42,7 @@ export default function TestResultScreen() {
   const t = ui.result;
 
   const gauges = record ? gaugesFor(record.result) : [];
+  const series = record ? testSeries(tests, record.testId) : [];
   const prev = record
     ? tests
         .filter((r) => r.testId === record.testId && r.at < record.at)
@@ -92,6 +95,31 @@ export default function TestResultScreen() {
             {l}
           </P>
         ))}
+      </Card>
+
+      <Card>
+        <H2>{t.trendTitle}</H2>
+        {series.length > 0 && (series[0]?.points.length ?? 0) > 1 ? (
+          series.map((ser) => {
+            const g = gauges.find((x) => x.key === ser.key);
+            return (
+              <View key={ser.key} style={{ gap: space.xs }}>
+                {g?.title ? <Text style={s.sub}>{g.title}</Text> : null}
+                <LineChart
+                  max={ser.max}
+                  ticks={[0, Math.round(ser.max / 2), ser.max]}
+                  points={ser.points.map((p) => ({ value: p.value, label: shortDate(new Date(p.at).toISOString()) }))}
+                  summary={`${test.name}${g?.title ? ` ${g.title}` : ''}: ${ser.points.map((p) => p.value).join(', ')}`}
+                />
+              </View>
+            );
+          })
+        ) : (
+          <P muted>{t.firstResult}</P>
+        )}
+        <P muted small>
+          {t.trendNote}
+        </P>
       </Card>
 
       <Card tone="soft">
@@ -160,6 +188,7 @@ export default function TestResultScreen() {
       ) : null}
 
       <Btn testID="result-done" label={t.finish} onPress={() => router.replace('/today')} />
+      <Btn kind="secondary" testID="result-growth" label={t.toGrowth} onPress={() => router.replace('/week')} />
       <Btn kind="ghost" label={t.otherTests} onPress={() => router.replace('/tests')} />
     </Screen>
   );

@@ -4,16 +4,22 @@ import { Tabs } from 'expo-router/tabs';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Wordmark } from '../../src/components/brand';
+import type { TabIconName } from '../../src/components/tabIcons';
+import { TabGlyph } from '../../src/components/tabIcons';
 import { EmergencyHeaderButton } from '../../src/components/ui';
 import { avatarText, ui } from '../../src/content';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
-const ICONS: Record<string, string> = { today: '🏠', avatar: '🧑', week: '📊', tests: '🧭', settings: '⚙️' };
 const WIDE = 900;
 
-function icon(glyph: string) {
+function icon(name: TabIconName) {
   function TabIcon({ focused }: { focused: boolean }) {
-    return <Text style={{ fontSize: 24, opacity: focused ? 1 : 0.45 }}>{glyph}</Text>;
+    return (
+      <View style={[s.pill, focused && s.pillOn]}>
+        <TabGlyph name={name} color={focused ? colors.primary : colors.muted} />
+      </View>
+    );
   }
   return TabIcon;
 }
@@ -22,7 +28,9 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.side, { paddingTop: insets.top + space.xl }]}>
-      <Text style={s.brand}>{ui.appName}</Text>
+      <View style={s.brand}>
+        <Wordmark size={40} />
+      </View>
       {state.routes.map((route, i) => {
         const focused = state.index === i;
         const title = descriptors[route.key]?.options.title ?? route.name;
@@ -36,7 +44,7 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
             }}
             style={({ pressed }) => [s.item, focused && s.itemOn, pressed && !focused && s.itemHover]}
           >
-            <Text style={s.itemIcon}>{ICONS[route.name] ?? '•'}</Text>
+            <TabGlyph name={(route.name as TabIconName)} color={focused ? colors.primary : colors.muted} />
             <Text style={[s.itemText, focused && s.itemTextOn]}>{title}</Text>
           </Pressable>
         );
@@ -54,26 +62,28 @@ export default function TabsLayout() {
         tabBarPosition: wide ? 'left' : 'bottom',
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },
-        headerTitle: wide ? '' : ui.appName,
-        headerTitleStyle: { fontFamily: fonts.black, color: colors.primary, fontSize: 22 },
+        headerTitle: wide ? '' : () => <Wordmark />,
+        headerTitleAlign: 'left',
         headerRight: () => <EmergencyHeaderButton />,
         headerRightContainerStyle: { paddingRight: 16 },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 12 },
-        tabBarStyle: { borderTopWidth: 2, borderTopColor: colors.border, height: 64, paddingTop: 6 },
+        tabBarStyle: { borderTopWidth: 1.5, borderTopColor: colors.border, backgroundColor: colors.bg, height: 68, paddingTop: 6, paddingBottom: 8 },
       }}
     >
-      <Tabs.Screen name="today" options={{ title: ui.tabs.today, tabBarIcon: icon(ICONS.today ?? '') }} />
-      <Tabs.Screen name="avatar" options={{ title: avatarText.tab.title, tabBarIcon: icon(ICONS.avatar ?? '') }} />
-      <Tabs.Screen name="week" options={{ title: ui.tabs.week, tabBarIcon: icon(ICONS.week ?? '') }} />
-      <Tabs.Screen name="tests" options={{ title: ui.tabs.tests, tabBarIcon: icon(ICONS.tests ?? '') }} />
-      <Tabs.Screen name="settings" options={{ title: ui.tabs.settings, tabBarIcon: icon(ICONS.settings ?? '') }} />
+      <Tabs.Screen name="today" options={{ title: ui.tabs.today, tabBarIcon: icon('today') }} />
+      <Tabs.Screen name="avatar" options={{ title: avatarText.tab.title, tabBarIcon: icon('avatar') }} />
+      <Tabs.Screen name="week" options={{ title: ui.tabs.week, tabBarIcon: icon('week') }} />
+      <Tabs.Screen name="tests" options={{ title: ui.tabs.tests, tabBarIcon: icon('tests') }} />
+      <Tabs.Screen name="settings" options={{ title: ui.tabs.settings, tabBarIcon: icon('settings') }} />
     </Tabs>
   );
 }
 
 const s = StyleSheet.create({
+  pill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: colors.primarySoft },
   side: {
     width: 240,
     borderRightWidth: 2,
@@ -82,14 +92,7 @@ const s = StyleSheet.create({
     paddingHorizontal: space.md,
     gap: space.sm,
   },
-  brand: {
-    fontFamily: fonts.black,
-    fontSize: font.xxl,
-    color: colors.primary,
-    paddingHorizontal: space.md,
-    marginBottom: space.lg,
-    letterSpacing: 0.5,
-  },
+  brand: { paddingHorizontal: space.md, marginBottom: space.lg },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,13 +105,6 @@ const s = StyleSheet.create({
   },
   itemOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   itemHover: { backgroundColor: colors.surface },
-  itemIcon: { fontSize: 24 },
-  itemText: {
-    fontFamily: fonts.black,
-    fontSize: font.md,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
+  itemText: { fontFamily: fonts.black, fontSize: font.md, color: colors.muted },
   itemTextOn: { color: colors.primary },
 });

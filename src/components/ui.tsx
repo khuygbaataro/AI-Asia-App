@@ -345,7 +345,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  close: { fontSize: font.xl, color: colors.muted, fontFamily: fonts.bold, paddingHorizontal: space.xs },
+  close: { fontSize: font.xl, color: colors.muted, fontFamily: fonts.bold, minWidth: 44, minHeight: 44, textAlign: 'center', textAlignVertical: 'center', lineHeight: 44 },
   footer: {
     borderTopWidth: 2,
     borderTopColor: colors.border,
@@ -355,9 +355,9 @@ const s = StyleSheet.create({
   },
   footerInner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.sm },
   footerWide: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start' },
-  h1: { fontSize: font.xl, fontFamily: fonts.black, color: colors.heading, marginBottom: space.xs },
-  h2: { fontSize: font.lg, fontFamily: fonts.bold, color: colors.heading },
-  p: { fontSize: font.md, fontFamily: fonts.regular, color: colors.text, lineHeight: 24 },
+  h1: { fontSize: font.xl, fontFamily: fonts.black, color: colors.heading, marginBottom: space.xs, lineHeight: 33 },
+  h2: { fontSize: font.lg, fontFamily: fonts.black, color: colors.heading, lineHeight: 27 },
+  p: { fontSize: font.md, fontFamily: fonts.body, color: colors.text, lineHeight: 27 },
   muted: { color: colors.muted },
   small: { fontSize: font.sm, lineHeight: 19 },
   label: {
@@ -365,8 +365,7 @@ const s = StyleSheet.create({
     fontFamily: fonts.bold,
     color: colors.muted,
     marginTop: space.sm,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    letterSpacing: 0.2,
   },
   draft: {
     alignSelf: 'flex-start',
@@ -384,7 +383,7 @@ const s = StyleSheet.create({
     paddingHorizontal: space.lg,
     alignItems: 'center',
   },
-  btnText: { fontSize: font.md, fontFamily: fonts.black, letterSpacing: 0.6, textTransform: 'uppercase' },
+  btnText: { fontSize: font.md, fontFamily: fonts.black, letterSpacing: 0.2, textAlign: 'center' },
   tile: {
     minHeight: 64,
     borderRadius: radius.lg,
@@ -409,7 +408,7 @@ const s = StyleSheet.create({
     borderRadius: radius.xl,
     padding: space.lg,
     gap: space.sm,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.border,
   },
   cardSoft: { backgroundColor: colors.surface },
@@ -479,7 +478,7 @@ const s = StyleSheet.create({
   dotOn: { backgroundColor: colors.sun },
   dotToday: { borderWidth: 3, borderColor: colors.primary },
   dotMark: { fontSize: font.md, fontFamily: fonts.black, color: colors.muted },
-  dotMarkOn: { color: colors.onPrimary },
+  dotMarkOn: { color: colors.heading },
   dotText: { fontSize: font.sm, fontFamily: fonts.bold, color: colors.muted },
   dotTextToday: { color: colors.primary },
 });

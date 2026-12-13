@@ -20,7 +20,16 @@
       "Read(./.env.*)",
       "Edit(./src/safety/**)",
       "Edit(./content/approved/**)",
-      "Edit(./src/psych/scoring/**)"
+      "Edit(./src/psych/scoring/**)",
+      "Write(./src/safety/**)",
+      "Write(./content/approved/**)",
+      "Write(./src/psych/scoring/**)",
+      "Edit(./_review/src/safety/**)",
+      "Edit(./_review/src/psych/scoring/**)",
+      "Edit(./_review/content/approved/**)",
+      "Write(./_review/src/safety/**)",
+      "Write(./_review/src/psych/scoring/**)",
+      "Write(./_review/content/approved/**)"
     ]
   }
 }

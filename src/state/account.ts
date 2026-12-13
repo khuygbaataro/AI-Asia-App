@@ -17,6 +17,8 @@ import { isTestMode } from '../cloud/config';
 import { memoryStore } from '../db/localStorage';
 import type { KeyValueStore } from '../db/localStorage';
 import type { StepNumber } from '../economy/rules';
+import { useProFlow } from './proFlow';
+import { useProState } from './pro';
 
 export type Mode = 'none' | 'local' | 'cloud';
 
@@ -52,6 +54,8 @@ export interface AccountDeps {
   completeSignIn: (url: string) => Promise<AuthResult>;
   hasSession: () => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Гарах, зөвшөөрөл цуцлахад Pro-гийн утсан дээрх өгөгдлийг (зураг, хэмжээ, AI дүр) цэвэрлэнэ. */
+  clearPro?: () => void;
   testMode: boolean;
   now: () => number;
 }
@@ -191,6 +195,7 @@ export function createAccountStore(deps: AccountDeps) {
 
       signOut: async () => {
         if (get().mode === 'cloud') await deps.signOut();
+        deps.clearPro?.();
         setMode('none');
         set({ snapshot: null, lastGains: [], celebrate: false });
       },
@@ -202,6 +207,7 @@ export function createAccountStore(deps: AccountDeps) {
           if (!res.ok) return 'failed';
           await deps.signOut();
         }
+        deps.clearPro?.();
         setMode('none');
         set({ snapshot: null, lastGains: [], celebrate: false });
         return 'deleted';
@@ -249,6 +255,10 @@ export const useAccount = createAccountStore({
   completeSignIn: (url) => auth.completeSignIn(url),
   hasSession: () => auth.hasSession(),
   signOut: () => auth.signOut(),
+  clearPro: () => {
+    useProState.getState().clear();
+    useProFlow.getState().reset();
+  },
   testMode,
   now: () => Date.now(),
 });

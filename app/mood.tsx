@@ -1,12 +1,12 @@
 // 04 Мэдрэмж: хичээл маягаар 4 алхам (мэдрэмж → нойр → стресс → нэмэлт бичвэр).
 // Crisis үг илэрвэл (мэдрэмж сонгоогүй ч) шууд 11.
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
 import { MascotSays, useMascotStage } from '../src/components/Mascot';
 import { Btn, Grid, LessonScreen, Scale, Tile } from '../src/components/ui';
-import { moods, ui } from '../src/content';
+import { getMood, moods, ui } from '../src/content';
 import { newId } from '../src/db';
 import { routeAfterText } from '../src/screens/flows';
 import { useApp } from '../src/state/store';
@@ -18,8 +18,11 @@ const emoji: Record<string, string> = ui.mood.emoji;
 export default function MoodScreen() {
   const router = useRouter();
   const addMood = useApp((s) => s.addMood);
-  const [step, setStep] = useState(0);
-  const [moodId, setMoodId] = useState<string | null>(null);
+  const { pre } = useLocalSearchParams<{ pre?: string }>();
+  const preMood = pre && getMood(pre) ? pre : null;
+  // Өнөөдрөөс мэдрэмжээ хурдан сонгосон бол шууд нойрны алхам.
+  const [step, setStep] = useState(preMood ? 1 : 0);
+  const [moodId, setMoodId] = useState<string | null>(preMood);
   const [sleep, setSleep] = useState<string | null>(null);
   const [stress, setStress] = useState<number | null>(null);
   const [note, setNote] = useState('');
@@ -118,7 +121,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: space.lg,
     fontSize: font.md,
-    fontFamily: fonts.regular,
+    fontFamily: fonts.body,
     color: colors.text,
     textAlignVertical: 'top',
   },

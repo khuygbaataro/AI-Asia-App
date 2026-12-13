@@ -4,11 +4,14 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { PatternBackdrop, Tagline } from '../../src/components/brand';
+import { FadeIn } from '../../src/components/motion';
+
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { MascotSays } from '../../src/components/Mascot';
 import { GemChip } from '../../src/components/avatarUi';
-import { callHotline, Card, DraftBadge, H2, P, StatChip, WeekDots } from '../../src/components/ui';
-import { avatarText, ui } from '../../src/content';
+import { Btn, callHotline, DraftBadge, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
+import { avatarText, moods, ui } from '../../src/content';
 import { earnToastKey } from '../../src/economy';
 import type { EarnToastKey } from '../../src/economy/rules';
 import { useAccount } from '../../src/state/account';
@@ -16,14 +19,13 @@ import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/
 import type { StepKind } from '../../src/psych/habit';
 import { plantStage } from '../../src/psych/plant';
 import { activitiesOf, useApp } from '../../src/state/store';
-import { colors, depth, font, fonts, layout, radius, space } from '../../src/theme';
+import { colors, font, fonts, layout, moodTint, radius, space } from '../../src/theme';
 
 /** Нэг дор хэд хэдэн шагнал ирвэл хамгийн томыг нь харуулна. */
 const TOAST_PRIORITY: readonly EarnToastKey[] = ['milestone14', 'milestone7', 'milestone3', 'allThree', 'step'];
 
 const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' } as const;
 const STEP_ICON: Record<StepKind, string> = { mood: '🙂', exercise: '🌬️', journal: '✏️' };
-const OFFSETS = [-36, 40, -20];
 const WIDE = 1000;
 
 export default function Today() {
@@ -55,6 +57,10 @@ export default function Today() {
     ? ui.mascot.greetings[now.getDate() % ui.mascot.greetings.length] ?? t.greeting
     : ui.mascot.allDone;
 
+  const hour = now.getHours();
+  const hello = hour < 5 ? t.hello.night : hour < 12 ? t.hello.morning : hour < 18 ? t.hello.day : hour < 22 ? t.hello.evening : t.hello.night;
+  const emoji: Record<string, string> = ui.mood.emoji;
+
   const main = (
     <View style={s.main}>
       <View style={s.topRow}>
@@ -69,72 +75,112 @@ export default function Today() {
           </Pressable>
         </View>
       ) : null}
-      <View style={s.banner}>
-        <View style={{ flex: 1, gap: space.xs }}>
-          <Text style={s.kicker}>
-            {t.bannerKicker} · {today.size}/3
-          </Text>
-          <Text style={s.bannerTitle}>{t.greeting}</Text>
+
+      <FadeIn>
+        <View style={s.hero}>
+          <PatternBackdrop opacity={0.3} />
+          <Text style={s.helloText}>{hello}</Text>
+          <Tagline size={24} />
+          <View style={{ marginTop: space.md }}>
+            <MascotSays stage={plantStage(total)} text={greeting} size={84} />
+          </View>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/journal')}
-          style={({ pressed }) => [s.bannerBtn, { borderBottomWidth: pressed ? 2 : depth.btn }]}
-        >
-          <Text style={s.bannerBtnText}>✏️ {t.bannerButton}</Text>
-        </Pressable>
-      </View>
+      </FadeIn>
 
-      <MascotSays stage={plantStage(total)} text={greeting} size={88} />
+      <FadeIn delay={80}>
+        <View style={s.card}>
+          <H2>{t.checkinTitle}</H2>
+          <P muted small>
+            {t.checkinHint}
+          </P>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.moodRow}>
+            {moods.map((m) => (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityLabel={m.label}
+                testID={`quick-${m.id}`}
+                onPress={() => router.push(`/mood?pre=${m.id}`)}
+                style={({ pressed }) => [s.moodChip, { backgroundColor: moodTint[m.id], opacity: pressed ? 0.8 : 1 }]}
+              >
+                <Text style={s.moodEmoji}>{emoji[m.id]}</Text>
+                <Text style={s.moodLabel} numberOfLines={2}>
+                  {m.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Btn kind="secondary" label={t.checkinMore} onPress={() => router.push('/mood')} />
+        </View>
+      </FadeIn>
 
-      <View style={s.path}>
-        {STEP_ORDER.map((kind, i) => {
-          const done = today.has(kind);
-          const isNext = kind === next;
-          const look = done ? s.nodeDone : isNext ? s.nodeNext : s.nodeLater;
-          return (
-            <View key={kind} style={[s.nodeWrap, { transform: [{ translateX: OFFSETS[i] ?? 0 }] }]}>
-              {isNext ? (
-                <View style={s.startBubble}>
-                  <Text style={s.startText}>{t.pathStart}</Text>
+      <FadeIn delay={160}>
+        <View style={s.card}>
+          <View style={s.cardHead}>
+            <H2>{t.stepsTitle}</H2>
+            <Text style={s.progressText}>{t.stepProgress.replace('{n}', String(today.size))}</Text>
+          </View>
+          <ProgressBar value={today.size / 3} />
+          {STEP_ORDER.map((kind, i) => {
+            const done = today.has(kind);
+            const isNext = kind === next;
+            return (
+              <Pressable
+                key={kind}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.steps[i]}${done ? `, ${t.stepDone}` : ''}`}
+                testID={`step-${kind}`}
+                onPress={() => router.push(STEP_ROUTES[kind])}
+                style={({ pressed }) => [s.step, isNext && s.stepNext, done && s.stepDone, pressed && { opacity: 0.85 }]}
+              >
+                <View style={[s.stepIconWrap, done && s.stepIconDone, isNext && s.stepIconNext]}>
+                  <Text style={s.stepIcon}>{done ? '✓' : STEP_ICON[kind]}</Text>
                 </View>
-              ) : null}
-              <View style={isNext ? s.ring : null}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.steps[i]}
-                  testID={`step-${kind}`}
-                  onPress={() => router.push(STEP_ROUTES[kind])}
-                  style={({ pressed }) => [
-                    s.node,
-                    look,
-                    { borderBottomWidth: pressed ? 2 : depth.btn + 3, transform: [{ translateY: pressed ? depth.btn : 0 }] },
-                  ]}
-                >
-                  <Text style={[s.nodeIcon, !done && !isNext && s.nodeIconLater]}>{done ? '✓' : STEP_ICON[kind]}</Text>
-                </Pressable>
-              </View>
-              <Text style={[s.nodeLabel, !isNext && s.nodeLabelQuiet]}>{t.steps[i]}</Text>
-            </View>
-          );
-        })}
-      </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.stepTitle}>{t.steps[i]}</Text>
+                  <Text style={s.stepHint}>{t.stepsHint[i]}</Text>
+                </View>
+                <Text style={[s.stepTag, isNext && s.stepTagNext]}>{done ? t.stepDone : isNext ? t.pathStart : '›'}</Text>
+              </Pressable>
+            );
+          })}
+          <P muted small>
+            {t.rule}
+          </P>
+        </View>
+      </FadeIn>
     </View>
   );
 
   const side = (
     <View style={[s.side, wide && s.sideWide]}>
-      <View style={s.stats}>
-        <StatChip icon="🌱" value={String(total)} label={t.chipTotal} color={colors.leafDark} />
-        <StatChip icon="☀️" value={`${week.count}/7`} label={t.chipWeek} color={colors.sunDark} />
-      </View>
-      <Card>
-        <H2>☀️ {t.weekTitle}</H2>
-        <WeekDots done={week.done} todayIndex={week.todayIndex} labels={t.weekDays} />
-        <P muted small>
-          {t.rule}
-        </P>
-      </Card>
+      <FadeIn delay={240}>
+        <Pressable accessibilityRole="button" testID="today-growth" onPress={() => router.push('/week')} style={s.card}>
+          <View style={s.cardHead}>
+            <H2>{t.growthTitle}</H2>
+            <Text style={s.link}>{t.growthLink} ›</Text>
+          </View>
+          <WeekDots done={week.done} todayIndex={week.todayIndex} labels={t.weekDays} />
+          <View style={s.stats}>
+            <StatChip icon="🌱" value={String(total)} label={t.chipTotal} color={colors.leafDark} />
+            <StatChip icon="☀️" value={`${week.count}/7`} label={t.chipWeek} color={colors.primary} />
+          </View>
+          <P muted small>
+            {total > 0 ? t.growthLine.replace('{n}', String(total)) : t.growthLineZero}
+          </P>
+        </Pressable>
+      </FadeIn>
+      <FadeIn delay={320}>
+        <Pressable accessibilityRole="button" testID="today-tests" onPress={() => router.push('/tests')} style={s.card}>
+          <View style={s.cardHead}>
+            <H2>{t.testsTitle}</H2>
+            <Text style={s.link}>{t.testsLink} ›</Text>
+          </View>
+          <P muted small>
+            {t.testsText}
+          </P>
+        </Pressable>
+      </FadeIn>
       <Pressable accessibilityRole="button" onPress={callHotline} style={s.sos}>
         <Text style={s.sosTitle}>🆘 {t.emergencyCardTitle}</Text>
         <Text style={s.sosText}>
@@ -157,77 +203,87 @@ export default function Today() {
   );
 }
 
-const NODE = 76;
-
 const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingBottom: space.xxl * 2 },
-  columns: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.xl },
+  columns: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.lg },
   columnsWide: { maxWidth: layout.maxWidth + 380, flexDirection: 'row', alignItems: 'flex-start' },
-  main: { flex: 1, gap: space.md },
-  side: { gap: space.md },
+  main: { flex: 1, gap: space.lg },
+  side: { gap: space.lg },
   sideWide: { width: 340 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   toast: {
     backgroundColor: colors.sunSoft,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.sun,
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.xs,
   },
   toastText: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
-  toastLink: { minHeight: 36, justifyContent: 'center' },
-  toastLinkText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primaryDark },
-  banner: {
+  toastLink: { minHeight: 44, justifyContent: 'center' },
+  toastLinkText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary },
+  hero: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    padding: space.lg,
+    overflow: 'hidden',
+  },
+  helloText: { fontFamily: fonts.black, fontSize: font.xxl, color: colors.heading, lineHeight: 40 },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    padding: space.lg,
+    gap: space.md,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  link: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary },
+  progressText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
+  stats: { flexDirection: 'row', gap: space.sm },
+  moodRow: { gap: space.sm, paddingVertical: space.xs },
+  moodChip: {
+    width: 84,
+    minHeight: 92,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: space.sm,
+  },
+  moodEmoji: { fontSize: 30 },
+  moodLabel: { fontFamily: fonts.bold, fontSize: 12, color: colors.heading, textAlign: 'center' },
+  step: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    borderBottomWidth: depth.btn + 1,
-    borderBottomColor: colors.primaryDark,
-    padding: space.lg,
-  },
-  kicker: {
-    fontFamily: fonts.black,
-    fontSize: font.sm,
-    color: colors.onPrimaryMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  bannerTitle: { fontFamily: fonts.black, fontSize: font.lg, color: colors.onPrimary },
-  bannerBtn: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.card,
-    borderBottomColor: colors.borderDark,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-  },
-  bannerBtnText: { fontFamily: fonts.black, color: colors.heading, textTransform: 'uppercase', fontSize: font.sm },
-  stats: { flexDirection: 'row', gap: space.sm },
-  path: { alignItems: 'center', gap: space.xl, paddingVertical: space.lg },
-  nodeWrap: { alignItems: 'center', gap: space.sm },
-  ring: { padding: 6, borderRadius: NODE, borderWidth: 4, borderColor: colors.primarySoft },
-  node: { width: NODE, height: NODE, borderRadius: NODE / 2, alignItems: 'center', justifyContent: 'center' },
-  nodeNext: { backgroundColor: colors.primary, borderBottomColor: colors.primaryDark },
-  nodeDone: { backgroundColor: colors.sun, borderBottomColor: colors.sunDark },
-  nodeLater: { backgroundColor: colors.dotOff, borderBottomColor: colors.borderDark },
-  nodeIcon: { fontSize: 32, color: colors.onPrimary, fontFamily: fonts.black },
-  nodeIconLater: { opacity: 0.55 },
-  nodeLabel: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
-  nodeLabelQuiet: { color: colors.muted, fontFamily: fonts.bold },
-  startBubble: {
-    backgroundColor: colors.card,
-    borderWidth: 2,
+    minHeight: 68,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
+    backgroundColor: colors.surface,
+    padding: space.md,
   },
-  startText: { fontFamily: fonts.black, color: colors.primary, fontSize: font.md, textTransform: 'uppercase' },
+  stepNext: { backgroundColor: colors.primarySoft, borderColor: colors.primary, borderWidth: 2 },
+  stepDone: { backgroundColor: colors.card },
+  stepIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.dotOff,
+  },
+  stepIconNext: { backgroundColor: colors.card },
+  stepIconDone: { backgroundColor: colors.sun },
+  stepIcon: { fontSize: 22, color: colors.heading, fontFamily: fonts.black },
+  stepTitle: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
+  stepHint: { fontFamily: fonts.body, fontSize: font.sm, color: colors.muted },
+  stepTag: { fontFamily: fonts.black, fontSize: font.sm, color: colors.muted },
+  stepTagNext: { color: colors.primary },
   sos: {
     backgroundColor: colors.emergencySoft,
     borderWidth: 2,

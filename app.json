@@ -22,7 +22,7 @@
     "splash": {
       "image": "./assets/brand/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#8FCBF2"
+      "backgroundColor": "#4A2414"
     },
     "android": {
       "adaptiveIcon": {

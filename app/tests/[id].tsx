@@ -2,6 +2,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
+import { FadeIn } from '../../src/components/motion';
 import { Btn, Card, DraftBadge, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
@@ -70,7 +71,13 @@ export default function TestRun() {
           <P>{test.instruction}</P>
           {test.period ? <P muted>🗓 {test.period}</P> : null}
           <P muted small>
-            {questions.length} {t.questions} · {ui.common.notDiagnosis}
+            {questions.length} {t.questions} · {t.minutes.replace('{n}', String(Math.ceil(questions.length / 4)))} · {ui.common.notDiagnosis}
+          </P>
+          <P muted small>
+            {t.startHint}
+          </P>
+          <P muted small>
+            🔒 {t.localOnly}
           </P>
           {test.id === 'dass21' ? (
             <P muted small>
@@ -114,10 +121,12 @@ export default function TestRun() {
       }
     >
       <P muted small>
-        {index + 1}/{questions.length} {t.progress}
+        {t.questionOf.replace('{n}', String(index + 1)).replace('{total}', String(questions.length))}
       </P>
       {showSection ? <Label>{q.sectionTitle}</Label> : null}
-      <H2>{q.text}</H2>
+      <FadeIn key={index}>
+        <H2>{q.text}</H2>
+      </FadeIn>
       {test.options.map((o) => (
         <Tile
           key={o.v}

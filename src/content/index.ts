@@ -4,6 +4,7 @@ import moodsJson from '../../content/draft/moods.json';
 import resultsJson from '../../content/draft/tests/results.json';
 import testsJson from '../../content/draft/tests/tests.json';
 import avatarJson from '../../content/draft/avatar.json';
+import proJson from '../../content/draft/pro.json';
 import uiJson from '../../content/draft/ui.json';
 
 import type { TestDef, TestsFile } from '../../_review/src/psych/scoring/types';
@@ -58,6 +59,8 @@ export const sources: SourceRef[] = exercisesFile.sources;
 export const ui = uiJson;
 /** Нэвтрэлт, дүр, эрдэнэ, дэлгүүрийн ноорог текст (setgel-hamgaalagch). */
 export const avatarText = avatarJson;
+/** Pro горим (өөрийн зургаар хувцас өмсөж үзэх) ноорог текст. */
+export const proText = proJson;
 export type Ui = typeof uiJson;
 
 export function getMood(id: string): Mood | undefined {

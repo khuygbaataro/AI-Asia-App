@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "note": "PLACEHOLDER: эдгээр 6 бараа жишээ. Хуягаа жинхэнэ Taobao/Tmall бараагаар солино (docs/pro-catalog-howto.md). placeholder=true бараа try-on-д орохгүй.",
+  "items": [
+    {
+      "id": "ph-top-hoodie",
+      "placeholder": true,
+      "title": "Жишээ hoodie (PLACEHOLDER)",
+      "category": "tops",
+      "gender": "unisex",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "S",
+          "chestCm": 100,
+          "lengthCm": 66
+        },
+        {
+          "label": "M",
+          "chestCm": 106,
+          "lengthCm": 68
+        },
+        {
+          "label": "L",
+          "chestCm": 112,
+          "lengthCm": 70
+        },
+        {
+          "label": "XL",
+          "chestCm": 118,
+          "lengthCm": 72
+        }
+      ],
+      "cutout": {
+        "aspect": 0.9143,
+        "anchors": {
+          "left": {
+            "x": 0.25,
+            "y": 0.1
+          },
+          "right": {
+            "x": 0.75,
+            "y": 0.1
+          }
+        },
+        "outerwear": true
+      }
+    },
+    {
+      "id": "ph-top-tshirt",
+      "placeholder": true,
+      "title": "Жишээ футболк (PLACEHOLDER)",
+      "category": "tops",
+      "gender": "unisex",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "S",
+          "chestCm": 96,
+          "lengthCm": 66
+        },
+        {
+          "label": "M",
+          "chestCm": 102,
+          "lengthCm": 69
+        },
+        {
+          "label": "L",
+          "chestCm": 108,
+          "lengthCm": 72
+        }
+      ],
+      "cutout": {
+        "aspect": 1.0714,
+        "anchors": {
+          "left": {
+            "x": 0.25,
+            "y": 0.09
+          },
+          "right": {
+            "x": 0.75,
+            "y": 0.09
+          }
+        }
+      },
+      "variants": [
+        {
+          "id": "teal",
+          "label": "Ногоон",
+          "hex": "#14A098"
+        },
+        {
+          "id": "coral",
+          "label": "Улбар",
+          "hex": "#E8875B"
+        }
+      ]
+    },
+    {
+      "id": "ph-top-shirt-f",
+      "placeholder": true,
+      "title": "Жишээ эмэгтэй цамц (PLACEHOLDER)",
+      "category": "tops",
+      "gender": "female",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "S",
+          "chestCm": 90,
+          "waistCm": 76
+        },
+        {
+          "label": "M",
+          "chestCm": 94,
+          "waistCm": 80
+        },
+        {
+          "label": "L",
+          "chestCm": 98,
+          "waistCm": 84
+        }
+      ]
+    },
+    {
+      "id": "ph-bottom-jeans",
+      "placeholder": true,
+      "title": "Жишээ жинсэн өмд (PLACEHOLDER)",
+      "category": "bottoms",
+      "gender": "unisex",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "28",
+          "waistCm": 72,
+          "hipCm": 94,
+          "lengthCm": 100
+        },
+        {
+          "label": "30",
+          "waistCm": 77,
+          "hipCm": 99,
+          "lengthCm": 102
+        },
+        {
+          "label": "32",
+          "waistCm": 82,
+          "hipCm": 104,
+          "lengthCm": 104
+        },
+        {
+          "label": "34",
+          "waistCm": 87,
+          "hipCm": 109,
+          "lengthCm": 106
+        }
+      ],
+      "cutout": {
+        "aspect": 0.5714,
+        "anchors": {
+          "left": {
+            "x": 0.15,
+            "y": 0.14
+          },
+          "right": {
+            "x": 0.85,
+            "y": 0.14
+          }
+        }
+      }
+    },
+    {
+      "id": "ph-bottom-joggers",
+      "placeholder": true,
+      "title": "Жишээ спорт өмд (PLACEHOLDER)",
+      "category": "bottoms",
+      "gender": "unisex",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "M",
+          "waistCm": 70,
+          "hipCm": 100
+        },
+        {
+          "label": "L",
+          "waistCm": 76,
+          "hipCm": 106
+        },
+        {
+          "label": "XL",
+          "waistCm": 82,
+          "hipCm": 112
+        }
+      ]
+    },
+    {
+      "id": "ph-onepiece-dress",
+      "placeholder": true,
+      "title": "Жишээ даашинз (PLACEHOLDER)",
+      "category": "one-pieces",
+      "gender": "female",
+      "priceCny": 0,
+      "imageUrl": "",
+      "sourceUrl": "",
+      "sizes": [
+        {
+          "label": "S",
+          "chestCm": 86,
+          "waistCm": 68,
+          "hipCm": 92,
+          "lengthCm": 110
+        },
+        {
+          "label": "M",
+          "chestCm": 90,
+          "waistCm": 72,
+          "hipCm": 96,
+          "lengthCm": 112
+        },
+        {
+          "label": "L",
+          "chestCm": 94,
+          "waistCm": 76,
+          "hipCm": 100,
+          "lengthCm": 114
+        }
+      ],
+      "cutout": {
+        "aspect": 0.56,
+        "anchors": {
+          "left": {
+            "x": 0.3,
+            "y": 0.05
+          },
+          "right": {
+            "x": 0.7,
+            "y": 0.05
+          }
+        }
+      }
+    }
+  ]
+}

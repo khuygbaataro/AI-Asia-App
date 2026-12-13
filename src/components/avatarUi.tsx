@@ -18,11 +18,11 @@ export function GemIcon({ size = 22 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
         <LinearGradient id="gemA" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#7FE3DA" />
-          <Stop offset="1" stopColor="#14A098" />
+          <Stop offset="0" stopColor="#FFE3BF" />
+          <Stop offset="1" stopColor="#F4A261" />
         </LinearGradient>
       </Defs>
-      <Path d="M6 3 H18 L22 9 L12 22 L2 9 Z" fill="url(#gemA)" stroke="#0E7C76" strokeWidth={1.2} strokeLinejoin="round" />
+      <Path d="M6 3 H18 L22 9 L12 22 L2 9 Z" fill="url(#gemA)" stroke="#A8441A" strokeWidth={1.2} strokeLinejoin="round" />
       <Path d="M2 9 H22 M9 3 L7 9 L12 22 M15 3 L17 9 L12 22" stroke="#FFFFFF" strokeWidth={1} opacity={0.55} fill="none" strokeLinejoin="round" />
     </Svg>
   );

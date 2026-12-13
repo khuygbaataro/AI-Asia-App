@@ -4,6 +4,7 @@
 import { clearCloudConsent } from '../account/consentStore';
 import { useAccount } from './account';
 import type { DeleteResult } from './account';
+import { useProState } from './pro';
 import { useApp } from './store';
 
 export interface Deleters {
@@ -23,6 +24,8 @@ export function deleteAllMyData(): Promise<DeleteResult> {
     deleteAccount: () => useAccount.getState().deleteAccount(),
     clearLocal: async () => {
       clearCloudConsent();
+      // Pro горим: биеийн хэмжээ, зураг, AI дүр (бүгд зөвхөн утсан дээр байдаг).
+      useProState.getState().clear();
       await useApp.getState().clearAll();
     },
   });

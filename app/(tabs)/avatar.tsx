@@ -10,7 +10,8 @@ import type { CatalogItem, Category, Equipped } from '../../src/avatar/types';
 import { CATEGORIES } from '../../src/avatar/types';
 import { fmt, GemChip, GemIcon, Sheet } from '../../src/components/avatarUi';
 import { Btn, H2, P } from '../../src/components/ui';
-import { avatarText } from '../../src/content';
+import { PRO_ENABLED } from '../../src/pro/flag';
+import { avatarText, proText } from '../../src/content';
 import { useAccount } from '../../src/state/account';
 import { colors, depth, font, fonts, layout, radius, space } from '../../src/theme';
 import { clothingColors } from '../../src/theme/avatar';
@@ -170,6 +171,18 @@ export default function AvatarTab() {
         </View>
       </View>
 
+      {PRO_ENABLED ? (
+        <Pressable testID="pro-entry" accessibilityRole="button" onPress={() => router.push('/pro')} style={s.proCard}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.proTitle}>
+              {proText.entryCard.title} <Text style={s.proBadge}>· {proText.entryCard.badge}</Text>
+            </Text>
+            <Text style={s.proText} numberOfLines={2}>{proText.entryCard.text}</Text>
+          </View>
+          <Text style={s.proGo}>{proText.entryCard.button} ›</Text>
+        </Pressable>
+      ) : null}
+
       <View style={s.tabs}>
         {CATEGORIES.map((c) => (
           <Pressable key={c} testID={`cat-${c}`} accessibilityRole="tab" accessibilityState={{ selected: cat === c }} onPress={() => setCat(c)} style={[s.tab, cat === c && s.tabOn]}>
@@ -325,6 +338,11 @@ export default function AvatarTab() {
 }
 
 const s = StyleSheet.create({
+  proCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md, minHeight: 56, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.plumSoft, borderWidth: 2, borderColor: colors.plum },
+  proTitle: { fontFamily: fonts.black, fontSize: font.md, color: colors.plumDark },
+  proBadge: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
+  proText: { fontFamily: fonts.regular, fontSize: font.sm, color: colors.text },
+  proGo: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.plumDark },
   root: { flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: layout.maxWidth + space.lg * 2, alignSelf: 'center' },
   head: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.xs, alignItems: 'center' },
   avatarBox: { width: 128, height: 168, alignItems: 'center', justifyContent: 'center', borderRadius: radius.xl, backgroundColor: colors.primarySoft },

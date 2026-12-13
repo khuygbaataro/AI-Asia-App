@@ -280,6 +280,41 @@ describe('бүртгэлийн төлөв (useAccount)', () => {
   });
 });
 
+describe('гарах, зөвшөөрөл цуцлах: Pro-гийн өгөгдөл арилна', () => {
+  it('signOut clearPro дуудна', async () => {
+    const clearPro = jest.fn();
+    const s = createAccountStore(deps({ clearPro }));
+    await s.getState().init();
+    await s.getState().signOut();
+    expect(clearPro).toHaveBeenCalledTimes(1);
+  });
+
+  it('withdrawCloud амжилттай бол clearPro, амжилтгүй бол үгүй', async () => {
+    const clearPro = jest.fn();
+    const ok = { ...localRepo(), mode: 'cloud' as const, deleteAll: async () => ({ ok: true as const }) };
+    const bad = { ...localRepo(), mode: 'cloud' as const, deleteAll: async () => ({ ok: false as const, error: 'network' as const }) };
+    const a = createAccountStore(deps({ cloudConfigured: () => true, hasSession: async () => true, cloud: () => ok, clearPro }));
+    await a.getState().init();
+    expect(await a.getState().withdrawCloud()).toBe('deleted');
+    expect(clearPro).toHaveBeenCalledTimes(1);
+    const b = createAccountStore(deps({ cloudConfigured: () => true, hasSession: async () => true, cloud: () => bad, clearPro }));
+    await b.getState().init();
+    expect(await b.getState().withdrawCloud()).toBe('failed');
+    expect(clearPro).toHaveBeenCalledTimes(1);
+  });
+
+  it('үнэхээр Pro төлвийг цэвэрлэнэ (useProState + useProFlow)', () => {
+    const { useProState } = require('../src/state/pro');
+    const { useProFlow } = require('../src/state/proFlow');
+    useProState.getState().updateMeasurements({ heightCm: 170 });
+    useProFlow.getState().setConsented(true);
+    useProState.getState().clear();
+    useProFlow.getState().reset();
+    expect(useProState.getState().measurements.heightCm).toBeUndefined();
+    expect(useProFlow.getState().consented).toBe(false);
+  });
+});
+
 describe('өдрийн алхам → эрдэнэ hook', () => {
   it('зөвхөн алхмын дугаар дамжина, mood/тэмдэглэлийн агуулга биш', async () => {
     const seen: unknown[][] = [];

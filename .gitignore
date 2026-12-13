@@ -33,3 +33,10 @@ __pycache__/
 
 # team source documents (local only, not for the repo)
 FIle/
+
+# private / local-only
+private/
+*.jfif
+Meshy*
+assets/3d/
+scripts/blender/
