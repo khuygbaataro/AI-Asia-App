@@ -148,6 +148,7 @@ export function Btn({
 export function Tile({
   label,
   emoji,
+  number,
   selected,
   onPress,
   tint,
@@ -157,6 +158,8 @@ export function Tile({
 }: {
   label: string;
   emoji?: string;
+  /** Хариултын өмнөх тоо (Розенберг 4–1). */
+  number?: number;
   selected: boolean;
   onPress: () => void;
   tint?: string;
@@ -175,13 +178,19 @@ export function Tile({
         s.tile,
         half && s.tileHalf,
         compact && s.tileCompact,
+        number !== undefined && s.tileNumbered,
         tint && !selected ? { backgroundColor: tint } : null,
         selected && s.tileOn,
         { borderBottomWidth: pressed ? 2 : depth.tile + 2, transform: [{ translateY: pressed ? depth.tile : 0 }] },
       ]}
     >
       {emoji ? <Text style={s.tileEmoji}>{emoji}</Text> : null}
-      <Text style={[s.tileText, selected && s.tileTextOn]}>{label}</Text>
+      {number !== undefined ? (
+        <View style={[s.tileNum, selected && s.tileNumOn]}>
+          <Text style={[s.tileNumText, selected && s.tileNumTextOn]}>{number}</Text>
+        </View>
+      ) : null}
+      <Text style={[s.tileText, number !== undefined && s.tileTextLeft, selected && s.tileTextOn]}>{label}</Text>
     </Pressable>
   );
 }
@@ -403,6 +412,12 @@ const s = StyleSheet.create({
   tileEmoji: { fontSize: 30 },
   tileText: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text, textAlign: 'center' },
   tileTextOn: { color: colors.primaryDark },
+  tileNumbered: { flexDirection: 'row', justifyContent: 'flex-start', gap: space.md },
+  tileTextLeft: { flex: 1, textAlign: 'left' },
+  tileNum: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
+  tileNumOn: { backgroundColor: colors.primary },
+  tileNumText: { fontSize: font.md, fontFamily: fonts.black, color: colors.primaryDark },
+  tileNumTextOn: { color: colors.card },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,

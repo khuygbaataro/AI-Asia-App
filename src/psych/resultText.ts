@@ -4,6 +4,7 @@
 import type { TestResult } from '../../_review/src/psych/scoring/types';
 import type { Guide, GuideSection, Level, ResultLevel, ResultsFile } from '../content';
 import { resultsFile, ui } from '../content';
+import { displayScore } from './display';
 
 export type { Level } from '../content';
 
@@ -62,7 +63,7 @@ export function gad7View(score: number, file: ResultsFile = resultsFile): GaugeV
 
 export function rosenbergView(score: number, file: ResultsFile = resultsFile): GaugeView {
   const l = levelForScore(file.rosenberg.levels, score);
-  return { key: 'total', title: null, level: l.level, levelLabel: l.label, text: l.text, scoreText: `${fmt(score)} / 30` };
+  return { key: 'total', title: null, level: l.level, levelLabel: l.label, text: l.text, scoreText: `${fmt(displayScore('rosenberg', score))} / 40` };
 }
 
 export function cbiSectionView(sectionId: string, score: number, file: ResultsFile = resultsFile): GaugeView {

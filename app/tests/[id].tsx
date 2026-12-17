@@ -6,6 +6,7 @@ import { FadeIn } from '../../src/components/motion';
 import { Btn, Card, DraftBadge, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
+import { answerNumber } from '../../src/psych/display';
 import { assessSafety, isRiskyAnswer, questionsOf, scoreTest } from '../../_review/src/psych/scoring';
 import { signalCrisisIf } from '../../src/state/crisisSignal';
 import { useApp } from '../../src/state/store';
@@ -135,6 +136,7 @@ export default function TestRun() {
         <Tile
           key={o.v}
           testID={`option-${o.v}`}
+          number={answerNumber(test.id, o.v)}
           label={o.t}
           selected={selected === o.v}
           onPress={() => {

@@ -113,8 +113,9 @@ export default function TestResultScreen() {
               <View key={ser.key} style={{ gap: space.xs }}>
                 {g?.title ? <Text style={s.sub}>{g.title}</Text> : null}
                 <LineChart
+                  min={ser.min}
                   max={ser.max}
-                  ticks={[0, Math.round(ser.max / 2), ser.max]}
+                  ticks={[ser.min, Math.round((ser.min + ser.max) / 2), ser.max]}
                   points={ser.points.map((p) => ({ value: p.value, label: shortDate(new Date(p.at).toISOString()) }))}
                   summary={`${test.name}${g?.title ? ` ${g.title}` : ''}: ${ser.points.map((p) => p.value).join(', ')}`}
                 />
@@ -160,7 +161,9 @@ export default function TestResultScreen() {
 
       {guide && sections.length > 0 ? (
         <Accordion icon={guide.icon} title={guide.title} testID={`${test.id}-guide`}>
-          {sections.map((sec) => (
+          {/* Ганц хэсэгтэй бол давхар хавтангүй, бичвэрийг шууд харуулна. */}
+          {sections.length === 1 && sections[0]?.text ? <P>{sections[0].text}</P> : null}
+          {(sections.length === 1 && sections[0]?.text ? [] : sections).map((sec) => (
             <Accordion key={sec.title} title={sec.title} soft>
               {sec.author === 'agent-draft' ? <Text style={s.draftLabel}>{t.agentDraftLabel}</Text> : null}
               {sec.text ? <P>{sec.text}</P> : null}

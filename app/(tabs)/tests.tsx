@@ -109,8 +109,9 @@ export default function TestsList() {
                   {g?.title ? <Text style={s.seriesTitle}>{g.title}</Text> : null}
                   {count > 1 ? (
                     <LineChart
+                      min={ser.min}
                       max={ser.max}
-                      ticks={[0, Math.round(ser.max / 2), ser.max]}
+                      ticks={[ser.min, Math.round((ser.min + ser.max) / 2), ser.max]}
                       points={ser.points.map((p) => ({ value: p.value, label: shortDate(new Date(p.at).toISOString()) }))}
                       summary={`${test.name}${g?.title ? ` ${g.title}` : ''}: ${ser.points.map((p) => p.value).join(', ')} / ${TEST_MAX[test.id] ?? ser.max}`}
                     />

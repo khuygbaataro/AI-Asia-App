@@ -3,6 +3,7 @@
 // Дүгнэлт, онош, шийтгэл байхгүй: тоо ба өөрчлөлтийг л харуулна.
 
 import type { ExerciseSession, MoodEntry, TestRecord } from '../db/types';
+import { displayMin, displayScore } from './display';
 import { addDays, dayKey } from './habit';
 
 /** Сүүлийн n өдрийн түлхүүр (хуучнаас шинэ рүү), өнөөдрийг оролцуулна. */
@@ -79,7 +80,7 @@ export function moodCounts(moods: readonly MoodEntry[], keys: readonly string[])
 // ---------- Тестийн түүх ----------
 
 /** Тест бүрийн оноо хамгийн ихдээ хэд байх вэ (tests.json-ийн хуваарь, зөвхөн графикийн тэнхлэгт). */
-export const TEST_MAX: Record<string, number> = { dass21: 42, gad7: 21, cbi: 100, rosenberg: 30 };
+export const TEST_MAX: Record<string, number> = { dass21: 42, gad7: 21, cbi: 100, rosenberg: 40 };
 
 export interface SeriesPoint {
   /** ms */
@@ -90,6 +91,7 @@ export interface SeriesPoint {
 
 export interface TestSeries {
   key: string;
+  min: number;
   max: number;
   points: SeriesPoint[];
 }
@@ -105,7 +107,7 @@ export function testSeries(records: readonly TestRecord[], testId: string): Test
         ? Object.entries(res.subscales).map(([k, v]) => [k, v.score])
         : res.kind === 'sections'
           ? Object.entries(res.sections).map(([k, v]) => [k, v.score])
-          : [['total', res.total.score]];
+          : [['total', displayScore(testId, res.total.score)]];
     for (const [key, value] of entries) {
       const list = byKey.get(key) ?? [];
       list.push({ at: new Date(r.at).getTime(), value, recordId: r.id });
@@ -114,6 +116,7 @@ export function testSeries(records: readonly TestRecord[], testId: string): Test
   }
   return [...byKey.entries()].map(([key, points]) => ({
     key,
+    min: displayMin(testId),
     max: TEST_MAX[testId] ?? Math.max(10, ...points.map((p) => p.value)),
     points,
   }));

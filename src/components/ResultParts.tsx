@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { ui } from '../content';
 import type { GaugeView, Level } from '../psych/resultText';
@@ -75,7 +76,16 @@ export function Accordion({
       >
         {icon ? <Text style={s.accIcon}>{icon}</Text> : null}
         <Text style={s.accTitle}>{title}</Text>
-        <Text style={s.accChev}>{open ? '⌃' : '⌄'}</Text>
+        <Svg width={20} height={20} viewBox="0 0 20 20">
+          <Path
+            d={open ? 'M5 12.5 L10 7.5 L15 12.5' : 'M5 7.5 L10 12.5 L15 7.5'}
+            stroke={colors.muted}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
       </Pressable>
       {open ? <View style={s.accBody}>{children}</View> : null}
     </View>

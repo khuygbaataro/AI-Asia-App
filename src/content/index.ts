@@ -117,11 +117,11 @@ export interface GuideGroup {
   items: string[];
 }
 
-export type GuideAuthor = 'psychologist' | 'agent-draft';
+export type GuideAuthor = 'psychologist' | 'team' | 'agent-draft';
 
 export interface GuideSection {
   title: string;
-  /** psychologist = сэтгэл зүйчийн эх (шошгогүй); agent-draft = агентын ноорог (шошготой). */
+  /** psychologist = сэтгэл зүйчийн эх (шошгогүй); team = Хуягаагийн өгсөн бичвэр (шошгогүй); agent-draft = агентын ноорог (шошготой). */
   author: GuideAuthor;
   /** true бол «Сэтгэл зүйч бичиж байна» жагсаалтад орно. */
   pending?: boolean;

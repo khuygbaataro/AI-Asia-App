@@ -1,5 +1,8 @@
 import type { DassResult, SectionsResult, TotalResult } from '../_review/src/psych/scoring/types';
+import { isRiskyAnswer, questionsOf } from '../_review/src/psych/scoring';
 import { getTest, resultsFile } from '../src/content';
+import { answerNumber } from '../src/psych/display';
+import { needsProfessionalHint } from '../src/psych/results';
 import {
   cbiSectionView,
   compareLines,
@@ -47,6 +50,33 @@ describe('Розенберг: оноо → түвшин (хил бүр)', () => 
   });
   it('бичвэр үг үсгээр', () => {
     expect(rosenbergView(20).text).toBe(resultsFile.rosenberg.levels[1]?.text);
+  });
+  it('оноо эх зургийн 10–40 хуваариар харагдана', () => {
+    expect(rosenbergView(0).scoreText).toBe('10 / 40');
+    expect(rosenbergView(30).scoreText).toBe('40 / 40');
+  });
+  it('хариулт 4–1 гэж харагдана, бусад тест тоогүй', () => {
+    expect(getTest('rosenberg')?.options.map((o) => [answerNumber('rosenberg', o.v), o.t])).toEqual([
+      [4, 'Бүрэн санал нийлж байна'],
+      [3, 'Зарим тохиолдолд санал нийлж байна.'],
+      [2, 'Ихэнх тохиолдолд санал нийлэхгүй'],
+      [1, 'Бүрэн санал нийлэхгүй'],
+    ]);
+    expect(answerNumber('gad7', 3)).toBeUndefined();
+  });
+  it('дэлгэцийн 4 («Бүрэн санал нийлж байна») 6, 9-р асуултад дэмжлэгийн карт гаргана', () => {
+    const ros = getTest('rosenberg');
+    if (!ros) throw new Error('rosenberg');
+    const full = ros.options.find((o) => answerNumber('rosenberg', o.v) === 4);
+    if (!full) throw new Error('4 алга');
+    const risky = questionsOf(ros).filter((q) => isRiskyAnswer('rosenberg', q, full.v)).map((q) => q.number);
+    expect(risky).toEqual([6, 9]);
+  });
+  it('бага түвшинд 1800-2000 картын дүрэм хэвээр', () => {
+    const ros = getTest('rosenberg');
+    if (!ros) throw new Error('rosenberg');
+    const low: TotalResult = { kind: 'total', testId: 'rosenberg', total: { score: 5, band: 'бага', bandIndex: 0 } };
+    expect(needsProfessionalHint(ros, low)).toBe(true);
   });
 });
 
@@ -157,7 +187,7 @@ describe('алхам, харьцуулалт, хүлээгдэж буй хэсэ
 
 describe('Тестийн тайлбар (guide)', () => {
   const ids = ['dass21', 'gad7', 'rosenberg', 'cbi'] as const;
-  const expected: Record<(typeof ids)[number], number> = { dass21: 4, gad7: 4, rosenberg: 3, cbi: 4 };
+  const expected: Record<(typeof ids)[number], number> = { dass21: 4, gad7: 4, rosenberg: 1, cbi: 4 };
   const allText = (id: string): string[] => {
     const g = guideFor(id);
     if (!g) return [];
@@ -169,11 +199,12 @@ describe('Тестийн тайлбар (guide)', () => {
     expect(g).not.toBeNull();
     if (!g) return;
     expect(g.title.length).toBeGreaterThan(0);
-    expect(g.sources.length).toBeGreaterThan(0);
+    // Агентын бичсэн хэсэгтэй бол эх сурвалж заавал.
+    if (g.sections.some((x) => x.author === 'agent-draft')) expect(g.sources.length).toBeGreaterThan(0);
     for (const u of g.sources) expect(u).toMatch(/^https:\/\//);
     expect(guideSections(id)).toHaveLength(expected[id]);
     for (const sec of g.sections) {
-      expect(['psychologist', 'agent-draft']).toContain(sec.author);
+      expect(['psychologist', 'team', 'agent-draft']).toContain(sec.author);
       expect(Boolean(sec.text) || Boolean(sec.items?.length) || Boolean(sec.groups?.length)).toBe(true);
       for (const gr of sec.groups ?? []) expect(gr.items.length).toBeGreaterThan(0);
     }
@@ -185,7 +216,7 @@ describe('Тестийн тайлбар (guide)', () => {
     for (const w of ['онош тавина', 'эмчилнэ', 'эдгээнэ', 'гарантай']) expect(txt).not.toContain(w);
   });
 
-  it.each(['dass21', 'gad7', 'rosenberg'])('%s: алхмын сүүлийн мөр 1800-2000 руу чиглүүлнэ', (id) => {
+  it.each(['dass21', 'gad7'])('%s: алхмын сүүлийн мөр 1800-2000 руу чиглүүлнэ', (id) => {
     const secs = guideSections(id);
     const last = secs[secs.length - 1]?.items ?? [];
     expect(last.length).toBeGreaterThanOrEqual(4);
