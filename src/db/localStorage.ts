@@ -64,6 +64,8 @@ export function createLocalStorageRepository(store: KeyValueStore = defaultStore
     load: async () => read(),
     setProfile: (profile) => mutate((d) => ({ ...d, profile })),
     addMood: (entry) => mutate((d) => ({ ...d, moods: [...d.moods, entry] })),
+    updateMood: (id, patch) =>
+      mutate((d) => ({ ...d, moods: d.moods.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
     addExercise: (s) => mutate((d) => ({ ...d, exercises: [...d.exercises, s] })),
     updateExercise: (id, patch) =>
       mutate((d) => ({

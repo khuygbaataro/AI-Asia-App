@@ -2,21 +2,18 @@
 // Supabase холбогдоогүй үед Google товч зочин замаар зөөлөн чиглүүлнэ.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, Card, H2, P } from '../src/components/ui';
 import { avatarText } from '../src/content';
 import { currentUserAgent, detectInAppBrowser, IN_APP_BROWSER_NAMES } from '../src/cloud/inAppBrowser';
 import { useAccount } from '../src/state/account';
-import { colors, font, fonts, radius, space } from '../src/theme';
 
 import { fmt } from '../src/components/avatarUi';
 
 export default function SignIn() {
   const router = useRouter();
   const configured = useAccount((s) => s.cloudConfigured);
-  const testMode = useAccount((s) => s.testMode);
   const startGuest = useAccount((s) => s.startGuest);
   const [note, setNote] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -42,12 +39,7 @@ export default function SignIn() {
   const blocked = configured && inApp !== null;
 
   return (
-    <PaperSheet title={t.title} draft>
-      {testMode ? (
-        <View style={s.badge}>
-          <Text style={s.badgeText}>{t.testModeBadge}</Text>
-        </View>
-      ) : null}
+    <PaperSheet title={t.title}>
       <P>{t.text}</P>
       <P muted small>
         {t.privacyLine}
@@ -96,8 +88,3 @@ export default function SignIn() {
     </PaperSheet>
   );
 }
-
-const s = StyleSheet.create({
-  badge: { alignSelf: 'flex-start', backgroundColor: colors.plumSoft, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
-  badgeText: { color: colors.plumDark, fontFamily: fonts.bold, fontSize: font.sm },
-});

@@ -1,32 +1,29 @@
-// 05 Дасгал (хичээл маягаар): өмнө 1–5 → алхам → дараа 1–5 → "Тусалсан уу?"
-// Тийм → баярын дэлгэц. Үгүй → өөр дасгал эсвэл тусламжийн утас.
+// 05 Дасгал, 3 дэлгэц: «Яагаад тустай вэ» → хийх алхам → «Энэ дасгал тусалсан уу?» 1–5.
+// Дараа нь нойр, стресс, нэмэлт бичвэр (app/reflect.tsx). AI энд оролцохгүй.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { buildSuggestPayload, suggestIfAllowed } from '../src/ai/client';
-import type { AiSuggestion } from '../src/ai/client';
-import { aiAllowed, shouldAskAiConsent, useAiPref } from '../src/ai/prefs';
-import { AiBadge } from '../src/components/AiBadge';
-import { AiConsentCard } from '../src/components/AiConsentCard';
-import { AmarSays } from '../src/components/Amar';
-import { Btn, Card, DraftBadge, H1, H2, HotlineCard, Label, LessonScreen, P, Scale, Screen } from '../src/components/ui';
-import type { Exercise } from '../src/content';
-import { getExercise, getMood, sources, ui } from '../src/content';
+import { MoodFace } from '../src/components/MoodFace';
+import { Breathe, FadeIn, SlideIn } from '../src/components/motion';
+import { SoftCta } from '../src/components/SoftCta';
+import { Btn, H1, HotlineCard, LessonScreen, P, Scale, Screen } from '../src/components/ui';
+import { getMood, ui } from '../src/content';
 import { newId } from '../src/db';
-import { exercisesForMood, lastHelpedFor, nextExercise } from '../src/psych/exercises';
+import { doneToday, HELPED_FROM, lastHelpedFor, LOW_UNTIL, nextExercise } from '../src/psych/exercises';
 import { dayKey } from '../src/psych/habit';
-import { useAccount } from '../src/state/account';
+import { stepLines } from '../src/psych/steps';
+import { afterExerciseRoute } from '../src/screens/flows';
 import { useApp } from '../src/state/store';
+import { colors, font, fonts, moodTint, radius, space } from '../src/theme';
 
-type Phase = 'before' | 'doing' | 'after' | 'another';
-const PROGRESS: Record<Phase, number> = { before: 0.15, doing: 0.5, after: 0.85, another: 1 };
-const sleepHours: Record<string, number> = Object.fromEntries(ui.mood.sleepOptions.map((o) => [o.k, o.h]));
-
-type AiState = { status: 'idle' | 'loading' | 'none' } | { status: 'done'; value: AiSuggestion };
+type Phase = 'why' | 'doing' | 'rate';
+const PROGRESS: Record<Phase, number> = { why: 0.25, doing: 0.45, rate: 0.65 };
+const GO_MS = 260;
 
 export default function ExerciseScreen() {
   const router = useRouter();
+  const height = useWindowDimensions().height;
   const params = useLocalSearchParams<{ moodId?: string; entryId?: string }>();
   const data = useApp((s) => s.data);
   const addExercise = useApp((s) => s.addExercise);
@@ -40,48 +37,22 @@ export default function ExerciseScreen() {
   const entryId = params.entryId ?? (params.moodId ? null : latestMood?.id ?? null);
   const mood = moodId ? getMood(moodId) : undefined;
 
-  // Эхлэх үеийн "сүүлд тусалсан" дасгалыг тогтоож авна (явцад дараалал солигдохгүй).
+  // Эхлэх үеийн "сүүлд тусалсан", "өнөөдөр хийсэн" дасгалыг тогтоож авна (явцад дараалал солигдохгүй).
   const [lastHelped] = useState(() => (moodId ? lastHelpedFor(moodId, data.exercises) : null));
-  const [tried, setTried] = useState<string[]>([]);
-  const [phase, setPhase] = useState<Phase>('before');
-  const [before, setBefore] = useState<number | null>(null);
-  const [after, setAfter] = useState<number | null>(null);
+  const [tried, setTried] = useState<string[]>(() => (moodId ? doneToday(moodId, data.exercises, new Date()) : []));
+  const [phase, setPhase] = useState<Phase>('why');
+  const [score, setScore] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const starting = useRef(false);
-  const aiPref = useAiPref((s) => s.pref);
-  const crisisAt = useAccount((s) => s.crisisAt);
-  // Зөвшөөрөөгүй эсвэл crisis-ийн дараах нам гүм үед: сүлжээ дуудахгүй, AI карт харуулахгүй.
-  const [openedAt] = useState(() => Date.now());
-  const aiOn = aiAllowed(aiPref, crisisAt, openedAt);
-  const askConsent = shouldAskAiConsent(aiPref, crisisAt, openedAt);
-  const [ai, setAi] = useState<AiState>({ status: 'idle' });
-  // AI саналаас хэрэглэгч сонгосон дасгал (заавал биш: дүрмийн дараалал хэвээр).
-  const [picked, setPicked] = useState<string | null>(null);
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
-  const current: Exercise | null = useMemo(() => {
-    const p = picked && !tried.includes(picked) ? getExercise(picked) : undefined;
-    return p ?? (moodId ? nextExercise(moodId, tried, lastHelped) : null);
-  }, [moodId, tried, lastHelped, picked]);
-
-  // Эхний эрчийг сонгомогц нэг удаа AI санал асууна. Бичвэр, нэр, ID илгээхгүй (src/ai/client.ts).
-  const askAi = (intensity: number, force = false) => {
-    if ((!aiOn && !force) || ai.status !== 'idle' || tried.length > 0 || !moodId) return;
-    const entry = entryId ? data.moods.find((m) => m.id === entryId) : undefined;
-    const payload = buildSuggestPayload(
-      {
-        moodId,
-        intensity,
-        sleepKey: entry?.sleep ?? null,
-        stress: entry?.stress ?? null,
-        candidates: exercisesForMood(moodId, lastHelped).map((e) => ({ id: e.id, title: e.title })),
-      },
-      sleepHours,
-    );
-    if (!payload) return;
-    setAi({ status: 'loading' });
-    void suggestIfAllowed(aiOn || force, payload).then((value) => setAi(value ? { status: 'done', value } : { status: 'none' }));
-  };
-
+  const current = moodId ? nextExercise(moodId, tried, lastHelped) : null;
   const close = () => router.replace('/today');
 
   if (!mood) {
@@ -94,7 +65,16 @@ export default function ExerciseScreen() {
 
   if (!current) {
     return (
-      <LessonScreen progress={1} onClose={close} footer={<Btn kind="secondary" label={t.toToday} onPress={close} />}>
+      <LessonScreen
+        progress={1}
+        onClose={close}
+        footer={
+          <>
+            <Btn testID="exercise-restart" label={t.restart} onPress={() => setTried([])} />
+            <Btn kind="ghost" label={t.toToday} onPress={close} />
+          </>
+        }
+      >
         <H1>{mood.label}</H1>
         <P>{t.noMore}</P>
         <HotlineCard />
@@ -102,190 +82,161 @@ export default function ExerciseScreen() {
     );
   }
 
-  const sentence = mood.sentences.length > 0 ? mood.sentences[new Date().getDate() % mood.sentences.length] : null;
-  const refs = current.sources
-    .map((n) => sources.find((x) => x.n === n))
-    .filter((x): x is NonNullable<typeof x> => x !== undefined);
-
-  const goNext = () => {
+  const another = () => {
     setTried((xs) => [...xs, current.id]);
-    setPicked(null);
-    setBefore(null);
-    setAfter(null);
     setSessionId(null);
-    setPhase('before');
+    setPhase('why');
   };
 
-  const start = async () => {
-    if (starting.current) return;
-    starting.current = true;
-    const id = newId();
-    await addExercise({
-      id,
-      at: new Date().toISOString(),
-      moodId: mood.id,
-      moodEntryId: entryId,
-      exerciseId: current.id,
-      before,
-      after: null,
-      helped: null,
-      completedAt: null,
+  /** Нэг үйлдлийг давхар товшилтоос хамгаална. */
+  const once = async (fn: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await fn();
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const start = () =>
+    once(async () => {
+      const id = newId();
+      await addExercise({
+        id,
+        at: new Date().toISOString(),
+        moodId: mood.id,
+        moodEntryId: entryId,
+        exerciseId: current.id,
+        before: null,
+        after: null,
+        helped: null,
+        helpScore: null,
+        completedAt: null,
+      });
+      setSessionId(id);
+      setPhase('doing');
     });
-    setSessionId(id);
-    setPhase('doing');
-    starting.current = false;
+
+  const finish = () =>
+    once(async () => {
+      if (sessionId) await updateExercise(sessionId, { completedAt: new Date().toISOString() });
+      setPhase('rate');
+    });
+
+  const rate = (v: number) => {
+    setScore(v);
+    if (sessionId) void updateExercise(sessionId, { helpScore: v, helped: v >= HELPED_FROM });
+    const entry = entryId ? data.moods.find((m) => m.id === entryId) : undefined;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => router.replace(afterExerciseRoute(entry, v <= LOW_UNTIL)), GO_MS);
   };
 
-  const footers: Record<Phase, ReactNode> = {
-    before: (
-      <>
-        <Btn testID="exercise-start" label={t.start} onPress={start} />
-        <Btn kind="ghost" label={t.skip} onPress={goNext} />
-      </>
-    ),
-    doing: (
-      <>
-        <Btn
-          testID="exercise-done"
-          label={t.done}
-          onPress={async () => {
-            if (sessionId) await updateExercise(sessionId, { completedAt: new Date().toISOString() });
-            setPhase('after');
-          }}
-        />
-        <Btn kind="ghost" label={t.skip} onPress={goNext} />
-      </>
-    ),
-    after: (
-      <>
-        <Btn
-          testID="helped-yes"
-          label={t.yes}
-          onPress={async () => {
-            if (sessionId) await updateExercise(sessionId, { helped: true });
-            router.replace('/celebrate?step=exercise');
-          }}
-        />
-        <Btn
-          testID="helped-no"
-          kind="secondary"
-          label={t.no}
-          onPress={async () => {
-            if (sessionId) await updateExercise(sessionId, { helped: false });
-            setPhase('another');
-          }}
-        />
-      </>
-    ),
-    another: (
-      <>
-        <Btn testID="exercise-next" label={t.nextExercise} onPress={goNext} />
-        <Btn kind="ghost" label={t.toToday} onPress={close} />
-      </>
-    ),
-  };
+  const full = { minHeight: Math.max(440, height - 190) };
 
   return (
-    <LessonScreen progress={PROGRESS[phase]} onClose={close} footer={footers[phase]}>
-      <DraftBadge />
-      {sentence && phase === 'before' ? <AmarSays text={sentence} size={84} /> : null}
-
-      <Card>
-        <H2>{current.title}</H2>
-        <P muted small>
-          ⏱ {current.minutes} {t.minutes} · {mood.label}
-        </P>
-        {phase === 'doing' ? (
+    <LessonScreen
+      progress={PROGRESS[phase]}
+      onClose={close}
+      footer={
+        phase === 'doing' ? (
           <>
-            <Label>{t.stepsTitle}</Label>
-            <P>{current.steps}</P>
-            <Label>{t.methodTitle}</Label>
-            <P>{current.method}</P>
-            <Label>{t.outcomeTitle}</Label>
-            <P>{current.outcome}</P>
-            {refs.length > 0 ? (
-              <P muted small>
-                {t.sourcesTitle}: {refs.map((r) => `${r.author} (${r.topic})`).join('; ')}
-              </P>
-            ) : null}
+            <Btn testID="exercise-done" label={t.done} onPress={() => void finish()} />
+            <Btn kind="ghost" label={t.skip} onPress={another} />
           </>
-        ) : null}
-      </Card>
-
-      {phase === 'before' ? (
-        <>
-          <Label>{t.beforeTitle}</Label>
-          <P>{t.beforeLabel}</P>
-          <Scale
-            value={before}
-            onChange={(v) => {
-              setBefore(v);
-              askAi(v);
-            }}
-          />
-          {askConsent && tried.length === 0 ? (
-            <AiConsentCard onAccept={() => (before !== null ? askAi(before, true) : undefined)} />
-          ) : null}
-          {aiOn && ai.status === 'loading' ? (
-            <Card tone="soft">
-              <AiBadge />
-              <P muted small>
-                {ui.ai.loading}
-              </P>
-            </Card>
-          ) : null}
-          {aiOn && ai.status === 'done' && tried.length === 0 ? (
-            <Card tone="soft">
-              <AiBadge />
-              <Label>{ui.ai.suggestTitle}</Label>
-              <P>{ai.value.reason}</P>
-              {ai.value.ids.map((id) => {
-                const e = getExercise(id);
-                if (!e) return null;
-                const on = current.id === id;
-                return (
-                  <Btn
-                    key={id}
-                    testID={`ai-pick-${id}`}
-                    kind="secondary"
-                    disabled={on}
-                    label={on ? `${ui.ai.picked}: ${e.title}` : `${ui.ai.pick}: ${e.title}`}
-                    onPress={() => setPicked(id)}
-                  />
-                );
-              })}
-              <P muted small>
-                {ui.ai.suggestHint}
-              </P>
-              <P muted small>
-                {ui.ai.sentNote}
-              </P>
-            </Card>
-          ) : null}
-        </>
+        ) : undefined
+      }
+    >
+      {phase === 'why' ? (
+        <FadeIn key={current.id} style={[s.center, full]}>
+          <Pressable
+            testID="exercise-mood"
+            accessibilityRole="button"
+            disabled={!entryId}
+            onPress={() => router.replace(`/mood?entryId=${entryId ?? ''}`)}
+            style={[s.chip, { backgroundColor: moodTint[mood.id] }]}
+          >
+            <Text style={s.chipText}>{mood.label}</Text>
+            {entryId ? <Text style={s.chipLink}>{t.changeMood}</Text> : null}
+          </Pressable>
+          <Breathe amount={0.05}>
+            <MoodFace id={mood.id} size={160} />
+          </Breathe>
+          <Text accessibilityRole="header" style={s.title}>
+            {current.title}
+          </Text>
+          <Text style={s.minutes}>
+            {current.minutes} {t.minutes}
+          </Text>
+          <Text style={s.whyLabel}>{t.whyTitle}</Text>
+          <Text style={s.why}>{current.method}</Text>
+          <SoftCta testID="exercise-start" label={t.start} onPress={() => void start()} />
+          <Pressable testID="exercise-other" accessibilityRole="button" onPress={another} hitSlop={8} style={s.other}>
+            <Text style={s.otherText}>{t.skip}</Text>
+          </Pressable>
+        </FadeIn>
       ) : null}
 
-      {phase === 'after' ? (
-        <>
-          <Label>{t.afterTitle}</Label>
-          <P>{t.afterLabel}</P>
-          <Scale
-            value={after}
-            onChange={async (v) => {
-              setAfter(v);
-              if (sessionId) await updateExercise(sessionId, { after: v });
-            }}
-          />
-          <H2>{t.helpedQuestion}</H2>
-        </>
+      {phase === 'doing' ? (
+        <SlideIn key="doing" style={{ gap: space.md }}>
+          <H1>{current.title}</H1>
+          <Text style={s.minutes}>
+            {current.minutes} {t.minutes}
+          </Text>
+          <View style={s.steps}>
+            {stepLines(current.steps).map((l, i) => (
+              <View key={i} style={s.stepRow}>
+                {l.bullet ? <View style={s.dot} /> : null}
+                <Text style={s.stepText}>{l.text}</Text>
+              </View>
+            ))}
+          </View>
+        </SlideIn>
       ) : null}
 
-      {phase === 'another' ? (
-        <>
-          <P>{t.tryAnother}</P>
-          <HotlineCard />
-        </>
+      {phase === 'rate' ? (
+        <SlideIn key="rate" style={[s.center, full]}>
+          <MoodFace id="taivan" size={140} />
+          <Text accessibilityRole="header" style={s.title}>
+            {t.helpedQuestion}
+          </Text>
+          <View style={s.scale}>
+            <Scale testID="helped" value={score} onChange={rate} low={t.scaleLow} high={t.scaleHigh} />
+          </View>
+        </SlideIn>
       ) : null}
     </LessonScreen>
   );
 }
+
+const s = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+  },
+  chipText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.heading },
+  chipLink: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary, textDecorationLine: 'underline' },
+  title: { fontFamily: fonts.black, fontSize: font.xl, lineHeight: 34, color: colors.heading, textAlign: 'center' },
+  minutes: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
+  whyLabel: { fontFamily: fonts.bold, fontSize: font.md, color: colors.active, marginTop: space.lg, textAlign: 'center' },
+  why: { fontFamily: fonts.quote, fontSize: 21, lineHeight: 32, color: colors.text, textAlign: 'center', maxWidth: 460 },
+  other: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg },
+  otherText: { fontFamily: fonts.bold, fontSize: font.md, color: colors.primary },
+  scale: { alignSelf: 'stretch', marginTop: space.md },
+  steps: {
+    gap: space.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    padding: space.xl,
+  },
+  stepRow: { flexDirection: 'row', gap: space.md },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, marginTop: 11 },
+  stepText: { flex: 1, fontFamily: fonts.regular, fontSize: 19, lineHeight: 31, color: colors.text },
+});

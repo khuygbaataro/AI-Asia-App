@@ -1,7 +1,7 @@
 // «Амартай ярилцах» клиент: /api/chat. CLAUDE.md §3 (12/13), §5.
 // Утаснаас гарах зүйл (энд л бүрддэг):
 //   messages: зөвхөн энэ ярианы { role, text } (санах ойд, хадгалахгүй)
-//   context:  өнөөдрийн мэдрэмжийн id, эрч 1–5, нойр (цаг), стресс 1–5, өнөөдөр дууссан дасгалын тоо
+//   context:  өнөөдрийн мэдрэмжийн id, нойр (цаг), стресс 1–5, өнөөдөр дууссан дасгалын тоо
 // Хэзээ ч: нэр, ID, огноо, тэмдэглэл/журнал, тестийн хариу.
 // Илгээхээс ӨМНӨ утсан дээр detectCrisis. Илэрвэл сүлжээнд огт хүрэхгүй.
 // Мессеж, хариуг лог руу бичихгүй, хадгалахгүй.
@@ -10,8 +10,12 @@ import { detectCrisis } from '../../_review/src/safety/crisis';
 import type { DbData } from '../db/types';
 import { dayKey } from '../psych/habit';
 
+/** Өдөрт илгээх зурвасын дээд тоо (chatPrefs.ts-ийн тоолуур). Нэг ярианд ч мөн адил. */
 export const MAX_USER_TURNS = 20;
+/** Хэрэглэгчийн нэг зурвас. */
 export const MAX_TEXT = 500;
+/** Амарын нэг хариу (серверийнхтэй ижил). */
+export const MAX_REPLY = 1000;
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -22,7 +26,6 @@ export interface ChatTurn {
 
 export interface ChatContext {
   moodId: string | null;
-  intensity: number | null;
   sleepHours: number | null;
   stress: number | null;
   exercisesToday: number;
@@ -41,15 +44,13 @@ export function buildChatContext(data: DbData, now: Date, sleepHours: Record<str
   const today = dayKey(now);
   const moods = data.moods.filter((m) => dayKey(m.at) === today).sort((a, b) => a.at.localeCompare(b.at));
   const last = moods[moods.length - 1];
-  const sessions = data.exercises.filter((s) => dayKey(s.at) === today).sort((a, b) => a.at.localeCompare(b.at));
-  const lastForMood = last ? [...sessions].reverse().find((s) => s.moodId === last.moodId && s.before !== null) : undefined;
+  const done = data.exercises.filter((s) => dayKey(s.at) === today && s.completedAt !== null).length;
   const sleep = last?.sleep ? sleepHours[last.sleep] : undefined;
   return {
     moodId: last?.moodId ?? null,
-    intensity: intOrNull(lastForMood?.before, 1, 5),
     sleepHours: typeof sleep === 'number' ? sleep : null,
     stress: intOrNull(last?.stress, 1, 5),
-    exercisesToday: Math.min(50, sessions.filter((s) => s.completedAt !== null).length),
+    exercisesToday: Math.min(50, done),
   };
 }
 
@@ -59,7 +60,6 @@ export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext): Cha
     messages: turns.map((t) => ({ role: t.role, text: t.text })),
     context: {
       moodId: ctx.moodId,
-      intensity: ctx.intensity,
       sleepHours: ctx.sleepHours,
       stress: ctx.stress,
       exercisesToday: ctx.exercisesToday,
@@ -83,7 +83,7 @@ export interface ChatDeps {
 
 export function defaultChatDeps(): ChatDeps {
   const base = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
-  return { fetch: (u, i) => fetch(u, i), baseUrl: base, timeoutMs: 15_000 };
+  return { fetch: (u, i) => fetch(u, i), baseUrl: base, timeoutMs: 35_000 };
 }
 
 /** POST /api/chat. Хариуг дахин шалгана (crisis үг → crisis, хоосон/урт → fallback). */
@@ -105,10 +105,10 @@ export async function postChat(body: ChatBody, fallbackText: string, deps: ChatD
     if (o.ok !== true) return { kind: 'error' };
     if (o.crisis === true) return { kind: 'crisis' };
     if (typeof o.text !== 'string') return { kind: 'error' };
-    const text = o.text.replace(/\s+/g, ' ').trim();
+    const text = o.text.replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     // Сервер шалгасан ч дахин: хариунд crisis үг байвал crisis урсгал (1800-2000).
     if (detectCrisis(text).crisis) return { kind: 'crisis' };
-    if (!text || text.length > MAX_TEXT) return { kind: 'reply', text: fallbackText, fallback: true };
+    if (!text || text.length > MAX_REPLY) return { kind: 'reply', text: fallbackText, fallback: true };
     return { kind: 'reply', text, fallback: o.fallback === true };
   } catch {
     return { kind: 'error' };
@@ -131,6 +131,8 @@ export interface SubmitInput {
   text: string;
   turns: readonly ChatTurn[];
   context: ChatContext;
+  /** Өнөөдөр аль хэдийн илгээсэн зурвасын тоо (chatUsedToday). */
+  usedToday?: number;
   /** chatAllowed(зөвшөөрөл, crisisAt, now) && вэб. */
   allowed: boolean;
   fallbackText: string;
@@ -147,7 +149,7 @@ export async function submitMessage(input: SubmitInput): Promise<SubmitOutcome> 
   const text = input.text.trim();
   if (!text) return { kind: 'empty' };
   if (text.length > MAX_TEXT) return { kind: 'tooLong' };
-  if (userTurns(input.turns) >= MAX_USER_TURNS) return { kind: 'limit' };
+  if (Math.max(input.usedToday ?? 0, userTurns(input.turns)) >= MAX_USER_TURNS) return { kind: 'limit' };
   if (detectCrisis(text).crisis) {
     input.markCrisis();
     return { kind: 'crisis', local: true };

@@ -22,6 +22,7 @@ export interface AppState {
   load(): Promise<void>;
   setProfile(p: Profile): Promise<void>;
   addMood(e: MoodEntry): Promise<void>;
+  updateMood(id: string, patch: Partial<Omit<MoodEntry, 'id'>>): Promise<void>;
   addExercise(s: ExerciseSession): Promise<void>;
   updateExercise(id: string, patch: Partial<Omit<ExerciseSession, 'id'>>): Promise<void>;
   addJournal(e: JournalEntry): Promise<void>;
@@ -60,6 +61,10 @@ export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
         await repo.addMood(e);
         await refresh();
         stepDone(1);
+      },
+      updateMood: async (id, patch) => {
+        await repo.updateMood(id, patch);
+        await refresh();
       },
       addExercise: async (s) => {
         await repo.addExercise(s);

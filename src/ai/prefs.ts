@@ -1,13 +1,9 @@
-// "AI санал" тохиргоо: зөвхөн энэ утсан дээр.
-// Өгөгдмөл = 'unset': хэрэглэгч зөвшөөрөх хүртэл AI руу юу ч илгээхгүй (дүрмийн сонголт).
-// Crisis дэлгэцийн дараа QUIET_AFTER_CRISIS_MS хугацаанд AI унтарна (src/state/account.ts).
+// AI-тай холбоотой зөвшөөрөл (чат, дуугаар бичих): зөвхөн энэ утсан дээр.
+// Өгөгдмөл 'unset': хэрэглэгч зөвшөөрөх хүртэл юу ч илгээхгүй.
 import { create } from 'zustand';
 
 import type { KeyValueStore } from '../db/localStorage';
 import { memoryStore } from '../db/localStorage';
-import { QUIET_AFTER_CRISIS_MS } from '../state/account';
-
-export const AI_PREF_KEY = 'amar.ai.enabled';
 
 export type AiPref = 'unset' | 'on' | 'off';
 
@@ -21,57 +17,43 @@ function defaultKv(): KeyValueStore {
   return memoryStore();
 }
 
-const fallback = defaultKv();
+export const localKv = defaultKv();
 
-/** Хадгалсан утга 'on' / 'off'. Байхгүй эсвэл танихгүй утга → 'unset' (зөвшөөрөөгүй гэж үзнэ). */
-export function readAiPref(kv: KeyValueStore = fallback): AiPref {
+/** Танихгүй утга → 'unset' (зөвшөөрөөгүй гэж үзнэ). */
+export function readPref(key: string, kv: KeyValueStore): AiPref {
   try {
-    const v = kv.getItem(AI_PREF_KEY);
+    const v = kv.getItem(key);
     return v === 'on' || v === 'off' ? v : 'unset';
   } catch {
     return 'unset';
   }
 }
 
-export function writeAiPref(pref: AiPref, kv: KeyValueStore = fallback): void {
+function writePref(key: string, pref: AiPref, kv: KeyValueStore): void {
   try {
-    if (pref === 'unset') kv.removeItem(AI_PREF_KEY);
-    else kv.setItem(AI_PREF_KEY, pref);
+    if (pref === 'unset') kv.removeItem(key);
+    else kv.setItem(key, pref);
   } catch {
     // хадгалж чадахгүй бол санах ойд л үлдэнэ
   }
 }
 
-/** AI руу хүсэлт илгээж, AI карт харуулж болох эсэх: зөвшөөрсөн бөгөөд crisis-ийн дараах нам гүм үе биш. */
-export function aiAllowed(pref: AiPref, crisisAt: number | null, now: number): boolean {
-  if (pref !== 'on') return false;
-  return crisisAt === null || now - crisisAt >= QUIET_AFTER_CRISIS_MS;
-}
-
-/** Нэг удаагийн зөвшөөрлийн карт харуулах эсэх (асуугаагүй, crisis-ийн дараах үе биш). */
-export function shouldAskAiConsent(pref: AiPref, crisisAt: number | null, now: number): boolean {
-  if (pref !== 'unset') return false;
-  return crisisAt === null || now - crisisAt >= QUIET_AFTER_CRISIS_MS;
-}
-
-interface AiPrefState {
+interface PrefState {
   pref: AiPref;
   setPref(p: AiPref): void;
   reset(): void;
 }
 
-export function createAiPrefStore(kv: KeyValueStore = fallback) {
-  return create<AiPrefState>((set) => ({
-    pref: readAiPref(kv),
+export function createPrefStore(key: string, kv: KeyValueStore = localKv) {
+  return create<PrefState>((set) => ({
+    pref: readPref(key, kv),
     setPref: (p) => {
-      writeAiPref(p, kv);
+      writePref(key, p, kv);
       set({ pref: p });
     },
     reset: () => {
-      writeAiPref('unset', kv);
+      writePref(key, 'unset', kv);
       set({ pref: 'unset' });
     },
   }));
 }
-
-export const useAiPref = createAiPrefStore();

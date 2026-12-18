@@ -1,7 +1,8 @@
-// «Амартай ярилцах» туршилтын чат (CLAUDE.md §3, 12/13).
-// - «AI · хүн биш · туршилт» зурвас үргэлж харагдана. Толгойд яаралтай тусламжийн товч (Stack-ийн өгөгдмөл).
+// «Амартай ярилцах» чат (CLAUDE.md §3, 12/13; 12/19-нд Sonnet, өргөн сэдэв).
+// - «AI · хүн биш» зурвас үргэлж харагдана. Толгойд яаралтай тусламжийн товч (Stack-ийн өгөгдмөл).
 // - Тусдаа нэг удаагийн зөвшөөрөл. Зөвшөөрөх хүртэл юу ч илгээхгүй.
 // - Илгээх бүрт утсан дээр detectCrisis (submitMessage дотор). Илэрвэл сүлжээгүй, 1800-2000 харуулна.
+// - Өдөрт MAX_USER_TURNS зурвас. Дуусмагц тэр өдөртөө зогсоно (тоо нь утсан дээр, агуулгагүй).
 // - Crisis-ийн дараах нам гүм үед чат хаалттай.
 // - Мессеж зөвхөн энэ компонентын санах ойд. Дэлгэцээс гарахад арилна. Хадгалахгүй, лог руу бичихгүй.
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -11,9 +12,9 @@ import type { ScrollViewInstance } from 'react-native';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { buildChatContext, MAX_TEXT, MAX_USER_TURNS, submitMessage, userTurns } from '../src/ai/chat';
+import { buildChatContext, MAX_TEXT, MAX_USER_TURNS, submitMessage } from '../src/ai/chat';
 import type { ChatTurn } from '../src/ai/chat';
-import { chatAllowed, inQuietPeriod, useChatPref } from '../src/ai/chatPrefs';
+import { chatAllowed, chatUsedToday, countChatMessage, inQuietPeriod, useChatPref } from '../src/ai/chatPrefs';
 import { AiBadge } from '../src/components/AiBadge';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
 import { useReducedMotion } from '../src/components/motion';
@@ -70,7 +71,7 @@ export default function Chat() {
   const [now] = useState(() => Date.now());
   const quiet = inQuietPeriod(crisisAt, now);
   const allowed = IS_WEB && chatAllowed(pref, crisisAt, now) && !closed;
-  const used = userTurns(turns);
+  const [used, setUsed] = useState(() => chatUsedToday(new Date()));
   const atLimit = used >= MAX_USER_TURNS;
 
   const onSend = async () => {
@@ -87,11 +88,15 @@ export default function Chat() {
       text,
       turns,
       context: buildChatContext(data, new Date(), SLEEP_HOURS),
+      usedToday: chatUsedToday(new Date()),
       allowed,
       fallbackText: t.fallback,
       // markCrisis дэлгэцээс гарсан ч ажиллана (нам гүм үе хадгалагдана).
       markCrisis,
     });
+    // Хариу ирсэн зурвасыг л тоолно (алдаа гарвал хязгаараас хасагдахгүй).
+    if (res.kind === 'reply') setUsed(countChatMessage(new Date()));
+    if (res.kind === 'limit') setUsed(MAX_USER_TURNS);
     // Дэлгэцээс гарсны дараа ирсэн хариуг хаяна (яриа аль хэдийн арилсан).
     if (gen !== generationRef.current) return;
     sendingRef.current = false;
@@ -141,12 +146,12 @@ export default function Chat() {
         </View>
       ) : (
         <Card tone="soft">
-          <AiBadge label={false} />
+          <AiBadge />
           <H2>{t.consentTitle}</H2>
           {t.consentPoints.map((line) => (
             <View key={line} style={s.point}>
               <Text style={s.bullet}>•</Text>
-              <Text style={s.pointText}>{line}</Text>
+              <Text style={s.pointText}>{line.replace('{max}', String(MAX_USER_TURNS))}</Text>
             </View>
           ))}
           <Btn testID="chat-consent-accept" label={t.consentAccept} onPress={() => setPref('on')} />

@@ -52,7 +52,7 @@ export default function Consent() {
   const ok = terms && privacy && sensitive;
 
   return (
-    <PaperSheet title={t.title} draft>
+    <PaperSheet title={t.title}>
       <Card>
         {t.facts.map((f) => (
           <P key={f}>{f}</P>
@@ -65,9 +65,6 @@ export default function Consent() {
       <Check label={t.privacy} value={privacy} onChange={setPrivacy} />
       <ReadLink id="privacy" />
       <Check label={t.sensitive} value={sensitive} onChange={setSensitive} />
-      <P muted small>
-        {t.draftDocs}
-      </P>
       <Btn
         testID="consent-accept"
         label={t.accept}

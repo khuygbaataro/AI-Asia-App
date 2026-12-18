@@ -1,4 +1,4 @@
-import { getTest, legal, ui } from '../src/content';
+import { amarText, avatarText, getTest, legal, ui } from '../src/content';
 
 describe('нөхцөл, бодлого', () => {
   it('хоёр баримт бүх гол хэсэгтэй', () => {
@@ -12,6 +12,12 @@ describe('нөхцөл, бодлого', () => {
     const all = JSON.stringify(legal);
     expect(all).toContain('1800-2000');
     expect(all).not.toContain('1800-1008');
+  });
+  it('бодлогод AI руу дамжих хоёр урсгал хоёулаа бий', () => {
+    const p = JSON.stringify(legal.docs.privacy);
+    expect(p).toContain('Anthropic');
+    expect(p).toContain('OpenAI');
+    expect(p).toContain('Дуут тэмдэглэлийн бичлэг');
   });
 });
 
@@ -49,5 +55,12 @@ describe('DASS-21 (Word, 2026-12-18)', () => {
     // Түгжээтэй safety дүрэм 17, 21-р асуултад тулгуурладаг: дараалал өөрчлөгдвөл тест унана.
     expect(items[16]).toBe('Би тийм ч үнэ цэнтэй хүн биш юм шиг санагдах болсон');
     expect(items[20]).toBe('Амьдрал утгагүй мэт санагдаж байсан');
+  });
+});
+
+describe('хэрэглэгчид «та» гэж хандана (12/19)', () => {
+  it('аппын бичвэрт «чи» хэлбэр үлдээгүй', () => {
+    const all = JSON.stringify([ui, avatarText, amarText]);
+    expect(all.match(/(^|[^\p{L}])(чи|чиний|чинийх|чинь|чамд|чамайг|чамаас|чамтай)(?=[^\p{L}]|$)/giu)).toBeNull();
   });
 });

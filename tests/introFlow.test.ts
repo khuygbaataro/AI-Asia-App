@@ -1,4 +1,4 @@
-import { SCENE_H, SCENE_W, sceneFit } from '../src/components/IntroScene';
+import { GROW_LEVELS, introLevel } from '../src/amar/introGrowth';
 import type { IntroState } from '../src/screens/introFlow';
 import { introInitial, introReducer } from '../src/screens/introFlow';
 
@@ -48,14 +48,12 @@ describe('интро алхмын state machine', () => {
   });
 });
 
-describe('сценийн масштаб', () => {
-  it('390 × 844 дээр яг таарна', () => {
-    expect(sceneFit(SCENE_W, SCENE_H)).toEqual({ k: 1, ox: 0, oy: 0 });
-  });
-  it('өргөн дэлгэц дээр дундаа байрлана', () => {
-    const f = sceneFit(584, 844);
-    expect(f.k).toBeCloseTo(584 / SCENE_W);
-    expect(f.ox).toBeCloseTo(0);
-    expect(f.oy).toBeLessThan(0);
+describe('интрогийн ургалт', () => {
+  it('үрнээс эхэлж, буурахгүй, 8-р шатанд дуусна', () => {
+    expect(introLevel(0)).toBe(1);
+    const levels = GROW_LEVELS.map((_, i) => introLevel(i));
+    expect([...levels].sort((a, b) => a - b)).toEqual(levels);
+    expect(introLevel(GROW_LEVELS.length - 1)).toBe(8);
+    expect(introLevel(99)).toBe(8);
   });
 });

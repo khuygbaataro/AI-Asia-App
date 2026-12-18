@@ -82,6 +82,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="mood" options={{ headerShown: false }} />
         <Stack.Screen name="exercise" options={{ headerShown: false }} />
+        <Stack.Screen name="reflect" options={{ headerShown: false }} />
         <Stack.Screen name="journal" options={{ headerShown: false }} />
         <Stack.Screen name="tests/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="pro/index" options={{ headerShown: false }} />

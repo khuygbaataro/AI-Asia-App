@@ -1,10 +1,10 @@
 // Энгийн, тайван графикууд (react-native-svg). Зөвхөн утсан дээрх өгөгдлөөс зурна.
 // Цэг хоосон (null) бол шугам тасарна: "алдсан" гэж тэмдэглэхгүй.
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { colors, font, fonts, space } from '../theme';
+import { colors, fonts } from '../theme';
 
 export interface ChartPoint {
   value: number | null;
@@ -144,30 +144,3 @@ export function Sparkline({ values, max, width = 84, height = 32 }: { values: re
     </Svg>
   );
 }
-
-/** Өмнө / дараа гэсэн хоёр хэвтээ тулгуур (1–5). */
-export function BeforeAfter({ before, after, beforeLabel, afterLabel }: { before: number; after: number; beforeLabel: string; afterLabel: string }) {
-  const bar = (label: string, v: number, tone: string) => (
-    <View style={s.baRow}>
-      <Text style={s.baLabel}>{label}</Text>
-      <View style={s.baTrack}>
-        <View style={[s.baFill, { width: `${(v / 5) * 100}%`, backgroundColor: tone }]} />
-      </View>
-      <Text style={s.baValue}>{v}</Text>
-    </View>
-  );
-  return (
-    <View style={{ gap: space.sm }}>
-      {bar(beforeLabel, before, colors.accent)}
-      {bar(afterLabel, after, colors.primary)}
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  baRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  baLabel: { width: 64, fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
-  baTrack: { flex: 1, height: 14, borderRadius: 7, backgroundColor: colors.dotOff, overflow: 'hidden' },
-  baFill: { height: '100%', borderRadius: 7 },
-  baValue: { width: 30, textAlign: 'right', fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
-});

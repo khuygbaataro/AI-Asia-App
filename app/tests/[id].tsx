@@ -1,15 +1,19 @@
-// Нэг асуулт = нэг дэлгэц (хичээл маягаар). Эрсдэлтэй хариулт илэрвэл тэр даруй дэмжлэгийн карт + 1800-2000.
+// Нэг асуулт = нэг дэлгэц. Хариулт дармагц дараагийн асуулт руу шууд шилжинэ. Эрсдэлтэй хариулт илэрвэл тэр даруй дэмжлэгийн карт + 1800-2000.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { FadeIn } from '../../src/components/motion';
-import { Btn, Card, DraftBadge, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } from '../../src/components/ui';
+import { SlideIn } from '../../src/components/motion';
+import { Btn, Card, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
 import { answerNumber } from '../../src/psych/display';
 import { assessSafety, isRiskyAnswer, questionsOf, scoreTest } from '../../_review/src/psych/scoring';
 import { signalCrisisIf } from '../../src/state/crisisSignal';
 import { useApp } from '../../src/state/store';
+import { space } from '../../src/theme';
+
+/** Сонголт тодорч харагдах хугацаа, дараа нь шилжинэ. */
+const GO_MS = 160;
 
 export default function TestRun() {
   const router = useRouter();
@@ -20,7 +24,15 @@ export default function TestRun() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
   const [interrupted, setInterrupted] = useState(false);
+  const [back, setBack] = useState(false);
   const submitting = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const t = ui.tests;
   const close = () => router.replace('/tests');
 
@@ -55,10 +67,28 @@ export default function TestRun() {
     router.replace(`/tests/result?id=${recordId}`);
   };
 
-  const advance = () => {
+  const advance = (all: (number | undefined)[]) => {
     setInterrupted(false);
-    if (index + 1 >= questions.length) void finish(answers);
+    setBack(false);
+    if (index + 1 >= questions.length) void finish(all);
     else setIndex(index + 1);
+  };
+
+  const choose = (v: number) => {
+    // Шилжиж байх зуур дахин дарсныг тооцохгүй.
+    if (!q || timer.current) return;
+    const next = [...answers];
+    next[index] = v;
+    setAnswers(next);
+    if (isRiskyAnswer(test.id, q, v)) {
+      signalCrisisIf(true);
+      setInterrupted(true);
+      return;
+    }
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      advance(next);
+    }, GO_MS);
   };
 
   if (!started) {
@@ -68,7 +98,6 @@ export default function TestRun() {
         onClose={close}
         footer={<Btn testID="test-start" label={t.start} onPress={() => setStarted(true)} />}
       >
-        <DraftBadge />
         <H1>{test.name}</H1>
         <Card tone="soft">
           <P>{test.instruction}</P>
@@ -78,9 +107,6 @@ export default function TestRun() {
           </P>
           <P muted small>
             {t.startHint}
-          </P>
-          <P muted small>
-            🔒 {t.localOnly}
           </P>
           {test.id === 'dass21' ? (
             <P muted small>
@@ -95,7 +121,7 @@ export default function TestRun() {
   if (interrupted) {
     return (
       <LessonScreen progress={index / questions.length} onClose={close}>
-        <SupportCard onContinue={advance} />
+        <SupportCard onContinue={() => advance(answers)} />
       </LessonScreen>
     );
   }
@@ -108,44 +134,37 @@ export default function TestRun() {
       progress={index / questions.length}
       onClose={close}
       footer={
-        <>
+        index > 0 ? (
           <Btn
-            testID="test-next"
-            label={t.next}
-            disabled={selected === undefined}
+            testID="test-prev"
+            kind="ghost"
+            label={ui.common.prev}
             onPress={() => {
-              if (selected === undefined) return;
-              if (isRiskyAnswer(test.id, q, selected)) {
-                signalCrisisIf(true);
-                setInterrupted(true);
-              } else advance();
+              if (timer.current) return;
+              setBack(true);
+              setIndex(index - 1);
             }}
           />
-          {index > 0 ? <Btn kind="ghost" label={ui.common.prev} onPress={() => setIndex(index - 1)} /> : null}
-        </>
+        ) : undefined
       }
     >
       <P muted small>
         {t.questionOf.replace('{n}', String(index + 1)).replace('{total}', String(questions.length))}
       </P>
-      {showSection ? <Label>{q.sectionTitle}</Label> : null}
-      <FadeIn key={index}>
+      <SlideIn key={index} back={back} style={{ gap: space.md }}>
+        {showSection ? <Label>{q.sectionTitle}</Label> : null}
         <H2>{q.text}</H2>
-      </FadeIn>
-      {test.options.map((o) => (
-        <Tile
-          key={o.v}
-          testID={`option-${o.v}`}
-          number={answerNumber(test.id, o.v)}
-          label={o.t}
-          selected={selected === o.v}
-          onPress={() => {
-            const next = [...answers];
-            next[index] = o.v;
-            setAnswers(next);
-          }}
-        />
-      ))}
+        {test.options.map((o) => (
+          <Tile
+            key={o.v}
+            testID={`option-${o.v}`}
+            number={answerNumber(test.id, o.v)}
+            label={o.t}
+            selected={selected === o.v}
+            onPress={() => choose(o.v)}
+          />
+        ))}
+      </SlideIn>
     </LessonScreen>
   );
 }

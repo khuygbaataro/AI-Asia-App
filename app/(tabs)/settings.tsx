@@ -1,10 +1,10 @@
-// Тохиргоо: AI, нөхцөл ба нууцлал, мэдээллээ устгуулах хүсэлт, dev-д жишээ өгөгдөл.
+// Тохиргоо: чат, дуугаар бичих, нөхцөл ба нууцлал, мэдээллээ устгуулах хүсэлт, dev-д жишээ өгөгдөл.
 // «Бүх өгөгдлөө устгах» товчийг туршилтын үед хассан (MOM #11, D11-09). Логик нь src/state/deleteAll.ts-д хэвээр.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useChatPref } from '../../src/ai/chatPrefs';
-import { useAiPref } from '../../src/ai/prefs';
+import { useVoicePref, voiceSupported } from '../../src/ai/voice';
 import { AiBadge } from '../../src/components/AiBadge';
 import { MyAmar } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
@@ -20,15 +20,14 @@ export default function Settings() {
   const loadSample = useApp((s) => s.loadSample);
   const [msg, setMsg] = useState<string | null>(null);
   const t = ui.settings;
-  const aiPref = useAiPref((s) => s.pref);
-  const setAiPref = useAiPref((s) => s.setPref);
-  const aiEnabled = aiPref === 'on';
+  const voiceOn = useVoicePref((s) => s.pref) === 'on';
+  const setVoicePref = useVoicePref((s) => s.setPref);
   const chatPref = useChatPref((s) => s.pref);
   const setChatPref = useChatPref((s) => s.setPref);
   const chatOn = chatPref === 'on';
 
   return (
-    <Screen title={t.title} draft>
+    <Screen title={t.title}>
       <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
         <MyAmar size={130} />
         <Tagline size={24} />
@@ -46,26 +45,10 @@ export default function Settings() {
 
       <Btn testID="settings-orgs" kind="secondary" label={ui.organizations.settingsLink} onPress={() => router.push('/organizations')} />
 
-      <Card>
-        <H2>{ui.ai.settingsTitle}</H2>
-        <AiBadge label={false} />
-        <P>{ui.ai.settingsText}</P>
-        <P small muted>
-          {ui.ai.settingsPrivacy}
-        </P>
-        <P small>{aiEnabled ? ui.ai.settingsOn : aiPref === 'off' ? ui.ai.settingsOff : ui.ai.settingsUnset}</P>
-        <Btn
-          testID="settings-ai-toggle"
-          kind="secondary"
-          label={aiEnabled ? ui.ai.turnOff : ui.ai.turnOn}
-          onPress={() => setAiPref(aiEnabled ? 'off' : 'on')}
-        />
-      </Card>
-
       {Platform.OS === 'web' ? (
         <Card>
           <H2>{ui.chat.settingsTitle}</H2>
-          <AiBadge label={false} />
+          <AiBadge />
           <P>{ui.chat.settingsText}</P>
           <P small>{chatOn ? ui.chat.settingsOn : ui.chat.settingsOff}</P>
           <Btn
@@ -81,6 +64,22 @@ export default function Settings() {
                 router.push('/chat');
               }
             }}
+          />
+        </Card>
+      ) : null}
+
+      {voiceSupported() ? (
+        <Card>
+          <H2>{ui.journal.voice.settingsTitle}</H2>
+          <AiBadge />
+          <P>{ui.journal.voice.settingsText}</P>
+          <P small>{voiceOn ? ui.journal.voice.settingsOn : ui.journal.voice.settingsOff}</P>
+          <Btn
+            testID="settings-voice-toggle"
+            kind="secondary"
+            label={voiceOn ? ui.journal.voice.turnOff : ui.journal.voice.turnOn}
+            // Асаахдаа зөвшөөрлийн тайлбарыг тэмдэглэлийн дэлгэц дээр харуулна.
+            onPress={() => (voiceOn ? setVoicePref('off') : router.push('/journal'))}
           />
         </Card>
       ) : null}

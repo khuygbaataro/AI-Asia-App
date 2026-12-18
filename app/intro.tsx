@@ -1,8 +1,8 @@
-// Интро (brand book v1): үндсэн ногоон дээр Amar дүр, эргэн тойронд нь цагираг
-// долгион шиг аажуухан тэлнэ. Уриа «Амар байна уу?» (Lora Italic) мэндчилгээ болно → хэрэглэгч хариулна →
-// цайвар цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
+// Интро (brand book v1): усны дусал унах бүрт үр ургаж, 8 шатыг туулаад Amar дүр болно.
+// Дараа нь «Амар» нэр, «Амар байна уу?» мэндчилгээ (Lora Italic) → хэрэглэгч хариулна →
+// цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
 // Хэрэглэгч өөрөө удирдана: хариулах хүртэл таймераар цааш явахгүй. Зөвхөн transform/opacity хөдөлнө.
-// Автомат хэсгийн нийт урт: асуулт хүртэл ~2.4 сек + хариултын дараа ≤3.5 сек.
+// Автомат хэсгийн нийт урт: асуулт хүртэл ~4.8 сек («Алгасах» эхнээсээ байна) + хариултын дараа ≤3.5 сек.
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
@@ -19,8 +19,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FingerprintRipple, RIPPLE_MAX_SCALE } from '../src/components/anim/FingerprintRipple';
-import { Amar } from '../src/components/Amar';
+import { introLevel, GROW_LEVELS } from '../src/amar/introGrowth';
+import { Amar, WaterDrop } from '../src/components/Amar';
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, EmergencyHeaderButton } from '../src/components/ui';
 import { WelcomeBody } from '../src/components/WelcomeBody';
@@ -43,6 +43,11 @@ function useValue() {
 
 /** Доод товчны самбарт үлдээх зай (2 товч + зай). */
 const PANEL_SPACE = 150;
+/** Нэг дусал унаж, дүр нэг ургах хугацаа. */
+const DROP_MS = 720;
+const DROPS = GROW_LEVELS.length - 1;
+/** Дусал бүр мөчлөгийн эхний хагаст унаж, хагаст нь хүрэхэд дүр ургана, дараагийн хагаст долгион тэлнэ. */
+const cycles = Array.from({ length: DROPS }, (_, k) => k);
 
 export default function Intro() {
   const router = useRouter();
@@ -62,6 +67,8 @@ export default function Intro() {
   const still = Boolean(stillMode) || interrupted;
 
   const logo = useValue();
+  const grow = useValue();
+  const [hits, setHits] = useState(0);
   const name = useValue();
   const greet = useValue();
   const reply = useValue();
@@ -123,11 +130,14 @@ export default function Intro() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     switch (state.step) {
       case 'enter':
-        // Лого зөөлөн тодорч, нэр нь араас нь.
-        anim = Animated.parallel([timing(logo, 1, 1000), timing(name, 1, 600, 450)]);
+        // Үр тодорч, дусал бүрд нэг ургана.
+        anim = Animated.sequence([
+          timing(logo, 1, 450),
+          Animated.timing(grow, { toValue: DROPS, duration: DROP_MS * DROPS, easing: Easing.linear, useNativeDriver: false }),
+        ]);
         break;
       case 'greet':
-        anim = Animated.sequence([timing(greet, 1, 700), Animated.delay(200)]);
+        anim = Animated.sequence([Animated.parallel([timing(name, 1, 500), timing(greet, 1, 700, 300)]), Animated.delay(150)]);
         break;
       case 'ask':
         anim = timing(buttons, 1, 500);
@@ -159,12 +169,18 @@ export default function Intro() {
       anim?.stop();
       if (timer) clearTimeout(timer);
     };
-  }, [state.step, state.answer, still, stillMode, logo, name, greet, reply, buttons, cover, sheet, reveal]);
+  }, [state.step, state.answer, still, stillMode, logo, grow, name, greet, reply, buttons, cover, sheet, reveal]);
+
+  // Дусал газарт хүрсэн тоо (grow = 0.5, 1.5, …).
+  useEffect(() => {
+    const id = grow.addListener(({ value }) => setHits(Math.min(DROPS, Math.floor(value + 0.5))));
+    return () => grow.removeListener(id);
+  }, [grow]);
 
   if (stillMode === null) {
     return (
       <View style={s.root}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View pointerEvents="box-none" style={[s.topBar, { top: insets.top + space.sm }]}>
           <EmergencyHeaderButton />
         </View>
@@ -176,9 +192,13 @@ export default function Intro() {
   const rise = (v: Animated.Value, from: number) =>
     still ? [] : [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }];
 
-  // Логоны хэмжээ: дэлгэцийн өндөр, өргөнд тааруулна (390×844 дээр 176px). Туслах логоны доод хэмжээ 120px.
-  const room = height - insets.top - insets.bottom - 60 - PANEL_SPACE - 190;
-  const logoSize = Math.round(Math.max(120, Math.min(176, width * 0.45, room / RIPPLE_MAX_SCALE)));
+  // Дүрийн хэмжээ: дэлгэцийн өндөр, өргөнд тааруулна. 400:440 харьцаатай, бүх шат ижил масштабтай.
+  const room = height - insets.top - insets.bottom - 56 - PANEL_SPACE - 190;
+  const size = Math.round(Math.max(150, Math.min(270, width * 0.68, room / 1.15)));
+  const fall = size * 0.62;
+  const growing = !still && state.step === 'enter';
+  // «Хөдөлгөөн багасгах», алгасах, буцаж ирэх үед бүрэн ургасан дүр.
+  const level = growing ? introLevel(hits) : introLevel(DROPS);
 
   const asking = state.step === 'ask';
   const leaving = state.step === 'paper' || state.step === 'done';
@@ -188,7 +208,7 @@ export default function Intro() {
 
   return (
     <View style={s.root}>
-      <StatusBar style={leaving ? 'dark' : 'light'} />
+      <StatusBar style="dark" />
 
       <View style={[s.center, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + PANEL_SPACE }]}>
         <Animated.View
@@ -197,17 +217,68 @@ export default function Intro() {
             transform: still ? [] : [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
           }}
         >
-          <FingerprintRipple size={logoSize} color={colors.accent} still={still}>
-            {/* Brand book-ийн нүүр шиг: ногоон дээр цайвар дугуй, дотор нь дүр. */}
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={ui.intro2.sceneLabel}
-              style={[s.disc, { width: logoSize, height: logoSize, borderRadius: logoSize / 2 }]}
-            >
-              <Amar level={8} happy size={Math.round(logoSize * 0.78)} still={still} label={ui.intro2.logoAlt} />
-            </View>
-          </FingerprintRipple>
+          <View accessible accessibilityRole="image" accessibilityLabel={ui.intro2.sceneLabel} style={{ width: size, height: size * 1.1 }}>
+            <View style={[s.glow, { width: size * 1.12, height: size * 1.12, borderRadius: size, left: -size * 0.06, top: -size * 0.02 }]} />
+            {growing
+              ? cycles.map((k) => (
+                  <Animated.View
+                    key={k}
+                    pointerEvents="none"
+                    style={[
+                      s.ring,
+                      {
+                        width: size * 0.7,
+                        height: size * 0.16,
+                        borderRadius: size,
+                        left: size * 0.15,
+                        top: size * 0.92,
+                        opacity: grow.interpolate({
+                          inputRange: [k + 0.49, k + 0.5, k + 1],
+                          outputRange: [0, 0.7, 0],
+                          extrapolate: 'clamp',
+                        }),
+                        transform: [
+                          {
+                            scale: grow.interpolate({ inputRange: [k + 0.5, k + 1], outputRange: [0.3, 1.25], extrapolate: 'clamp' }),
+                          },
+                        ],
+                      },
+                    ]}
+                  />
+                ))
+              : null}
+            <Amar level={level} happy={!growing} size={size} crop={false} still={still || growing} popKey={growing ? hits : undefined} label={ui.intro2.logoAlt} />
+            {growing
+              ? cycles.map((k) => (
+                  <Animated.View
+                    key={k}
+                    pointerEvents="none"
+                    style={[
+                      s.drop,
+                      {
+                        opacity: grow.interpolate({
+                          inputRange: [k, k + 0.08, k + 0.44, k + 0.5],
+                          outputRange: [0, 1, 1, 0],
+                          extrapolate: 'clamp',
+                        }),
+                        transform: [
+                          {
+                            // Хүндийн хүч шиг хурдасна.
+                            translateY: grow.interpolate({
+                              inputRange: [k, k + 0.17, k + 0.34, k + 0.5],
+                              outputRange: [-size * 0.12, -size * 0.12 + fall * 0.12, -size * 0.12 + fall * 0.46, -size * 0.12 + fall],
+                              extrapolate: 'clamp',
+                            }),
+                          },
+                        ],
+                      },
+                    ]}
+                  >
+                    <WaterDrop size={30} />
+                  </Animated.View>
+                ))
+              : null}
+          </View>
         </Animated.View>
 
         <Animated.Text style={[s.name, { opacity: op(name), transform: rise(name, 6) }]}>{ui.appName}</Animated.Text>
@@ -235,7 +306,7 @@ export default function Intro() {
         style={[s.panel, { bottom: insets.bottom + space.lg, opacity: asking || !still ? op(buttons) : 0 }]}
       >
         <View style={s.panelInner}>
-          <Btn testID="intro-ok" kind="secondary" label={t.answerOk} onPress={() => answer('ok')} />
+          <Btn testID="intro-ok" label={t.answerOk} onPress={() => answer('ok')} />
           <Btn testID="intro-notok" kind="secondary" label={t.answerNotOk} onPress={() => answer('notok')} />
         </View>
       </Animated.View>
@@ -256,7 +327,7 @@ export default function Intro() {
               },
             ]}
           >
-            <PaperSheet backdrop={false} emergency={false} draft>
+            <PaperSheet backdrop={false} emergency={false}>
               <WelcomeBody reveal={reveal}>
                 <View style={{ gap: space.md }}>
                   <Btn kind="secondary" label={ui.welcome.ageYes} onPress={() => undefined} />
@@ -288,21 +359,23 @@ export default function Intro() {
 }
 
 const s = StyleSheet.create({
-  // Brand book v1-ийн нүүр: үндсэн ногоон дэвсгэр + дүр.
-  root: { flex: 1, backgroundColor: colors.dark, alignItems: 'center', overflow: 'hidden' },
-  disc: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  // Brand book v1: цайвар дэвсгэр, зөөлөн ногоон туяа, дүр голд нь.
+  root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', overflow: 'hidden' },
+  glow: { position: 'absolute', backgroundColor: colors.primarySoft },
+  ring: { position: 'absolute', borderWidth: 3, borderColor: colors.water },
+  drop: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   center: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignItems: 'center', justifyContent: 'center' },
   name: {
     fontFamily: fonts.black,
     fontSize: font.hero,
     lineHeight: 50,
-    color: colors.onDark,
+    color: colors.heading,
     marginTop: space.sm,
     letterSpacing: 0.3,
   },
-  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.onDarkMuted, marginTop: space.xs },
+  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.active, marginTop: space.xs },
   replyBox: { minHeight: 56, marginTop: space.md, paddingHorizontal: space.xl, justifyContent: 'center' },
-  reply: { fontFamily: fonts.regular, fontSize: font.lg, lineHeight: 28, color: colors.onDarkMuted, textAlign: 'center' },
+  reply: { fontFamily: fonts.regular, fontSize: font.lg, lineHeight: 28, color: colors.text, textAlign: 'center' },
   panel: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },
   panelInner: { width: '100%', maxWidth: layout.maxWidth, gap: space.sm },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
@@ -322,9 +395,9 @@ const s = StyleSheet.create({
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: colors.onDarkMuted,
+    borderColor: colors.borderDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  skipText: { fontFamily: fonts.black, fontSize: font.md, color: colors.onDark },
+  skipText: { fontFamily: fonts.black, fontSize: font.md, color: colors.primary },
 });

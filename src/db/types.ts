@@ -38,9 +38,13 @@ export interface ExerciseSession {
   moodId: string;
   moodEntryId: string | null;
   exerciseId: string;
+  /** Хуучин урсгалын эрчийн үнэлгээ (12/19-нөөс асуухгүй, null). */
   before: number | null;
   after: number | null;
+  /** 4–5 үнэлсэн бол true, бусад үнэлгээнд false. Дараагийн удаа эхэнд гаргахад ашиглана. */
   helped: boolean | null;
+  /** «Энэ дасгал тусалсан уу?» 1–5. Хуучин бичлэгт байхгүй. */
+  helpScore?: number | null;
   /** "Хийж дууслаа" дарсан цаг. Өдрийн 2-р алхам үүгээр тоологдоно. */
   completedAt: string | null;
 }
@@ -74,6 +78,7 @@ export interface Repository {
   load(): Promise<DbData>;
   setProfile(profile: Profile): Promise<void>;
   addMood(entry: MoodEntry): Promise<void>;
+  updateMood(id: string, patch: Partial<Omit<MoodEntry, 'id'>>): Promise<void>;
   addExercise(session: ExerciseSession): Promise<void>;
   updateExercise(id: string, patch: Partial<Omit<ExerciseSession, 'id'>>): Promise<void>;
   addJournal(entry: JournalEntry): Promise<void>;

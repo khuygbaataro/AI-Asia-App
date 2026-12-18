@@ -1,10 +1,10 @@
 // Алхам дууссаны дараах дэлгэц. Магтаал биш: тогтмол байдлыг урамшуулна (safety-crisis §2.7).
-import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MyAmar, WaterChip } from '../src/components/Amar';
-import { Btn, Card, P, WeekDots } from '../src/components/ui';
+import { Btn, Card, HotlineCard, P, WeekDots } from '../src/components/ui';
 import { amarText, ui } from '../src/content';
 import { dayKey, STEP_ORDER, stepsOn, weekProgress } from '../src/psych/habit';
 import { canCelebrate, useAccount } from '../src/state/account';
@@ -17,6 +17,8 @@ const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' 
 export default function Celebrate() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Дасгал 1–2 үнэлгээ авсан бол өөр дасгал, хүнтэй ярих сонголтыг зөөлөн санал болгоно.
+  const low = useLocalSearchParams<{ low?: string }>().low === '1';
   const data = useApp((s) => s.data);
   const now = new Date();
   const activities = activitiesOf(data);
@@ -30,7 +32,10 @@ export default function Celebrate() {
   const calm = !canCelebrate(crisisAt, now.getTime());
 
   return (
-    <View style={[s.wrap, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}>
+    <ScrollView
+      style={s.wrap}
+      contentContainerStyle={[s.grow, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}
+    >
       <View style={s.inner}>
         <View style={s.hero}>
           <MyAmar size={180} happy={!calm} />
@@ -40,6 +45,14 @@ export default function Celebrate() {
           </Text>
           {calm ? null : <WaterChip water={water} />}
         </View>
+
+        {low ? (
+          <View style={{ gap: space.sm }}>
+            <P>{t.lowText}</P>
+            <HotlineCard />
+            <Btn testID="celebrate-other" label={t.lowButton} onPress={() => router.replace('/exercise')} />
+          </View>
+        ) : null}
 
         <Card tone="soft">
           <P>
@@ -52,19 +65,20 @@ export default function Celebrate() {
         </Card>
 
         <View style={{ gap: space.sm }}>
-          {next ? <Btn label={t.next[next]} onPress={() => router.replace(STEP_ROUTES[next])} /> : null}
+          {next && !low ? <Btn label={t.next[next]} onPress={() => router.replace(STEP_ROUTES[next])} /> : null}
           {!calm && water > 0 ? (
             <Btn testID="celebrate-water" kind="secondary" label={amarText.ui.toWater} onPress={() => router.replace('/avatar')} />
           ) : null}
-          <Btn kind={next ? 'ghost' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
+          <Btn kind={next || low ? 'ghost' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.lg },
+  wrap: { flex: 1, backgroundColor: colors.bg },
+  grow: { flexGrow: 1, paddingHorizontal: space.lg },
   inner: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', justifyContent: 'space-between', gap: space.lg },
   hero: { alignItems: 'center', gap: space.sm, marginTop: space.xl },
   title: { fontFamily: fonts.black, fontSize: font.xxl, color: colors.heading, textAlign: 'center' },

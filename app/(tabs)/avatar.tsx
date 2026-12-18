@@ -8,7 +8,7 @@ import type { AmarSlot, ItemId } from '../../src/amar/rules';
 import { findItem, ITEMS, MAX_LEVEL, SLOTS, slotVisible, WATER_FOR_STEP, WATERINGS_PER_LEVEL } from '../../src/amar/rules';
 import { Amar, AmarItemIcon, stageLabel, WaterChip, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
-import { Btn, DraftBadge, H1, H2, P } from '../../src/components/ui';
+import { Btn, H1, H2, P } from '../../src/components/ui';
 import { WateringCan } from '../../src/components/WateringCan';
 import { amarText } from '../../src/content';
 import type { StepKind } from '../../src/psych/habit';
@@ -116,7 +116,6 @@ export default function AmarTab() {
     <ScrollView style={s.scroll} contentContainerStyle={s.content}>
       <View style={s.inner}>
         <View style={s.topRow}>
-          <DraftBadge />
           <Animated.View style={{ transform: [{ scale: pulse }] }}>
             <WaterChip water={left} />
           </Animated.View>
@@ -275,7 +274,7 @@ const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingBottom: space.xxl * 2 },
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   hero: { ...panel, alignItems: 'center', gap: space.sm },
   stage: { width: 250, height: 246, alignItems: 'center', justifyContent: 'flex-end' },
   stageName: { fontFamily: fonts.black, fontSize: font.xl, color: colors.heading, textAlign: 'center' },

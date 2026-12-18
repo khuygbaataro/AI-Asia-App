@@ -7,8 +7,8 @@
   "functions": {
     "api/tryon.ts": { "maxDuration": 60 },
     "api/avatar.ts": { "maxDuration": 120 },
-    "api/ai.ts": { "maxDuration": 15 },
-    "api/chat.ts": { "maxDuration": 20 }
+    "api/chat.ts": { "maxDuration": 40 },
+    "api/transcribe.ts": { "maxDuration": 45 }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

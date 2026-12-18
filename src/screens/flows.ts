@@ -1,7 +1,9 @@
 // Дэлгэц хоорондын шилжилтийн дүрэм (UI-аас тусдаа, тесттэй).
 
 import { detectCrisis } from '../../_review/src/safety/crisis';
-import type { Profile } from '../db/types';
+import { newId } from '../db';
+import type { MoodEntry, Profile } from '../db/types';
+import type { StepKind } from '../psych/habit';
 
 export const ROUTES = {
   intro: '/intro',
@@ -64,4 +66,23 @@ export function introNextRoute(profile: Profile): string {
  */
 export function canFinishIntro(state: { focused: boolean; done: boolean }): boolean {
   return state.focused && !state.done;
+}
+
+/** Мэдрэмж сонгомогц хадгалах бичлэг. Нойр, стресс, бичвэрийг дасгалын дараа нэмнэ (/reflect). */
+export function newMoodEntry(moodId: string, now: Date = new Date()): MoodEntry {
+  return { id: newId(), at: now.toISOString(), moodId, sleep: null, stress: null, note: '' };
+}
+
+export function exerciseRoute(moodId: string, entryId: string): string {
+  return `/exercise?moodId=${moodId}&entryId=${entryId}`;
+}
+
+export function celebrateRoute(step: StepKind, low = false): string {
+  return `/celebrate?step=${step}${low ? '&low=1' : ''}`;
+}
+
+/** Дасгалын үнэлгээний дараа: энэ мэдрэмжид нойр, стресс, бичвэр асуугаагүй бол асууна. Үгүй бол төгсгөл. */
+export function afterExerciseRoute(entry: MoodEntry | undefined, low: boolean): string {
+  const asked = !entry || entry.sleep !== null || entry.stress !== null || entry.note.trim() !== '';
+  return asked ? celebrateRoute('exercise', low) : `/reflect?entryId=${entry.id}${low ? '&low=1' : ''}`;
 }

@@ -59,9 +59,9 @@ export default function Legal() {
   const other: LegalId = id === 'terms' ? 'privacy' : 'terms';
   const d = legal.docs[id];
   return (
-    <Screen title={d.heading} draft>
+    <Screen title={d.heading}>
       <P muted small>
-        {fmt(ui.legal.version, { date: legal.version })}
+        {fmt(ui.legal.version, { date: d.version ?? legal.version })}
       </P>
       <Text style={s.title}>{d.title}</Text>
       {d.blocks.map((b, i) => (

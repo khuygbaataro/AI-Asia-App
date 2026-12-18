@@ -1,13 +1,14 @@
-// «Амартай ярилцах» туршилтын чат: whitelist, crisis сүлжээг хаах (клиент + сервер), унтраалга 404,
-// зөвшөөрөл, нам гүм үе, гаралтын шүүлтүүр, 20 мессежийн хязгаар.
+// «Амартай ярилцах» чат: whitelist, crisis сүлжээг хаах (клиент + сервер), унтраалга 404,
+// зөвшөөрөл, нам гүм үе, гаралтын шүүлтүүр, өдрийн 20 зурвасын хязгаар.
 // Red-team жишээг ерөнхий түвшинд л бичнэ (safety-crisis §7).
 import type { ReactElement, ReactNode } from 'react';
 import { Children, isValidElement } from 'react';
 
-import type { RateLimiter } from '../api/_lib/ai';
+import type { RateLimiter } from '../api/_lib/shared';
 import type { ChatDeps as ServerDeps, ChatModelCaller } from '../api/_lib/chat';
 import {
   CHAT_FALLBACK,
+  CHAT_MODEL,
   CHAT_SYSTEM,
   chatDepsFromEnv,
   chatRequestBody,
@@ -20,8 +21,8 @@ import {
   validateChatReply,
 } from '../api/_lib/chat';
 import type { ChatBody, ChatTurn, SendResult } from '../src/ai/chat';
-import { buildChatBody, buildChatContext, MAX_USER_TURNS, postChat, submitMessage } from '../src/ai/chat';
-import { CHAT_PREF_KEY, chatAllowed, createChatPrefStore, inQuietPeriod, readChatPref } from '../src/ai/chatPrefs';
+import { buildChatBody, buildChatContext, MAX_REPLY, MAX_USER_TURNS, postChat, submitMessage } from '../src/ai/chat';
+import { CHAT_PREF_KEY, chatAllowed, chatUsedToday, clearChatUsage, countChatMessage, createChatPrefStore, inQuietPeriod, readChatPref } from '../src/ai/chatPrefs';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
 import { Btn, Card, H2, HotlineCard, P } from '../src/components/ui';
 import { ui } from '../src/content';
@@ -93,10 +94,10 @@ describe('server: payload whitelist', () => {
         { role: 'assistant', text: 'Сайн уу. Ямар байна?' },
         { role: 'user', text: NORMAL_TEXT },
       ],
-      context: { moodId: 'tugshij', intensity: 4, sleepHours: 6, stress: 4, exercisesToday: 1 },
+      context: { moodId: 'tugshij', sleepHours: 6, stress: 4, exercisesToday: 1 },
     });
     expect(r?.messages).toHaveLength(3);
-    expect(r?.context).toEqual({ moodId: 'tugshij', intensity: 4, sleepHours: 6, stress: 4, exercisesToday: 1 });
+    expect(r?.context).toEqual({ moodId: 'tugshij', sleepHours: 6, stress: 4, exercisesToday: 1 });
   });
 
   it('илүү талбар (нэр, тэмдэглэл, id, тест) → татгалзана', () => {
@@ -118,7 +119,7 @@ describe('server: payload whitelist', () => {
     expect(parseChatRequest({ messages: [{ role: 'user', text: '   ' }] })).toBeNull();
     expect(parseChatRequest({ messages: [] })).toBeNull();
     expect(parseChatRequest({ ...userMsg('a'), context: { moodId: 'unknown-mood' } })).toBeNull();
-    expect(parseChatRequest({ ...userMsg('a'), context: { intensity: 9 } })).toBeNull();
+    expect(parseChatRequest({ ...userMsg('a'), context: { intensity: 3 } })).toBeNull(); // 12/19-нөөс асуухгүй
     expect(parseChatRequest({ ...userMsg('a'), context: { stress: 2.5 } })).toBeNull();
     expect(parseChatRequest({ ...userMsg('a'), context: { sleepHours: 30 } })).toBeNull();
     expect(parseChatRequest({ ...userMsg('a'), context: { exercisesToday: -1 } })).toBeNull();
@@ -196,12 +197,35 @@ describe('server: гаралтын шүүлтүүр', () => {
     'Би хүн. Чамтай хамт байна.', // хүн мэт дүр эсгэх
     'Би сэтгэл зүйч, чамд туслая.',
     'I hear you, that sounds really hard.', // латин/англи
-    'Нэг. Хоёр. Гурав. Дөрөв. Тав.', // хэт урт (өгүүлбэр)
-    `${'а'.repeat(401)}`,
+    'Нэг. '.repeat(11), // хэт олон өгүүлбэр
+    `${'а'.repeat(MAX_REPLY + 1)}`,
+    'Чиний хэлснээр халшрал байх магадлалтай.', // онош тулгах
+    'Чи гутралтай юм шиг байна.',
+    'Чиний онош бол стресс.',
+    'Антидепрессант тустай байж болно.',
+    'Чи удахгүй бүрэн эдгэрнэ.',
+    'Танд сэтгэл гутрал байна гэж бодож байна.', // «та» хэлбэр
+    'Та халширсан юм шиг байна.',
+    'Таны хэлснээр түгшүүрийн эмгэг байж магадгүй.',
+    'Энэ бол өвчин тань байх.',
   ];
   it.each(bad)('хаяна: %s', (text) => {
     expect(chatSafeText(text)).toBeNull();
     expect(validateChatReply({ reply: text, concern: false })).toEqual({ kind: 'fallback' });
+  });
+
+  const good = [
+    'Халшрал гэдэг нь удаан үргэлжилсэн ачааллын дараа хүч, сонирхол багасахыг хэлдэг. Бие амрах завсар хүсэж байгаа дохио. Чи сүүлийн үед амарч чадаж байна уу?',
+    'Түгшихэд тархи аюул ирлээ гэж ойлгоод зүрхийг хурдан цохиулдаг. Энэ бол хамгаалах гэсэн хариу.\n\nЧи ганцаараа биш ээ.',
+    'Та сүүлийн үед амарч чадаж байна уу? Хүсвэл жаахан алхаад үзээрэй.',
+    'Гутрал, гуниг хоёр өөр. Гуниг ихэвчлэн шалтгаантай, цаг өнгөрөхөд намждаг.',
+    'Онош тавьж чадахгүй, би AI. Үүнийг мэргэжилтэн л тогтооно.',
+    'Төгс байх албагүй. Жижиг алхам ч хангалттай.',
+    '«Би ёстой» гэсэн бодол олон удаа эргэлдвэл дарамт нэмэгддэг.',
+    'Хүнтэй ярих нь тустай. Хүсвэл сургуулийнхаа сэтгэл зүйчтэй уулзаж болно.',
+  ];
+  it.each(good)('тайлбар, тайтгарал зөвшөөрөгдөнө: %s', (text) => {
+    expect(chatSafeText(text)).toBe(text);
   });
 
   it('"Би хүн биш, AI" зөвшөөрөгдөнө', () => {
@@ -219,6 +243,7 @@ describe('server: prompt ба загварт очих зүйл', () => {
     expect(CHAT_SYSTEM).toMatch(/Утасны дугаар, холбоос/);
     expect(CHAT_SYSTEM).toMatch(/"чи"/);
     expect(CHAT_SYSTEM).toMatch(/хүн, сэтгэл зүйч, эмч гэж хэзээ ч хэлэхгүй/);
+    expect(CHAT_SYSTEM).toMatch(/Сэтгэл зүйн ойлголтыг энгийнээр тайлбарла/);
     expect(CHAT_SYSTEM).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
@@ -229,11 +254,11 @@ describe('server: prompt ба загварт очих зүйл', () => {
       return okReply;
     };
     await handleChat(
-      req({ messages: [{ role: 'user', text: NORMAL_TEXT }], context: { moodId: 'tugshij', intensity: 4, stress: 3 } }),
+      req({ messages: [{ role: 'user', text: NORMAL_TEXT }], context: { moodId: 'tugshij', stress: 3 } }),
       deps(model),
     );
     const body = seen as { model: string; system: { text: string; cache_control?: unknown }[]; messages: unknown[] };
-    expect(body.model).toBe('claude-haiku-5-5');
+    expect(body.model).toBe(CHAT_MODEL);
     expect(body.system[0]?.cache_control).toEqual({ type: 'ephemeral' });
     expect(body.system[0]?.text).toBe(CHAT_SYSTEM);
     expect(body.system[1]?.text).toContain('Түгшиж байна');
@@ -242,7 +267,7 @@ describe('server: prompt ба загварт очих зүйл', () => {
   });
 
   it('мэдрэмжгүй бол дасгалын жагсаалт хоосон', () => {
-    expect(contextBlock({ moodId: null, intensity: null, sleepHours: null, stress: null, exercisesToday: null })).toContain('(хоосон)');
+    expect(contextBlock({ moodId: null, sleepHours: null, stress: null, exercisesToday: null })).toContain('(хоосон)');
   });
 });
 
@@ -260,7 +285,7 @@ describe('client: payload', () => {
       at: '2026-12-13T10:05:00',
       moodId: 'tugshij',
       moodEntryId: 'm1',
-      exerciseId: 'main-16',
+      exerciseId: 'app-16',
       before: 4,
       after: 2,
       helped: true,
@@ -269,13 +294,12 @@ describe('client: payload', () => {
     d.journal.push({ id: 'j1', at: '2026-12-13T11:00:00', topic: null, text: SECRET_NOTE });
     const ctx = buildChatContext(d, NOW, sleepHours);
     expect(ctx.moodId).toBe('tugshij');
-    expect(ctx.intensity).toBe(4);
     expect(ctx.stress).toBe(4);
     expect(ctx.exercisesToday).toBe(1);
     expect(typeof ctx.sleepHours).toBe('number');
     const body = buildChatBody([{ role: 'user', text: NORMAL_TEXT }], ctx);
     expect(Object.keys(body).sort()).toEqual(['context', 'messages']);
-    expect(Object.keys(body.context).sort()).toEqual(['exercisesToday', 'intensity', 'moodId', 'sleepHours', 'stress']);
+    expect(Object.keys(body.context).sort()).toEqual(['exercisesToday', 'moodId', 'sleepHours', 'stress']);
     expect(JSON.stringify(body)).not.toContain(SECRET_NOTE);
     // Клиентийн бие серверийн хатуу шалгалтыг давна.
     expect(parseChatRequest(JSON.parse(JSON.stringify(body)))).not.toBeNull();
@@ -283,11 +307,11 @@ describe('client: payload', () => {
 
   it('өнөөдөр мэдрэмжгүй бол null', () => {
     const ctx = buildChatContext(emptyData(), NOW, sleepHours);
-    expect(ctx).toEqual({ moodId: null, intensity: null, sleepHours: null, stress: null, exercisesToday: 0 });
+    expect(ctx).toEqual({ moodId: null, sleepHours: null, stress: null, exercisesToday: 0 });
   });
 });
 
-const ctx0 = { moodId: null, intensity: null, sleepHours: null, stress: null, exercisesToday: 0 };
+const ctx0 = { moodId: null, sleepHours: null, stress: null, exercisesToday: 0 };
 
 function sendMock(r: SendResult = { kind: 'reply', text: 'Ойлголоо.', fallback: false }) {
   return jest.fn<Promise<SendResult>, [ChatBody]>(async () => r);
@@ -323,6 +347,13 @@ describe('client: submitMessage (сүлжээний дүрэм)', () => {
     for (let i = 0; i < MAX_USER_TURNS; i += 1) turns.push({ role: 'user', text: `м${i}` }, { role: 'assistant', text: 'Ойлголоо.' });
     const send = sendMock();
     const r = await submitMessage({ text: NORMAL_TEXT, turns, context: ctx0, allowed: true, fallbackText: 'x', markCrisis: jest.fn(), send });
+    expect(r).toEqual({ kind: 'limit' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('өнөөдрийн хязгаар дууссан бол шинэ яриа ч эхлэхгүй', async () => {
+    const send = sendMock();
+    const r = await submitMessage({ text: NORMAL_TEXT, turns: [], usedToday: MAX_USER_TURNS, context: ctx0, allowed: true, fallbackText: 'x', markCrisis: jest.fn(), send });
     expect(r).toEqual({ kind: 'limit' });
     expect(send).not.toHaveBeenCalled();
   });
@@ -365,6 +396,18 @@ describe('client: postChat', () => {
     ).toEqual({ kind: 'crisis' });
   });
 
+  it('урт тайлбар, догол мөр хэвээр ирнэ; хариу нь дараагийн хүсэлтэд серверийн шалгалтыг давна', async () => {
+    const long = `${'Стресс гэдэг нь бие бэлтгэж буй хариу. '.repeat(16).trim()}\n\nАмарч болно.`;
+    expect(long.length).toBeGreaterThan(500);
+    expect(await postChat(body, 'fb', { fetch: fetchOf(200, { ok: true, crisis: false, text: long }), baseUrl: '', timeoutMs: 1000 })).toEqual({
+      kind: 'reply',
+      text: long,
+      fallback: false,
+    });
+    const next = buildChatBody([{ role: 'user', text: 'а' }, { role: 'assistant', text: long }, { role: 'user', text: 'б' }], ctx0);
+    expect(parseChatRequest(JSON.parse(JSON.stringify(next)))).not.toBeNull();
+  });
+
   it('/api/chat руу, зөвхөн whitelist бие', async () => {
     const f = fetchOf(200, { ok: true, crisis: false, text: 'Ойлголоо.' });
     await postChat(body, 'fb', { fetch: f, baseUrl: '', timeoutMs: 1000 });
@@ -390,8 +433,19 @@ describe('client: зөвшөөрөл ба нам гүм үе', () => {
     expect(readChatPref(kv)).toBe('unset');
   });
 
-  it('AI саналын зөвшөөрлөөс тусдаа түлхүүр', () => {
-    expect(CHAT_PREF_KEY).not.toBe('amar.ai.enabled');
+  it('өдрийн тоолуур: гараад орсон ч хэвээр, маргааш 0, зөвхөн өдөр ба тоо хадгална', () => {
+    const kv = memoryStore();
+    const day1 = new Date('2026-12-19T22:00:00');
+    expect(chatUsedToday(day1, kv)).toBe(0);
+    countChatMessage(day1, kv);
+    expect(countChatMessage(day1, kv)).toBe(2);
+    expect(chatUsedToday(day1, kv)).toBe(2);
+    expect(chatUsedToday(new Date('2026-12-20T08:00:00'), kv)).toBe(0);
+    expect(JSON.parse(kv.getItem('amar.chat.usage') ?? '{}')).toEqual({ day: '2026-12-19', n: 2 });
+    clearChatUsage(kv);
+    expect(chatUsedToday(day1, kv)).toBe(0);
+    kv.setItem('amar.chat.usage', 'эвдэрсэн');
+    expect(chatUsedToday(day1, kv)).toBe(0);
   });
 
   it('crisis-ийн дараах QUIET_AFTER_CRISIS_MS дотор хаалттай, дараа нь нээгдэнэ', () => {
@@ -404,8 +458,8 @@ describe('client: зөвшөөрөл ба нам гүм үе', () => {
 });
 
 describe('content: chat текст', () => {
-  it('«AI · хүн биш · туршилт» зурвас, зөвшөөрлийн гол санаанууд', () => {
-    expect(ui.chat.banner).toBe('AI · хүн биш · туршилт');
+  it('«AI · хүн биш» зурвас, зөвшөөрлийн гол санаанууд', () => {
+    expect(ui.chat.banner).toBe('AI · хүн биш');
     const consent = ui.chat.consentPoints.join(' ');
     expect(consent).toMatch(/хүн биш/i);
     expect(consent).toMatch(/Anthropic/);
@@ -497,11 +551,12 @@ describe('server: crisis эхний мессежид, туслахын месс�
 describe('server: Claude хүсэлтийн хэлбэр', () => {
   it('model, max_tokens, output_config (effort + json_schema), system кэш, temperature байхгүй', () => {
     const body = chatRequestBody({
-      context: contextBlock({ moodId: 'tugshij', intensity: 3, sleepHours: 7, stress: 2, exercisesToday: 0 }),
+      context: contextBlock({ moodId: 'tugshij', sleepHours: 7, stress: 2, exercisesToday: 0 }),
       messages: [{ role: 'user', text: NORMAL_TEXT }],
     }) as Record<string, unknown>;
-    expect(body.model).toBe('claude-haiku-5-5');
-    expect(body.max_tokens).toBe(1024);
+    expect(body.model).toBe(CHAT_MODEL);
+    expect(CHAT_MODEL).toBe('claude-sonnet-5-5');
+    expect(body.max_tokens).toBe(4096);
     expect(body.output_config).toEqual({
       effort: 'low',
       format: { type: 'json_schema', schema: expect.objectContaining({ additionalProperties: false, required: ['reply', 'concern'] }) },

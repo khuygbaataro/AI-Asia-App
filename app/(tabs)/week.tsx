@@ -1,28 +1,22 @@
-// 06 Миний өсөлт: стрессийн хандлага, дасгалын өмнө/дараа, мэдрэмжүүд, тестийн түүх.
+// 06 Миний өсөлт: стрессийн хандлага, дасгал хэр тусалсан, мэдрэмжүүд, тестийн түүх.
 // Бүгд зөвхөн утсан дээрх өгөгдлөөс. Дүгнэлт, шийтгэл, онош байхгүй.
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { buildWeeklyPayload, fallbackWeekly, weeklyIfAllowed } from '../../src/ai/client';
-import type { WeeklyPayload } from '../../src/ai/client';
-import { aiAllowed, shouldAskAiConsent, useAiPref } from '../../src/ai/prefs';
-import { AiBadge } from '../../src/components/AiBadge';
-import { AiConsentCard } from '../../src/components/AiConsentCard';
-import { BeforeAfter, LineChart, Sparkline } from '../../src/components/charts';
+import { LineChart, Sparkline } from '../../src/components/charts';
 import { FadeIn } from '../../src/components/motion';
 import { MyAmar } from '../../src/components/Amar';
-import { Btn, Card, H2, P, Screen, StatChip, WeekDots } from '../../src/components/ui';
+import { MoodFace } from '../../src/components/MoodFace';
+import { Btn, Card, H2, P, ProgressBar, Screen, StatChip, WeekDots } from '../../src/components/ui';
 import { enabledTests, getMood, ui } from '../../src/content';
-import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSeries, testSeries } from '../../src/psych/growth';
+import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSeries, summaryLine, testSeries } from '../../src/psych/growth';
 import { dayKey, totalDays, weekProgress } from '../../src/psych/habit';
 import { gaugesFor } from '../../src/psych/resultText';
-import { useAccount } from '../../src/state/account';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
 const sleepHours: Record<string, number> = Object.fromEntries(ui.mood.sleepOptions.map((o) => [o.k, o.h]));
-const emoji: Record<string, string> = ui.mood.emoji;
 
 export default function Growth() {
   const router = useRouter();
@@ -48,30 +42,8 @@ export default function Growth() {
   const maxCount = counts[0]?.count ?? 1;
   const tests = enabledTests().filter((x) => data.tests.some((r) => r.testId === x.id));
 
-  // Товч ажиглалт: зөвхөн нэгтгэсэн тоо (src/ai/client.ts). AI унтраалттай/ажиллахгүй бол дүрмийн өгүүлбэр.
-  const aiPref = useAiPref((st) => st.pref);
-  const crisisAt = useAccount((st) => st.crisisAt);
-  // Зөвшөөрөөгүй эсвэл crisis-ийн дараах нам гүм үед: сүлжээ дуудахгүй, AI текст харуулахгүй.
-  const aiEnabled = aiAllowed(aiPref, crisisAt, now.getTime());
-  const askConsent = shouldAskAiConsent(aiPref, crisisAt, now.getTime());
-  const weekly = buildWeeklyPayload(data, now, range, sleepHours);
-  const weeklyKey = JSON.stringify(weekly);
-  const [obs, setObs] = useState<{ key: string; text: string } | null>(null);
-  useEffect(() => {
-    const p = JSON.parse(weeklyKey) as WeeklyPayload;
-    if (!aiEnabled || p.entries === 0) return;
-    let alive = true;
-    void weeklyIfAllowed(aiEnabled, p).then((text) => {
-      if (alive && text) setObs({ key: weeklyKey, text });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [aiEnabled, weeklyKey]);
-  const aiText = aiEnabled && obs?.key === weeklyKey ? obs.text : null;
-
   return (
-    <Screen title={t.title} draft>
+    <Screen title={t.title}>
       <P muted>{t.subtitle}</P>
 
       <FadeIn>
@@ -113,19 +85,8 @@ export default function Growth() {
       </View>
 
       <Card tone="soft">
-        <H2>{ui.ai.weeklyTitle}</H2>
-        {aiText ? (
-          <>
-            <AiBadge />
-            <P>{aiText}</P>
-            <P muted small>
-              {ui.ai.weeklyNote}
-            </P>
-          </>
-        ) : (
-          <P>{fallbackWeekly(weekly, ui.ai)}</P>
-        )}
-        {askConsent && weekly.entries > 0 ? <AiConsentCard /> : null}
+        <H2>{t.summaryTitle}</H2>
+        <P>{summaryLine(doneInRange, inRange.length, t)}</P>
       </Card>
 
       <Card>
@@ -150,24 +111,14 @@ export default function Growth() {
 
       <Card>
         <H2>{t.impactTitle}</H2>
-        {impact.rated === 0 || impact.avgBefore === null || impact.avgAfter === null ? (
+        {impact.avgHelp === null ? (
           <P muted>{t.impactEmpty}</P>
         ) : (
           <>
-            <BeforeAfter before={impact.avgBefore} after={impact.avgAfter} beforeLabel={t.impactBefore} afterLabel={t.impactAfter} />
-            <P>
-              {t.impactLine
-                .replace('{n}', String(impact.rated))
-                .replace('{b}', String(impact.avgBefore))
-                .replace('{a}', String(impact.avgAfter))}
-            </P>
-            {impact.lower > 0 ? <P muted small>{t.impactLower.replace('{n}', String(impact.lower))}</P> : null}
+            <ProgressBar value={impact.avgHelp / 5} />
+            <P>{t.impactLine.replace('{n}', String(impact.scored)).replace('{a}', String(impact.avgHelp))}</P>
           </>
         )}
-        {impact.helpedYes > 0 ? <P muted small>{t.helped.replace('{n}', String(impact.helpedYes))}</P> : null}
-        <P muted small>
-          {t.impactNote}
-        </P>
       </Card>
 
       <Card>
@@ -177,7 +128,7 @@ export default function Growth() {
           const m = getMood(c.moodId);
           return (
             <View key={c.moodId} style={s.moodRow}>
-              <Text style={s.moodEmoji}>{emoji[c.moodId] ?? '·'}</Text>
+              <MoodFace id={c.moodId} size={48} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={s.moodLabel}>{m?.label ?? c.moodId}</Text>
                 <View style={s.track}>
@@ -189,7 +140,7 @@ export default function Growth() {
           );
         })}
         <P muted small>
-          {inRange.length} {t.entries} · {t.private}
+          {inRange.length} {t.entries}
         </P>
       </Card>
 
@@ -245,7 +196,6 @@ const s = StyleSheet.create({
   segTextOn: { color: colors.primary, fontFamily: fonts.black },
   stats: { flexDirection: 'row', gap: space.sm },
   moodRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  moodEmoji: { fontSize: 26, width: 34, textAlign: 'center' },
   moodLabel: { fontFamily: fonts.bold, fontSize: font.md, color: colors.text },
   track: { height: 12, borderRadius: 6, backgroundColor: colors.dotOff, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 6 },

@@ -1,6 +1,7 @@
+import { ui } from '../src/content';
 import { scoreTest } from '../_review/src/psych/scoring';
 import type { ExerciseSession, MoodEntry, TestRecord } from '../src/db/types';
-import { exerciseImpact, lastDays, latestRecord, moodCounts, stressSeries, testSeries } from '../src/psych/growth';
+import { exerciseImpact, lastDays, latestRecord, moodCounts, stressSeries, summaryLine, testSeries } from '../src/psych/growth';
 import { dayKey } from '../src/psych/habit';
 import { fill, test_ } from './helpers';
 
@@ -13,15 +14,16 @@ const mood = (d: number, moodId: string, stress: number | null): MoodEntry => ({
   stress,
   note: '',
 });
-const session = (d: number, before: number | null, after: number | null, helped: boolean | null): ExerciseSession => ({
-  id: `e${d}${before}${after}`,
+const session = (d: number, helpScore: number | null): ExerciseSession => ({
+  id: `e${d}${helpScore}`,
   at: at(d),
   moodId: 'tugshij',
   moodEntryId: null,
   exerciseId: 'x',
-  before,
-  after,
-  helped,
+  before: null,
+  after: null,
+  helped: null,
+  helpScore,
   completedAt: at(d),
 });
 function record(testId: string, d: number, v: number): TestRecord {
@@ -49,24 +51,25 @@ describe('stressSeries', () => {
 
 describe('exerciseImpact', () => {
   const keys = lastDays(new Date(2026, 11, 13, 12), 7);
-  it('өмнө/дараа дундаж ба өөрчлөлт', () => {
-    const r = exerciseImpact([session(12, 4, 2, true), session(13, 3, 3, false), session(11, 2, 3, null)], keys);
-    expect(r.rated).toBe(3);
-    expect(r.avgBefore).toBe(3);
-    expect(r.avgAfter).toBe(2.7);
-    expect(r.lower).toBe(1);
-    expect(r.same).toBe(1);
-    expect(r.higher).toBe(1);
-    expect(r.helpedYes).toBe(1);
+  it('«тусалсан уу» үнэлгээний тоо, дундаж', () => {
+    const r = exerciseImpact([session(12, 4), session(13, 5), session(11, 2)], keys);
+    expect(r).toEqual({ completed: 3, scored: 3, avgHelp: 3.7 });
   });
-  it('үнэлгээгүй бол дундаж null, тоолол хэвээр', () => {
-    const r = exerciseImpact([session(12, null, null, null)], keys);
-    expect(r.rated).toBe(0);
-    expect(r.avgChange).toBeNull();
-    expect(r.completed).toBe(1);
+  it('үнэлгээгүй (хуучин) бичлэг тоологдоно, дундажид орохгүй', () => {
+    const old = { ...session(12, null) };
+    delete old.helpScore;
+    expect(exerciseImpact([old], keys)).toEqual({ completed: 1, scored: 0, avgHelp: null });
   });
   it('хугацааны гаднах дасгалыг тооцохгүй', () => {
-    expect(exerciseImpact([session(1, 4, 2, true)], keys).completed).toBe(0);
+    expect(exerciseImpact([session(1, 4)], keys).completed).toBe(0);
+  });
+});
+
+describe('summaryLine (тогтмол дүрэм, AI биш)', () => {
+  it('өдөр, тэмдэглэлийн тоо; тэмдэглээгүй бол «0 удаа» гэхгүй', () => {
+    expect(summaryLine(0, 0, ui.growth)).toBe(ui.growth.summaryEmpty);
+    expect(summaryLine(2, 0, ui.growth)).toBe(ui.growth.summaryNoMood.replace('{days}', '2'));
+    expect(summaryLine(3, 4, ui.growth)).toContain('4 удаа');
   });
 });
 

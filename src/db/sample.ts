@@ -1,6 +1,6 @@
 // Dev: жишээ өгөгдөл (сүүлийн 30 хоногоос ~23 өдөр). Тэмдэглэлд хувийн, эмзэг бичвэр байхгүй.
 
-import { exerciseIdsForMood } from '../psych/exercises';
+import { exerciseIdsForMood, HELPED_FROM } from '../psych/exercises';
 import { moods, ui } from '../content';
 import type { DbData, ExerciseSession, JournalEntry, MoodEntry } from './types';
 import { emptyData } from './types';
@@ -42,16 +42,17 @@ export function sampleData(now: Date, keepProfile: DbData['profile']): DbData {
     if (rand() < 0.7) {
       const exId = exerciseIdsForMood(mood.id)[0];
       if (exId) {
-        const before = 2 + Math.floor(rand() * 4);
+        const score = 2 + Math.floor(rand() * 4);
         const session: ExerciseSession = {
           id: `s-e-${back}`,
           at,
           moodId: mood.id,
           moodEntryId: entry.id,
           exerciseId: exId,
-          before,
-          after: Math.max(1, before - Math.floor(rand() * 3)),
-          helped: rand() < 0.6,
+          before: null,
+          after: null,
+          helped: score >= HELPED_FROM,
+          helpScore: score,
           completedAt: new Date(day.getTime() + 3 * 60_000).toISOString(),
         };
         data.exercises.push(session);

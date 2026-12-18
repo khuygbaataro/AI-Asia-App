@@ -17,8 +17,9 @@ export interface Exercise {
   title: string;
   minutes: number;
   steps: string;
+  /** «Яагаад энэ дасгал тустай вэ». */
   method: string;
-  outcome: string;
+  outcome: string | null;
   sources: number[];
   origin: { sheet: string; row: number };
 }
@@ -34,6 +35,8 @@ export interface Mood {
   id: string;
   label: string;
   exercises: string[];
+  /** Мэдрэмжийн хуудасны нэмэлт дасгал: одоогоор апп дээр харуулахгүй. */
+  extraExercises: string[];
   sentences: string[];
   notes: string[];
   links: { text: string; url: string }[];
@@ -75,6 +78,8 @@ export interface LegalBlock {
 }
 export interface LegalDoc {
   heading: string;
+  /** Энэ баримт тусдаа шинэчлэгдсэн бол. Байхгүй бол нийтлэг version. */
+  version?: string;
   title: string;
   blocks: LegalBlock[];
 }

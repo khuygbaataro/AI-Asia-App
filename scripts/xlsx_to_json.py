@@ -7,9 +7,10 @@ Rules:
 - Every text is copied verbatim from the xlsx (no edits, no trimming inside text).
 - Everything is a psychologist-review draft: draft: true.
 - Mood order and exercise order follow the xlsx.
-  1) first sheet "Дасгал ба үр дүн": 10 moods x 3 exercises (main set)
-  2) the matching emotion sheet adds its exercises after those 3
-     (same title as an already linked exercise -> not linked twice).
+  1) sheet "Апп дээр оруулах хувилбар": 10 moods x 3 exercises. Only these are shown in the app.
+  2) exercises of the matching emotion sheet are kept as mood.extraExercises (not shown:
+     their "method" column is written for psychologists, not as "why does it help").
+- Ids are app-<row> so that results saved for the older main-<row> set are never mixed up with new texts.
 - The xlsx itself is read only, never written.
 """
 
@@ -23,10 +24,10 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_XLSX = ROOT / "FIle" / "Mood Map - Дасгалын нэгдсэн сан.xlsx"
+DEFAULT_XLSX = ROOT / "FIle" / "Last update" / "Mood Map - Дасгалын нэгдсэн сан (2).xlsx"
 OUT_DIR = ROOT / "content" / "draft"
 
-MAIN_SHEET = "Дасгал ба үр дүн"
+MAIN_SHEET = "Апп дээр оруулах хувилбар"
 SOURCES_SHEET = "Эх сурвалж"
 
 # xlsx mood label -> stable ascii id. Labels themselves are taken from the xlsx.
@@ -75,6 +76,13 @@ def cell(ws, r: int, c: int):
     return v
 
 
+def minutes(v) -> int:
+    """Google Sheets export gives 1.0 instead of 1."""
+    if v is None or float(v) != int(v):
+        raise SystemExit(f"Unexpected minutes value: {v!r}")
+    return int(v)
+
+
 def read_sources(wb) -> list[dict]:
     ws = wb[SOURCES_SHEET]
     out = []
@@ -108,17 +116,18 @@ def read_main(wb, exercises: dict, moods: dict, mood_order: list[str]) -> None:
                 "id": mood_id,
                 "label": label,
                 "exercises": [],
+                "extraExercises": [],
                 "sentences": [],
                 "notes": [],
                 "links": [],
                 "extraSheet": None,
             }
             mood_order.append(mood_id)
-        ex_id = f"main-{r:02d}"
+        ex_id = f"app-{r:02d}"
         exercises[ex_id] = {
             "id": ex_id,
             "title": cell(ws, r, 3),
-            "minutes": cell(ws, r, 4),
+            "minutes": minutes(cell(ws, r, 4)),
             "steps": cell(ws, r, 5),
             "method": cell(ws, r, 6),
             "outcome": cell(ws, r, 7),
@@ -151,7 +160,7 @@ def read_emotion_sheet(wb, sheet: str, prefix: str, mood_id: str | None,
                 exercises[ex_id] = {
                     "id": ex_id,
                     "title": cell(ws, r, 2),
-                    "minutes": cell(ws, r, 3),
+                    "minutes": minutes(cell(ws, r, 3)),
                     "steps": cell(ws, r, 4),
                     "method": method,
                     "outcome": cell(ws, r, 6),
@@ -208,7 +217,7 @@ def read_emotion_sheet(wb, sheet: str, prefix: str, mood_id: str | None,
             mood.setdefault("skippedDuplicates", []).append(ex_id)
             continue
         linked_titles.add(title)
-        mood["exercises"].append(ex_id)
+        mood["extraExercises"].append(ex_id)
 
 
 def main() -> None:
@@ -230,7 +239,7 @@ def main() -> None:
         "Ноорог. Сэтгэл зүйчээр хянуулах. xlsx-ээс scripts/xlsx_to_json.py-аар "
         "автоматаар хөрвүүлсэн, текстийг үг үсгээр нь хуулсан. Гараар бүү зас: xlsx-ээ засаад дахин ажиллуул."
     )
-    source = f"FIle/{xlsx.name}"
+    source = xlsx.resolve().relative_to(ROOT).as_posix()
 
     moods_out = {
         "_note": note,

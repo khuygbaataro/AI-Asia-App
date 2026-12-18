@@ -41,7 +41,7 @@ export default function Welcome() {
 
   return (
     // Гарчгийн оронд WelcomeBody-ийн brand lockup (лого, нэр, уриа).
-    <PaperSheet draft>
+    <PaperSheet>
       <WelcomeBody>
       <Btn
         testID="age-yes"

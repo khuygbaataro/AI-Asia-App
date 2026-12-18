@@ -1,6 +1,7 @@
 // 03 Өнөөдөр: гарчгийн самбар, маскот, 3 алхмын зам; өргөн дэлгэцэнд баруун багана.
 // Оноо хасахгүй, streak (дараалсан өдөр) харуулахгүй, алхмыг түгжихгүй.
 import { useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Tagline } from '../../src/components/brand';
@@ -11,11 +12,13 @@ import { inQuietPeriod } from '../../src/ai/chatPrefs';
 import { WATER_FOR_STEP } from '../../src/amar/rules';
 import { AmarSays, WaterChip, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
-import { Btn, callHotline, DraftBadge, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
+import { MoodFace } from '../../src/components/MoodFace';
+import { Btn, callHotline, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
 import { amarText, moods, ui } from '../../src/content';
 import { canCelebrate, useAccount } from '../../src/state/account';
 import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/psych/habit';
 import type { StepKind } from '../../src/psych/habit';
+import { exerciseRoute, newMoodEntry } from '../../src/screens/flows';
 import { useWater } from '../../src/state/amar';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, font, fonts, layout, moodTint, radius, space } from '../../src/theme';
@@ -47,12 +50,25 @@ export default function Today() {
 
   const hour = now.getHours();
   const hello = hour < 5 ? t.hello.night : hour < 12 ? t.hello.morning : hour < 18 ? t.hello.day : hour < 22 ? t.hello.evening : t.hello.night;
-  const emoji: Record<string, string> = ui.mood.emoji;
+  const addMood = useApp((s) => s.addMood);
+  const starting = useRef(false);
+
+  // Царай сонгомогц хадгалаад шууд дасгал руу (өөр асуулт асуухгүй).
+  const quickMood = async (moodId: string) => {
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      const entry = newMoodEntry(moodId);
+      await addMood(entry);
+      router.push(exerciseRoute(moodId, entry.id));
+    } finally {
+      starting.current = false;
+    }
+  };
 
   const main = (
     <View style={s.main}>
       <View style={s.topRow}>
-        <DraftBadge />
         <WaterChip water={water} onPress={() => router.push('/avatar')} />
       </View>
       <FadeIn>
@@ -85,10 +101,10 @@ export default function Today() {
                 accessibilityRole="button"
                 accessibilityLabel={m.label}
                 testID={`quick-${m.id}`}
-                onPress={() => router.push(`/mood?pre=${m.id}`)}
+                onPress={() => void quickMood(m.id)}
                 style={({ pressed }) => [s.moodChip, { backgroundColor: moodTint[m.id], opacity: pressed ? 0.8 : 1 }]}
               >
-                <Text style={s.moodEmoji}>{emoji[m.id]}</Text>
+                <MoodFace id={m.id} size={64} />
                 <Text style={s.moodLabel} numberOfLines={2}>
                   {m.label}
                 </Text>
@@ -176,12 +192,11 @@ export default function Today() {
         <Pressable accessibilityRole="button" testID="today-chat" onPress={() => router.push('/chat')} style={s.card}>
           <View style={s.cardHead}>
             <H2>{ui.chat.entryTitle}</H2>
-            <Text style={s.chatTag}>{ui.chat.entryTag}</Text>
+            <Text style={s.link}>{ui.chat.entryLink} ›</Text>
           </View>
           <P muted small>
             {ui.chat.entryText}
           </P>
-          <Text style={s.link}>{ui.chat.entryLink} ›</Text>
         </Pressable>
       ) : null}
       <Pressable accessibilityRole="button" testID="today-orgs" onPress={() => router.push('/organizations')} style={s.card}>
@@ -223,7 +238,7 @@ const s = StyleSheet.create({
   main: { flex: 1, gap: space.lg },
   side: { gap: space.lg },
   sideWide: { width: 340 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   waterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -258,29 +273,18 @@ const s = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   link: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary },
-  chatTag: {
-    fontFamily: fonts.bold,
-    fontSize: 12,
-    color: colors.skyDark,
-    backgroundColor: colors.skySoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.sm,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
   progressText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
   stats: { flexDirection: 'row', gap: space.sm },
   moodRow: { gap: space.sm, paddingVertical: space.xs },
   moodChip: {
-    width: 84,
-    minHeight: 92,
+    width: 92,
+    minHeight: 112,
     borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     padding: space.sm,
   },
-  moodEmoji: { fontSize: 30 },
   moodLabel: { fontFamily: fonts.bold, fontSize: 12, color: colors.heading, textAlign: 'center' },
   step: {
     flexDirection: 'row',

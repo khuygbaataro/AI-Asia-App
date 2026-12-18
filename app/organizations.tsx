@@ -1,4 +1,4 @@
-// Тусламжийн байгууллагын жагсаалт (туршилтын). Яаралтай товч header-д үргэлж харагдана.
+// Тусламжийн байгууллагын жагсаалт. Яаралтай товч header-д үргэлж харагдана.
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -72,7 +72,7 @@ export default function Organizations() {
   );
 
   return (
-    <Screen title={t.title} draft>
+    <Screen title={t.title}>
       {/* Тусламжийн утас (1800-2000) үргэлж хамгийн дээр. */}
       <HotlineCard />
       <P>{t.intro}</P>

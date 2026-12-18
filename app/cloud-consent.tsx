@@ -58,7 +58,7 @@ export default function CloudConsent() {
   };
 
   return (
-    <PaperSheet title={t.title} draft>
+    <PaperSheet title={t.title}>
       <P>{t.intro}</P>
       <Card>
         <H2>{t.cloudTitle}</H2>
@@ -76,9 +76,6 @@ export default function CloudConsent() {
         <H2>{t.deleteTitle}</H2>
         <P small>{t.deleteText}</P>
       </Card>
-      <P muted small>
-        {t.testNote}
-      </P>
       <Check testID="consent-cloud" label={t.checkCloud} value={cloud} onChange={setCloud} />
       <Check testID="consent-abroad" label={t.checkAbroad} value={abroad} onChange={setAbroad} />
       {!(cloud && abroad) ? (
@@ -102,9 +99,6 @@ export default function CloudConsent() {
       />
       <P muted small>
         {t.declineNote}
-      </P>
-      <P muted small>
-        {t.draftDocs}
       </P>
     </PaperSheet>
   );

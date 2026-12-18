@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LineChart } from '../../src/components/charts';
 import { AmarSays } from '../../src/components/Amar';
 import { Accordion, BulletList, Gauge, StepRow } from '../../src/components/ResultParts';
-import { Btn, Card, DraftBadge, H1, H2, HotlineCard, P, Screen, SupportCard } from '../../src/components/ui';
+import { Btn, Card, H1, H2, HotlineCard, P, Screen, SupportCard } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
 import { shortDate, testSeries } from '../../src/psych/growth';
 import { needsProfessionalHint } from '../../src/psych/results';
@@ -83,7 +83,6 @@ export default function TestResultScreen() {
     <Screen>
       {record.risk ? <SupportCard /> : null}
 
-      <DraftBadge />
       {record.risk ? null : <AmarSays text={t.mascotSays} size={88} />}
       <H1>{test.name}</H1>
       <P muted small>
@@ -164,7 +163,6 @@ export default function TestResultScreen() {
           {sections.length === 1 && sections[0]?.text ? <P>{sections[0].text}</P> : null}
           {(sections.length === 1 && sections[0]?.text ? [] : sections).map((sec) => (
             <Accordion key={sec.title} title={sec.title} soft>
-              {sec.author === 'agent-draft' ? <Text style={s.draftLabel}>{t.agentDraftLabel}</Text> : null}
               {sec.text ? <P>{sec.text}</P> : null}
               {sec.items ? <BulletList items={sec.items} /> : null}
               {sec.groups?.map((g, i) => (
@@ -206,6 +204,5 @@ export default function TestResultScreen() {
 
 const s = StyleSheet.create({
   gaugeGap: { marginTop: space.lg },
-  draftLabel: { fontSize: font.sm, fontFamily: fonts.bold, color: colors.muted },
   sub: { fontSize: font.md, fontFamily: fonts.bold, color: colors.heading, lineHeight: 22 },
 });

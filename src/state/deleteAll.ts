@@ -3,9 +3,8 @@
 // Үүлэн устгалт амжилтгүй бол (интернэтгүй г.м.) юуг ч устгахгүй: хэрэглэгч дахин оролдох боломжтой хэвээр.
 
 import { clearCloudConsent } from '../account/consentStore';
-import { useChatPref } from '../ai/chatPrefs';
-import { clearAiCache } from '../ai/client';
-import { useAiPref } from '../ai/prefs';
+import { clearChatUsage, useChatPref } from '../ai/chatPrefs';
+import { useVoicePref } from '../ai/voice';
 import { useAccount } from './account';
 import { useAmar } from './amar';
 import type { DeleteResult } from './account';
@@ -31,10 +30,10 @@ export function deleteAllMyData(): Promise<DeleteResult> {
       clearCloudConsent();
       // Pro горим: биеийн хэмжээ, зураг, AI дүр (бүгд зөвхөн утсан дээр байдаг).
       useProState.getState().clear();
-      // AI тохиргоо, санах ойн ажиглалтын кэш.
-      useAiPref.getState().reset();
+      // Чат, дуугаар бичих зөвшөөрөл, чатын өдрийн тоолуур.
       useChatPref.getState().reset();
-      clearAiCache();
+      useVoicePref.getState().reset();
+      clearChatUsage();
       useAmar.getState().reset();
       await useApp.getState().clearAll();
     },

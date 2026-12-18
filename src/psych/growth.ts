@@ -29,18 +29,10 @@ export function stressSeries(moods: readonly MoodEntry[], keys: readonly string[
 }
 
 export interface ExerciseImpact {
-  /** Өмнө, дараа хоёуланг нь үнэлсэн дасгалын тоо. */
-  rated: number;
-  avgBefore: number | null;
-  avgAfter: number | null;
-  /** before - after. Эерэг = эрч суларсан. */
-  avgChange: number | null;
-  /** Хэдэн удаа эрч суларсан / өөрчлөгдөөгүй / ихэссэн. */
-  lower: number;
-  same: number;
-  higher: number;
   completed: number;
-  helpedYes: number;
+  /** «Энэ дасгал тусалсан уу?» 1–5 үнэлсэн дасгалын тоо, дундаж. */
+  scored: number;
+  avgHelp: number | null;
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -48,20 +40,24 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 export function exerciseImpact(sessions: readonly ExerciseSession[], keys: readonly string[]): ExerciseImpact {
   const set = new Set(keys);
   const inRange = sessions.filter((s) => s.completedAt !== null && set.has(dayKey(s.completedAt)));
-  const rated = inRange.filter((s) => s.before !== null && s.after !== null);
-  const sum = (f: (s: ExerciseSession) => number): number => rated.reduce((a, s) => a + f(s), 0);
-  const n = rated.length;
+  const scores = inRange.map((s) => s.helpScore).filter((x): x is number => typeof x === 'number');
   return {
-    rated: n,
-    avgBefore: n ? round1(sum((s) => s.before ?? 0) / n) : null,
-    avgAfter: n ? round1(sum((s) => s.after ?? 0) / n) : null,
-    avgChange: n ? round1(sum((s) => (s.before ?? 0) - (s.after ?? 0)) / n) : null,
-    lower: rated.filter((s) => (s.after ?? 0) < (s.before ?? 0)).length,
-    same: rated.filter((s) => s.after === s.before).length,
-    higher: rated.filter((s) => (s.after ?? 0) > (s.before ?? 0)).length,
     completed: inRange.length,
-    helpedYes: inRange.filter((s) => s.helped === true).length,
+    scored: scores.length,
+    avgHelp: scores.length ? round1(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
   };
+}
+
+/** Хугацааны товч өгүүлбэр (AI биш, тогтмол дүрэм). */
+export function summaryLine(
+  days: number,
+  entries: number,
+  t: { summary: string; summaryEmpty: string; summaryNoMood: string },
+): string {
+  if (days === 0) return t.summaryEmpty;
+  // Мэдрэмж тэмдэглээгүй ч дасгал/тэмдэглэл хийсэн өдөр байвал "0 удаа" гэж бичихгүй.
+  if (entries === 0) return t.summaryNoMood.replace('{days}', String(days));
+  return t.summary.replace('{days}', String(days)).replace('{entries}', String(entries));
 }
 
 export interface MoodCount {

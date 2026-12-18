@@ -1,15 +1,17 @@
 {
   "_note": "Ноорог. Сэтгэл зүйчээр хянуулах. xlsx-ээс scripts/xlsx_to_json.py-аар автоматаар хөрвүүлсэн, текстийг үг үсгээр нь хуулсан. Гараар бүү зас: xlsx-ээ засаад дахин ажиллуул.",
   "draft": true,
-  "source": "FIle/Mood Map - Дасгалын нэгдсэн сан.xlsx",
+  "source": "FIle/Last update/Mood Map - Дасгалын нэгдсэн сан (2).xlsx",
   "moods": [
     {
       "id": "bayartai",
       "label": "Баяртай байна",
       "exercises": [
-        "main-08",
-        "main-09",
-        "main-10",
+        "app-08",
+        "app-09",
+        "app-10"
+      ],
+      "extraExercises": [
         "bayar-09",
         "bayar-10",
         "bayar-11"
@@ -38,10 +40,11 @@
       "id": "taivan",
       "label": "Тайван байна",
       "exercises": [
-        "main-11",
-        "main-12",
-        "main-13"
+        "app-11",
+        "app-12",
+        "app-13"
       ],
+      "extraExercises": [],
       "sentences": [],
       "notes": [],
       "links": [],
@@ -51,19 +54,20 @@
       "id": "gunigtai",
       "label": "Гунигтай байна",
       "exercises": [
-        "main-14",
-        "main-15",
-        "main-16",
+        "app-14",
+        "app-15",
+        "app-16"
+      ],
+      "extraExercises": [
         "gunig-08",
         "gunig-09",
         "gunig-10",
         "gunig-11",
-        "gunig-12",
+        "gunig-30",
         "gunig-31",
         "gunig-32",
         "gunig-33",
-        "gunig-34",
-        "gunig-35"
+        "gunig-34"
       ],
       "sentences": [
         "«Гунигтай байгаагаа хэлэхэд шалтгааныг нь тайлбарлах албагүй.»",
@@ -86,10 +90,11 @@
       "id": "gantsaardaj",
       "label": "Ганцаардаж байна",
       "exercises": [
-        "main-17",
-        "main-18",
-        "main-19"
+        "app-17",
+        "app-18",
+        "app-19"
       ],
+      "extraExercises": [],
       "sentences": [],
       "notes": [],
       "links": [],
@@ -99,9 +104,11 @@
       "id": "uur",
       "label": "Уур хүрч байна",
       "exercises": [
-        "main-20",
-        "main-21",
-        "main-22",
+        "app-20",
+        "app-21",
+        "app-22"
+      ],
+      "extraExercises": [
         "uur-08",
         "uur-09",
         "uur-10",
@@ -110,8 +117,7 @@
         "uur-31",
         "uur-32",
         "uur-33",
-        "uur-34",
-        "uur-35"
+        "uur-34"
       ],
       "sentences": [
         "«Чамд чухал зүйл хөндөгдөхөд уур төрөх нь ойлгомжтой.»",
@@ -139,9 +145,11 @@
       "id": "tugshij",
       "label": "Түгшиж байна",
       "exercises": [
-        "main-23",
-        "main-24",
-        "main-25",
+        "app-23",
+        "app-24",
+        "app-25"
+      ],
+      "extraExercises": [
         "aidas-08",
         "aidas-09",
         "aidas-10",
@@ -183,10 +191,11 @@
       "id": "ichij",
       "label": "Ичиж байна",
       "exercises": [
-        "main-26",
-        "main-27",
-        "main-28"
+        "app-26",
+        "app-27",
+        "app-28"
       ],
+      "extraExercises": [],
       "sentences": [],
       "notes": [],
       "links": [],
@@ -196,10 +205,11 @@
       "id": "holimog",
       "label": "Холимог мэдрэмжтэй байна",
       "exercises": [
-        "main-29",
-        "main-30",
-        "main-31"
+        "app-29",
+        "app-30",
+        "app-31"
       ],
+      "extraExercises": [],
       "sentences": [],
       "notes": [],
       "links": [],
@@ -209,9 +219,11 @@
       "id": "medehgui",
       "label": "Мэдэхгүй байна",
       "exercises": [
-        "main-32",
-        "main-33",
-        "main-34",
+        "app-32",
+        "app-33",
+        "app-34"
+      ],
+      "extraExercises": [
         "medehgui-09",
         "medehgui-10",
         "medehgui-11",
@@ -245,9 +257,11 @@
       "id": "yuch-medregdehgui",
       "label": "Юу ч мэдрэгдэхгүй байна",
       "exercises": [
-        "main-35",
-        "main-36",
-        "main-37",
+        "app-35",
+        "app-36",
+        "app-37"
+      ],
+      "extraExercises": [
         "yuch-08",
         "yuch-09",
         "yuch-10",

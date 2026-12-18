@@ -10,11 +10,10 @@ import { colors, depth, font, fonts, layout, radius, space } from '../theme';
 
 // ---------- Дэлгэцийн хүрээ ----------
 
-export function Screen({ title, children, draft }: { title?: string; children: ReactNode; draft?: boolean }) {
+export function Screen({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
       <View style={s.inner}>
-        {draft ? <DraftBadge /> : null}
         {title ? <H1>{title}</H1> : null}
         {children}
       </View>
@@ -66,14 +65,6 @@ export function LessonScreen({
           <View style={[s.footerInner, wide && s.footerWide]}>{footer}</View>
         </View>
       ) : null}
-    </View>
-  );
-}
-
-export function DraftBadge() {
-  return (
-    <View style={s.draft}>
-      <Text style={s.draftText}>{ui.draftBadge}</Text>
     </View>
   );
 }
@@ -224,7 +215,22 @@ export function Grid({ children }: { children: ReactNode }) {
 }
 
 /** 1–5 үнэлгээ: 5 дөрвөлжин хавтан. */
-export function Scale({ value, onChange, hint }: { value: number | null; onChange: (v: number) => void; hint?: string }) {
+export function Scale({
+  value,
+  onChange,
+  hint,
+  low,
+  high,
+  testID,
+}: {
+  value: number | null;
+  onChange: (v: number) => void;
+  hint?: string;
+  /** 1 ба 5-ын доорх тайлбар. */
+  low?: string;
+  high?: string;
+  testID?: string;
+}) {
   return (
     <View style={{ gap: space.sm }}>
       <View style={s.scale}>
@@ -232,7 +238,9 @@ export function Scale({ value, onChange, hint }: { value: number | null; onChang
           <Pressable
             key={n}
             accessibilityRole="button"
+            accessibilityLabel={n === 1 && low ? `1, ${low}` : n === 5 && high ? `5, ${high}` : String(n)}
             accessibilityState={{ selected: value === n }}
+            testID={testID ? `${testID}-${n}` : undefined}
             onPress={() => onChange(n)}
             style={({ pressed }) => [
               s.scaleItem,
@@ -244,6 +252,12 @@ export function Scale({ value, onChange, hint }: { value: number | null; onChang
           </Pressable>
         ))}
       </View>
+      {low && high ? (
+        <View style={s.scaleEnds}>
+          <Text style={s.scaleEnd}>{low}</Text>
+          <Text style={[s.scaleEnd, { textAlign: 'right' }]}>{high}</Text>
+        </View>
+      ) : null}
       {hint ? <P muted small>{hint}</P> : null}
     </View>
   );
@@ -376,14 +390,6 @@ const s = StyleSheet.create({
     marginTop: space.sm,
     letterSpacing: 0.2,
   },
-  draft: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.draftBg,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  },
-  draftText: { color: colors.draft, fontSize: font.sm, fontFamily: fonts.bold },
   btn: {
     minWidth: 180,
     borderRadius: radius.lg,
@@ -407,7 +413,9 @@ const s = StyleSheet.create({
     gap: space.xs,
   },
   tileHalf: { flexGrow: 1, flexBasis: '45%' },
-  tileCompact: { flexBasis: 'auto', flexGrow: 0, minHeight: 0, paddingVertical: space.sm },
+  tileCompact: { flexBasis: 'auto', flexGrow: 0, flexShrink: 1, maxWidth: '100%', minHeight: 0, paddingVertical: space.sm },
+  scaleEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
+  scaleEnd: { flex: 1, fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
   tileOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary, borderBottomColor: colors.primaryDark },
   tileEmoji: { fontSize: 30 },
   tileText: { fontSize: font.md, fontFamily: fonts.bold, color: colors.text, textAlign: 'center' },

@@ -12,7 +12,7 @@ const SMILE = /<path d="M1(?:88 284q12 12 24 0|92 286q8 6 16 0)"[^>]*\/>/;
 const HAPPY_MOUTH = '<path d="M186 282q14 22 28 0Z" fill="#EE8C86" stroke="#3A2E22" stroke-width="5" stroke-linejoin="round"/>';
 
 /** Gradient id-г давтагдашгүй болгоно: нэг хуудсанд олон дүр байхад вэб дээр мөргөлдөхөөс сэргийлнэ. */
-function scopeIds(xml: string, uid: string): string {
+export function scopeIds(xml: string, uid: string): string {
   return xml.replace(/id="(g\w+)"/g, `id="${uid}$1"`).replace(/url\(#(g\w+)\)/g, `url(#${uid}$1)`);
 }
 

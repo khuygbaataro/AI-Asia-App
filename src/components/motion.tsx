@@ -85,3 +85,28 @@ export function Breathe({ children, amount = 0.025 }: { children: ReactNode; amo
     </Animated.View>
   );
 }
+
+/** Асуулт, алхам солигдох хурдан шилжилт (180 мс): хажуугаас бага зэрэг гулсаж орно. key солигдоход тоглоно. */
+export function SlideIn({ children, back, style }: { children: ReactNode; back?: boolean; style?: StyleProp<ViewStyle> }) {
+  const reduced = useReducedMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduced) {
+      v.setValue(1);
+      return undefined;
+    }
+    const anim = Animated.timing(v, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: native });
+    anim.start();
+    return () => anim.stop();
+  }, [reduced, v]);
+  return (
+    <Animated.View
+      style={[
+        style,
+        { opacity: v, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [back ? -22 : 22, 0] }) }] },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}

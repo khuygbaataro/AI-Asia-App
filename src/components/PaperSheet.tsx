@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DraftBadge, EmergencyHeaderButton, H1 } from './ui';
+import { EmergencyHeaderButton, H1 } from './ui';
 import { layout, paper, radius, space } from '../theme';
 
 export const PAPER_MARGIN = space.md;
@@ -12,13 +12,11 @@ export const PAPER_TOP = 52;
 
 export function PaperSheet({
   title,
-  draft,
   children,
   backdrop = true,
   emergency = true,
 }: {
   title?: string;
-  draft?: boolean;
   children?: ReactNode;
   /** false бол арын өнгөгүй (интрогийн анимейшн дотор цаасыг дангаар нь хөдөлгөнө). */
   backdrop?: boolean;
@@ -45,7 +43,6 @@ export function PaperSheet({
       <View style={s.sheet}>
         <ScrollView contentContainerStyle={s.content}>
           <View style={s.inner}>
-            {draft ? <DraftBadge /> : null}
             {title ? <H1>{title}</H1> : null}
             {children}
           </View>

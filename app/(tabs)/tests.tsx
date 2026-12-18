@@ -28,7 +28,7 @@ export default function TestsList() {
   const withHistory = tests.filter((x) => history.some((r) => r.testId === x.id));
 
   return (
-    <Screen title={t.title} draft>
+    <Screen title={t.title}>
       <P muted>{t.intro}</P>
       {tests.map((test, idx) => {
         const a = ACCENT[test.id] ?? { bg: colors.surface, edge: colors.border, icon: '📝' };
@@ -81,9 +81,6 @@ export default function TestsList() {
       {withHistory.length === 0 ? (
         <Card>
           <P muted>{t.noHistory}</P>
-          <P muted small>
-            {t.localOnly}
-          </P>
         </Card>
       ) : null}
       {withHistory.map((test) => {
