@@ -84,7 +84,7 @@ describe('crisis үг → 11-р дэлгэц', () => {
   });
 });
 
-describe('18+ ба зөвшөөрлийн хаалга', () => {
+describe('16+ ба зөвшөөрлийн хаалга', () => {
   const none: Profile = { ageConfirmedAt: null, consent: null };
   const aged: Profile = { ageConfirmedAt: '2026-12-10T10:00:00Z', consent: null };
   const partial: Profile = {
@@ -96,7 +96,7 @@ describe('18+ ба зөвшөөрлийн хаалга', () => {
     consent: { terms: true, privacy: true, sensitive: true, analytics: false, at: '2026-12-10T10:01:00Z' },
   };
 
-  it('18+ баталгаагүй бол өнөөдөр рүү оруулахгүй', () => {
+  it('насны баталгаагүй бол өнөөдөр рүү оруулахгүй', () => {
     expect(requiredRoute(none, '/today')).toBe(ROUTES.welcome);
     expect(requiredRoute(none, '/consent')).toBe(ROUTES.welcome);
     expect(requiredRoute(none, '/welcome')).toBeNull();
@@ -124,8 +124,8 @@ describe('reviewer: латин бичлэгийн бусад ангилал', ()
   });
 });
 
-describe('18 хүрээгүй сонголт хадгалагдана', () => {
-  it('underageAt байвал 18+ баталгаатай байсан ч зөвхөн welcome', () => {
+describe('16 хүрээгүй сонголт хадгалагдана', () => {
+  it('underageAt байвал насны баталгаатай байсан ч зөвхөн welcome', () => {
     const p: Profile = { ageConfirmedAt: '2026-12-10T10:00:00Z', underageAt: '2026-12-10T10:00:00Z', consent: null };
     expect(requiredRoute(p, '/today')).toBe(ROUTES.welcome);
     expect(requiredRoute(p, '/emergency')).toBeNull();

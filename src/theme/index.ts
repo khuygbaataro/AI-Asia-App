@@ -1,58 +1,64 @@
-// Бүх өнгө, хэмжээ, фонт энд. Brand book (2026-12-13, «Амар» хурууны хээ) дагуу.
-// Хэрэглээ: бага текст, товч = Гүн улбар (primary); том гарчиг, лого = Улбар шар (brand);
-// Тоор = хээ, туслах график; Цөцгий = дэвсгэр; Какао = үндсэн текст, бараан дэвсгэр.
-// Контраст (WCAG AA, tests/theme.test.ts-д шалгана): text/bg 12:1, primary/bg 6:1, muted/bg 4.8:1.
+// Бүх өнгө, хэмжээ, фонт энд. «Amar avatar brand book v1» (2026-12-18), 4-р хэсгийн дагуу.
+// Хэрэглээ: товч, гарчиг = Үндсэн ногоон (primary); идэвхтэй төлөв = Ногоон 2; гадаргуу, хоосон progress = Цайвар ногоон;
+// Ус = дусал, урамшуулал (жижиг текстэд бараан waterText).
+// Контраст (WCAG AA) tests/theme.test.ts-д шалгана.
 
-/** Брэндийн 5 үндсэн өнгө (brand book 2.2). Үлдсэн бүх token эндээс гарна. */
+/** Брэндийн үндсэн өнгө (brand book 4). Үлдсэн token эндээс гарна. */
 export const brand = {
-  orange: '#E8702A', // Улбар шар: лого, том гарчиг, график
-  deep: '#A8441A', // Гүн улбар: товч, жижиг текст
-  peach: '#F4A261', // Тоор: хээ, туслах график
-  cream: '#FFF6EC', // Цөцгий: үндсэн дэвсгэр
-  cocoa: '#4A2414', // Какао: үндсэн текст, бараан дэвсгэр
-  muted: '#8A5A3C', // Brand book дахь туслах текст
-  softCard: '#FBE6D3', // Brand book дахь зөөлөн карт
+  green: '#2F6B4F', // Үндсэн ногоон: товч, гарчиг
+  green2: '#3E7D5E', // Ногоон 2: тэмдэг, идэвхтэй төлөв
+  light: '#DCEFE3', // Цайвар ногоон: гадаргуу, хоосон progress
+  bg: '#EEF6EC', // Дэвсгэр
+  ink: '#16232B', // Бэх: үндсэн текст
+  water: '#3E9BCB', // Ус: дусал, урамшуулал
+  deep: '#1F4D39', // Brand book-ийн дэд гарчгийн өнгө
+  muted: '#52635B', // Туслах текст
+  line: '#D7E6DA', // Хүрээ
 } as const;
 
 export const colors = {
-  primary: brand.deep,
-  primaryDark: '#7A2F10', // товчны доод сүүдэр
-  primarySoft: brand.softCard,
-  /** Том гарчиг, лого, график (жижиг текстэд биш: контраст 3:1). */
-  brand: brand.orange,
-  bg: brand.cream,
-  surface: '#FCEEDF',
-  card: '#FFFCF8',
-  text: brand.cocoa,
-  heading: brand.cocoa,
+  primary: brand.green,
+  primaryDark: brand.deep, // товчны доод сүүдэр
+  primarySoft: brand.light,
+  active: brand.green2,
+  /** Том гарчиг, нэр. */
+  brand: brand.green,
+  bg: brand.bg,
+  surface: '#F7FBF5',
+  card: '#FFFFFF',
+  text: brand.ink,
+  heading: brand.deep,
   muted: brand.muted,
-  border: '#EFD8C2',
-  borderDark: '#DDBE9F', // хавтангийн доод сүүдэр
+  border: brand.line,
+  borderDark: '#B7D1BF', // хавтангийн доод сүүдэр
   onPrimary: '#FFFFFF',
   onPrimaryMuted: 'rgba(255,255,255,0.88)',
   shine: 'rgba(255,255,255,0.28)',
-  /** Бараан (какао) дэвсгэр: splash, онцлох самбар. */
-  dark: brand.cocoa,
-  onDark: brand.cream,
-  onDarkMuted: 'rgba(255,246,236,0.78)',
-  peach: brand.peach,
+  /** Ногоон дэвсгэртэй самбар: интро (brand book-ийн нүүр). */
+  dark: brand.green,
+  onDark: '#FFFFFF',
+  onDarkMuted: brand.light,
+  /** Дүрийн биеийн ногоон: график, чимэглэл (текстэд биш). */
+  accent: '#8CCC5E',
 
-  // Туслах өнгө (дулаан, тайван)
-  sun: brand.peach,
-  sunDark: '#C9702E',
-  sunSoft: '#FDE4CC',
-  sky: '#5F8F9E',
-  skyDark: '#3F6C7B',
-  skySoft: '#E1EEF0',
-  plum: '#9A6A86',
+  water: brand.water,
+  waterText: '#1F6E98',
+  waterSoft: '#E1F1F9',
+
+  // Туслах өнгө (дүрийн өнгөнөөс)
+  sun: '#F6C445',
+  sunDark: '#7A5A00',
+  sunSoft: '#FFF6DC',
+  sky: brand.water,
+  skyDark: '#1F6E98',
+  skySoft: '#E1F1F9',
+  plum: '#AB7DA6',
   plumDark: '#744C63',
-  plumSoft: '#F2E4EC',
-  leaf: '#7E9B56',
-  leafDark: '#566F33',
-  pot: '#C9702E',
-  potDark: brand.deep,
+  plumSoft: '#F3E8F1',
+  leaf: '#4C9C3B',
+  leafDark: '#35702A',
 
-  // Улаан өнгө зөвхөн яаралтай товч, дэмжлэгийн утсанд. Брэндийн улбар шараас тод ялгарна.
+  // Улаан өнгө зөвхөн яаралтай товч, дэмжлэгийн утсанд.
   emergency: '#C8202A',
   emergencyDark: '#8F1A20',
   emergencySoft: '#FDE8E6',
@@ -61,9 +67,9 @@ export const colors = {
   // Дэмжлэгийн карт (тестийн эрсдэлтэй хариулт): улаан биш, зөөлөн.
   support: '#FFF1D9',
   supportBorder: '#E3A94F',
-  draft: '#7A4A12',
-  draftBg: '#FBE6D3',
-  dotOff: '#F1E1D0',
+  draft: '#6B5200',
+  draftBg: '#FFF6DC',
+  dotOff: brand.light,
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -99,12 +105,12 @@ export const moodTint: Record<string, string> = {
 
 /** Цаасан хуудас (интро, тавтай морил, зөвшөөрөл). Бүгд нэг "цаас" болж үргэлжилнэ. */
 export const paper = {
-  sheet: '#FBF3E2',
-  edge: '#E3D2B2',
-  roll: '#EAD9B6',
-  rollEdge: '#D2BC92',
+  sheet: '#FFFFFF',
+  edge: brand.line,
+  roll: brand.light,
+  rollEdge: '#B7D1BF',
   /** Интро, тавтай морил, зөвшөөрлийн зөөлөн нэг өнгө дэвсгэр (хээгүй). */
-  backdrop: '#FFF6EC',
+  backdrop: brand.bg,
 } as const;
 
 /** Гэрийн дотор дүрслэл (интро). ger-design-ийн өнгө. */

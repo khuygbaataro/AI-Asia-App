@@ -22,8 +22,10 @@ export function TabGlyph({ name, color, size = 26 }: { name: TabIconName; color:
       ) : null}
       {name === 'avatar' ? (
         <>
-          <Circle cx={12} cy={8} r={4} {...p} />
-          <Path d="M4.5 21c0-4.2 3.4-7 7.5-7s7.5 2.8 7.5 7" {...p} />
+          <Circle cx={12} cy={15.5} r={5.8} {...p} />
+          <Path d="M12 9.7V6.8" {...p} />
+          <Path d="M12 7C9.2 7.2 7.4 5.6 7 2.8 9.8 2.6 11.8 4.2 12 7Z" {...p} />
+          <Path d="M12 7c2.8.2 4.6-1.4 5-4.2C14.2 2.6 12.2 4.2 12 7Z" {...p} />
         </>
       ) : null}
       {name === 'week' ? (

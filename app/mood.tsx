@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
-import { MascotSays, useMascotStage } from '../src/components/Mascot';
+import { AmarSays } from '../src/components/Amar';
 import { Btn, Grid, LessonScreen, Scale, Tile } from '../src/components/ui';
 import { getMood, moods, ui } from '../src/content';
 import { newId } from '../src/db';
@@ -27,7 +27,6 @@ export default function MoodScreen() {
   const [stress, setStress] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const t = ui.mood;
-  const stage = useMascotStage();
 
   const save = async () => {
     if (!moodId) {
@@ -67,7 +66,7 @@ export default function MoodScreen() {
       progress={(step + (answered ? 1 : 0)) / STEPS}
       onClose={() => router.replace('/today')}
       footer={footer}
-      prompt={<MascotSays stage={stage} text={t.stepTitles[step] ?? ''} size={84} />}
+      prompt={<AmarSays text={t.stepTitles[step] ?? ''} size={84} />}
     >
 
       {step === 0 ? (

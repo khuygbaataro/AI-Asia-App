@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Plant } from '../src/components/Mascot';
+import { MyAmar, WaterChip } from '../src/components/Amar';
 import { Btn, Card, P, WeekDots } from '../src/components/ui';
-import { ui } from '../src/content';
-import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../src/psych/habit';
-import { plantStage } from '../src/psych/plant';
+import { amarText, ui } from '../src/content';
+import { dayKey, STEP_ORDER, stepsOn, weekProgress } from '../src/psych/habit';
+import { canCelebrate, useAccount } from '../src/state/account';
+import { useWater } from '../src/state/amar';
 import { activitiesOf, useApp } from '../src/state/store';
 import { colors, font, fonts, layout, space } from '../src/theme';
 
@@ -21,19 +22,23 @@ export default function Celebrate() {
   const activities = activitiesOf(data);
   const today = stepsOn(activities, dayKey(now));
   const week = weekProgress(activities, now);
-  const total = totalDays(activities);
   const next = STEP_ORDER.find((k) => !today.has(k));
   const t = ui.celebrate;
+  const water = useWater().left;
+  // Crisis-ийн дараах нам гүм үед баярласан дүр, урамшуулал харуулахгүй.
+  const crisisAt = useAccount((s) => s.crisisAt);
+  const calm = !canCelebrate(crisisAt, now.getTime());
 
   return (
     <View style={[s.wrap, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}>
       <View style={s.inner}>
         <View style={s.hero}>
-          <Plant stage={plantStage(total)} size={170} />
+          <MyAmar size={180} happy={!calm} />
           <Text style={s.title}>{t.title}</Text>
           <Text style={s.count}>
             {today.size}/3 {t.stepsDone}
           </Text>
+          {calm ? null : <WaterChip water={water} />}
         </View>
 
         <Card tone="soft">
@@ -48,7 +53,10 @@ export default function Celebrate() {
 
         <View style={{ gap: space.sm }}>
           {next ? <Btn label={t.next[next]} onPress={() => router.replace(STEP_ROUTES[next])} /> : null}
-          <Btn kind={next ? 'secondary' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
+          {!calm && water > 0 ? (
+            <Btn testID="celebrate-water" kind="secondary" label={amarText.ui.toWater} onPress={() => router.replace('/avatar')} />
+          ) : null}
+          <Btn kind={next ? 'ghost' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
         </View>
       </View>
     </View>

@@ -26,7 +26,7 @@ export default function SignIn() {
 
   const guest = async () => {
     await startGuest();
-    router.replace('/create');
+    router.replace('/today');
   };
 
   const copyLink = async () => {

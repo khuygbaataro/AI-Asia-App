@@ -11,11 +11,12 @@ function ratio(a: string, b: string): number {
 
 describe('brand өнгөний контраст (WCAG AA)', () => {
   it('brand book-ийн өнгөнүүд', () => {
-    expect(brand.orange).toBe('#E8702A');
-    expect(brand.deep).toBe('#A8441A');
-    expect(brand.peach).toBe('#F4A261');
-    expect(brand.cream).toBe('#FFF6EC');
-    expect(brand.cocoa).toBe('#4A2414');
+    expect(brand.green).toBe('#2F6B4F');
+    expect(brand.green2).toBe('#3E7D5E');
+    expect(brand.light).toBe('#DCEFE3');
+    expect(brand.bg).toBe('#EEF6EC');
+    expect(brand.ink).toBe('#16232B');
+    expect(brand.water).toBe('#3E9BCB');
   });
   it.each([
     ['үндсэн текст / дэвсгэр', colors.text, colors.bg, 7],
@@ -29,13 +30,16 @@ describe('brand өнгөний контраст (WCAG AA)', () => {
     ['ноорог тэмдэг', colors.draft, colors.draftBg, 4.5],
     ['яаралтай товч', colors.onEmergency, colors.emergency, 4.5],
     ['яаралтай дугаар / карт', colors.emergency, colors.emergencySoft, 4.5],
-    ['бараан дэвсгэр дээрх текст', colors.onDark, colors.dark, 7],
-    ['бараан дэвсгэр дээрх тоор', brand.peach, colors.dark, 4.5],
+    ['ногоон дэвсгэр дээрх текст', colors.onDark, colors.dark, 4.5],
+    ['ногоон дэвсгэр дээрх туслах текст', colors.onDarkMuted, colors.dark, 4.5],
+    ['усны жижиг текст / карт', colors.waterText, colors.card, 4.5],
+    ['усны жижиг текст / зөөлөн', colors.waterText, colors.waterSoft, 4.5],
+    ['идэвхтэй төлөв / гадаргуу', colors.active, colors.surface, 4.5],
   ])('%s', (_n, fg, bg, min) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(min);
   });
-  it('улбар шар (brand) жижиг текстэд биш: контраст 3:1-ээс бага тул зөвхөн лого, хээ, чимэглэл', () => {
-    expect(ratio(colors.brand, colors.bg)).toBeLessThan(3.1);
+  it('усны өнгө өөрөө жижиг текстэд хүрэлцэхгүй: бичвэрт waterText хэрэглэнэ', () => {
+    expect(ratio(colors.water, colors.card)).toBeLessThan(4.5);
   });
   it('яаралтай өнгө primary-аас ялгарна (улаан, улбар биш)', () => {
     expect(colors.emergency).not.toBe(colors.primary);

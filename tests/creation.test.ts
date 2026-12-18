@@ -37,20 +37,21 @@ describe('account gate', () => {
     consent: { terms: true, privacy: true, sensitive: true, analytics: false, at: 'x' },
   };
   test('waits while account not ready', () => {
-    expect(accountRoute({ ready: false, mode: 'none', hasAvatar: false, loaded: false }, '/today')).toBeNull();
+    expect(accountRoute({ ready: false, mode: 'none' }, '/today')).toBeNull();
   });
   test('no mode goes to signin', () => {
-    expect(requiredRoute(profile, '/today', { ready: true, mode: 'none', hasAvatar: false, loaded: false })).toBe('/signin');
-    expect(accountRoute({ ready: true, mode: 'none', hasAvatar: false, loaded: false }, '/cloud-consent')).toBeNull();
+    expect(requiredRoute(profile, '/today', { ready: true, mode: 'none' })).toBe('/signin');
+    expect(accountRoute({ ready: true, mode: 'none' }, '/cloud-consent')).toBeNull();
   });
-  test('no avatar goes to create, emergency stays open', () => {
-    const g = { ready: true, mode: 'local' as const, hasAvatar: false, loaded: true };
-    expect(requiredRoute(profile, '/today', g)).toBe('/create');
-    expect(requiredRoute(profile, '/create', g)).toBeNull();
-    expect(requiredRoute(profile, '/emergency', g)).toBeNull();
+  test('emergency and legal pages stay open before consent and sign-in', () => {
+    const g = { ready: true, mode: 'none' as const };
+    for (const p of [profile, { ...profile, consent: null }]) {
+      for (const path of ['/emergency', '/legal/terms', '/legal/privacy']) expect(requiredRoute(p, path, g)).toBeNull();
+    }
   });
-  test('with avatar nothing', () => {
-    expect(requiredRoute(profile, '/today', { ready: true, mode: 'local', hasAvatar: true, loaded: true })).toBeNull();
+  test('no avatar creation step: guest and signed-in users go straight to the app', () => {
+    expect(requiredRoute(profile, '/today', { ready: true, mode: 'local' })).toBeNull();
+    expect(requiredRoute(profile, '/today', { ready: true, mode: 'cloud' })).toBeNull();
   });
 });
 

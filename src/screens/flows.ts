@@ -12,23 +12,21 @@ export const ROUTES = {
   authCallback: '/auth/callback',
   signin: '/signin',
   cloudConsent: '/cloud-consent',
-  create: '/create',
+  legal: '/legal',
   avatar: '/avatar',
 } as const;
 
-/** Бүртгэлийн төлөв (нэвтрэлт, дүр). Ачаалаагүй (ready=false) үед хаалга юу ч хийхгүй. */
+/** Бүртгэлийн төлөв. Ачаалаагүй (ready=false) үед хаалга юу ч хийхгүй. */
 export interface AccountGate {
   ready: boolean;
   mode: 'none' | 'local' | 'cloud';
-  /** Дүр үүсгэсэн эсэх (нэр + төрх хадгалагдсан). */
-  hasAvatar: boolean;
-  /** Бүртгэлийн мэдээлэл ачаалагдсан эсэх (snapshot байгаа). */
-  loaded: boolean;
 }
 
-/** Нэвтрэлтгүй үеийн хаалга: 18+ баталгаа → зөвшөөрөл → апп. Яаралтай дэлгэц үргэлж нээлттэй. */
+/** Хаалга: интро → 16+ баталгаа → зөвшөөрөл → нэвтрэх сонголт → апп. Яаралтай дэлгэц, нөхцөл ба бодлого үргэлж нээлттэй. */
 export function requiredRoute(profile: Profile, currentPath: string, account?: AccountGate): string | null {
   if (currentPath.startsWith(ROUTES.emergency)) return null;
+  // Зөвшөөрөхөөсөө өмнө уншиж чаддаг байна.
+  if (currentPath.startsWith(ROUTES.legal)) return null;
   // Google-ээс буцах хуудас: кодыг солих хүртэл хаалгаар бүү эргүүл (код URL-д л байна).
   if (currentPath.startsWith(ROUTES.authCallback)) return null;
   if (profile.underageAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
@@ -44,19 +42,10 @@ export function requiredRoute(profile: Profile, currentPath: string, account?: A
   return accountRoute(account, currentPath);
 }
 
-/** Зөвшөөрлийн дараа: нэвтрэх сонголт → дүр үүсгэх. Яаралтай дэлгэц, Google-ээс буцах хуудас дээр хөндөхгүй. */
+/** Зөвшөөрлийн дараа: Google эсвэл нэвтрэхгүйгээр турших сонголт. Дүр үүсгэх алхам байхгүй: Amar дүр бүгдэд 1-р шатнаас эхэлнэ. */
 export function accountRoute(account: AccountGate | undefined, currentPath: string): string | null {
-  if (!account || !account.ready) return null;
-  if (account.mode === 'none') {
-    return currentPath === ROUTES.signin || currentPath === ROUTES.cloudConsent ? null : ROUTES.signin;
-  }
-  if (!account.loaded) return null;
-  if (!account.hasAvatar) {
-    return currentPath === ROUTES.create || currentPath === ROUTES.signin || currentPath === ROUTES.cloudConsent
-      ? null
-      : ROUTES.create;
-  }
-  return null;
+  if (!account || !account.ready || account.mode !== 'none') return null;
+  return currentPath === ROUTES.signin || currentPath === ROUTES.cloudConsent ? null : ROUTES.signin;
 }
 
 /** Бичвэр хадгалсны дараа: crisis үг илэрвэл шууд 11 (яаралтай), үгүй бол ердийн зам. */

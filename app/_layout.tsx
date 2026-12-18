@@ -33,9 +33,8 @@ export default function RootLayout() {
   });
 
   const initAccount = useAccount((s) => s.init);
-  const accountReady = useAccount((s) => s.ready);
-  const accountMode = useAccount((s) => s.mode);
-  const snapshot = useAccount((s) => s.snapshot);
+  const ready = useAccount((s) => s.ready);
+  const mode = useAccount((s) => s.mode);
 
   useEffect(() => {
     void load();
@@ -55,16 +54,10 @@ export default function RootLayout() {
     );
   }
 
-  const gate = {
-    ready: accountReady,
-    mode: accountMode,
-    loaded: snapshot !== null,
-    hasAvatar: Boolean(snapshot?.avatar && snapshot.displayName),
-  };
   const redirect =
     !PRO_ENABLED && isProRoute(pathname)
       ? '/today'
-      : pathname === '/' ? null : requiredRoute(profile, pathname, gate);
+      : pathname === '/' ? null : requiredRoute(profile, pathname, { ready, mode });
 
   return (
     <>
@@ -86,7 +79,6 @@ export default function RootLayout() {
         <Stack.Screen name="consent" options={{ headerShown: false }} />
         <Stack.Screen name="signin" options={{ headerShown: false }} />
         <Stack.Screen name="cloud-consent" options={{ headerShown: false }} />
-        <Stack.Screen name="create" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="mood" options={{ headerShown: false }} />
         <Stack.Screen name="exercise" options={{ headerShown: false }} />

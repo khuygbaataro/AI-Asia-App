@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
-import { MascotSays, useMascotStage } from '../src/components/Mascot';
+import { AmarSays } from '../src/components/Amar';
 import { Btn, Card, Chip, H2, Label, LessonScreen, P, Row } from '../src/components/ui';
 import { ui } from '../src/content';
 import { newId } from '../src/db';
@@ -19,7 +19,6 @@ export default function Journal() {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const t = ui.journal;
-  const stage = useMascotStage();
 
   const save = async () => {
     const body = text.trim();
@@ -38,7 +37,7 @@ export default function Journal() {
       progress={text.trim() ? 0.9 : topic ? 0.4 : 0.1}
       onClose={() => router.replace('/today')}
       footer={<Btn testID="journal-save" label={ui.common.save} onPress={save} disabled={!text.trim()} />}
-      prompt={<MascotSays stage={stage} text={t.title} size={84} />}
+      prompt={<AmarSays text={t.title} size={84} />}
     >
       <Label>{t.topicLabel}</Label>
       <Row>

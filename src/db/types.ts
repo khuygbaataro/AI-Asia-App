@@ -13,7 +13,9 @@ export interface Consent {
 
 export interface Profile {
   ageConfirmedAt: string | null;
-  /** "18 хүрээгүй" дарсан бол: дахин ачаалахад ч хаалт хэвээр. */
+  /** 16–17 настай хэрэглэгч асран хамгаалагчийн зөвшөөрөлтэй гэж баталсан цаг. 18+ бол null. */
+  guardianConsentAt?: string | null;
+  /** "16 хүрээгүй" дарсан бол: дахин ачаалахад ч хаалт хэвээр. */
   underageAt?: string | null;
   /** Бүтэн интро үзсэн цаг. null = үзээгүй. Хуучин өгөгдөлд талбар байхгүй (undefined) бол интро харуулахгүй. */
   introSeenAt?: string | null;

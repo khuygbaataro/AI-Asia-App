@@ -97,7 +97,7 @@ export default function CloudConsent() {
         label={t.decline}
         onPress={async () => {
           await startGuest();
-          router.replace('/create');
+          router.replace('/today');
         }}
       />
       <P muted small>

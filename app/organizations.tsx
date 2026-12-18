@@ -39,18 +39,22 @@ function OrgCard({ org }: { org: Organization }) {
           {t.hours}: {org.hours}
         </P>
       ) : null}
-      {org.phone && org.verified ? (
-        <Btn
-          testID={`org-call-${org.id}`}
-          label={`${t.call} ${org.phone}`}
-          onPress={() => void Linking.openURL(telHref(org.phone ?? ''))}
-        />
-      ) : null}
+      {org.teamList || org.verified
+        ? (org.phones ?? []).map((phone) => (
+            <Btn
+              key={phone}
+              testID={`org-call-${org.id}`}
+              label={`${t.call} ${phone}`}
+              onPress={() => void Linking.openURL(telHref(phone))}
+            />
+          ))
+        : null}
       <Row>
-        {org.website ? (
-          <Btn kind="secondary" label={t.website} onPress={() => void Linking.openURL(org.website ?? '')} />
-        ) : null}
-        <Btn kind="ghost" label={`${t.source} (${t.unverified})`} onPress={() => void Linking.openURL(org.sourceUrl)} />
+        {org.facebook ? <Btn kind="secondary" label={t.facebook} onPress={() => void Linking.openURL(org.facebook ?? '')} /> : null}
+        {org.website ? <Btn kind="secondary" label={t.website} onPress={() => void Linking.openURL(org.website ?? '')} /> : null}
+        {org.teamList ? null : (
+          <Btn kind="ghost" label={`${t.source} (${t.unverified})`} onPress={() => void Linking.openURL(org.sourceUrl)} />
+        )}
       </Row>
     </Card>
   );

@@ -17,7 +17,7 @@ const bg = inner('background.svg');
 const fg = inner('foreground.svg');
 
 // Бүтэн icon (iOS, дөрвөлжин, тунгалаггүй): дүрийг том болгоно. Android safe zone-д хамаарахгүй.
-const iconSvg = wrap(bg + `<g transform="translate(0 85)">${zoom(fg, 1.25)}</g>`);
+const iconSvg = wrap(bg + zoom(fg, 1.22));
 writeFileSync(join(src, 'icon.svg'), iconSvg);
 
 function png(svg, file, size = 1024) {
@@ -30,5 +30,6 @@ png(iconSvg, 'icon.png');
 png(wrap(bg), 'android-icon-background.png');
 png(wrap(fg), 'android-icon-foreground.png');
 png(readFileSync(join(src, 'monochrome.svg'), 'utf8'), 'android-icon-monochrome.png');
-png(wrap(zoom(fg, 1.3)), 'splash-icon.png');
+// Splash: интро шиг ногоон дэвсгэр (app.json) дээр цайвар дугуй, дотор нь дүр.
+png(wrap('<circle cx="512" cy="512" r="500" fill="#DCEFE3"/>' + fg), 'splash-icon.png');
 png(iconSvg, 'favicon.png', 48);

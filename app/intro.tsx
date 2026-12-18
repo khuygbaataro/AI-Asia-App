@@ -1,6 +1,6 @@
-// Интро (brand book 2026): какао splash дээр туслах лого (хурууны хээн дотор гэр), эргэн тойронд нь цагираг
+// Интро (brand book v1): үндсэн ногоон дээр Amar дүр, эргэн тойронд нь цагираг
 // долгион шиг аажуухан тэлнэ. Уриа «Амар байна уу?» (Lora Italic) мэндчилгээ болно → хэрэглэгч хариулна →
-// цөцгий цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
+// цайвар цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
 // Хэрэглэгч өөрөө удирдана: хариулах хүртэл таймераар цааш явахгүй. Зөвхөн transform/opacity хөдөлнө.
 // Автомат хэсгийн нийт урт: асуулт хүртэл ~2.4 сек + хариултын дараа ≤3.5 сек.
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FingerprintRipple, RIPPLE_MAX_SCALE } from '../src/components/anim/FingerprintRipple';
-import { Logo } from '../src/components/brand';
+import { Amar } from '../src/components/Amar';
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, EmergencyHeaderButton } from '../src/components/ui';
 import { WelcomeBody } from '../src/components/WelcomeBody';
@@ -144,7 +144,7 @@ export default function Intro() {
         }
         break;
       case 'paper':
-        // Цөцгий дэвсгэр бүрхэж, цаас доороос гарна, агуулга мөр мөрөөр.
+        // Цайвар дэвсгэр бүрхэж, цаас доороос гарна, агуулга мөр мөрөөр.
         anim = Animated.parallel([timing(cover, 1, 900), timing(sheet, 1, 1100, 300), timing(reveal, 1, 1200, 600)]);
         break;
       default:
@@ -197,15 +197,15 @@ export default function Intro() {
             transform: still ? [] : [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
           }}
         >
-          <FingerprintRipple size={logoSize} color={colors.peach} still={still}>
-            {/* PNG нь дөрвөлжин какао дэвсгэртэй: дугуй хэлбэрээр тайрч, ард нь цагираг харагдана. */}
+          <FingerprintRipple size={logoSize} color={colors.accent} still={still}>
+            {/* Brand book-ийн нүүр шиг: ногоон дээр цайвар дугуй, дотор нь дүр. */}
             <View
               accessible
               accessibilityRole="image"
               accessibilityLabel={ui.intro2.sceneLabel}
-              style={{ width: logoSize, height: logoSize, borderRadius: logoSize / 2, overflow: 'hidden' }}
+              style={[s.disc, { width: logoSize, height: logoSize, borderRadius: logoSize / 2 }]}
             >
-              <Logo variant="ger" dark size={logoSize} label={ui.intro2.logoAlt} />
+              <Amar level={8} happy size={Math.round(logoSize * 0.78)} still={still} label={ui.intro2.logoAlt} />
             </View>
           </FingerprintRipple>
         </Animated.View>
@@ -260,6 +260,7 @@ export default function Intro() {
               <WelcomeBody reveal={reveal}>
                 <View style={{ gap: space.md }}>
                   <Btn kind="secondary" label={ui.welcome.ageYes} onPress={() => undefined} />
+                  <Btn kind="secondary" label={ui.welcome.ageTeen} onPress={() => undefined} />
                   <Btn kind="secondary" label={ui.welcome.ageNo} onPress={() => undefined} />
                 </View>
               </WelcomeBody>
@@ -287,8 +288,9 @@ export default function Intro() {
 }
 
 const s = StyleSheet.create({
-  // Brand book: splash = какао дэвсгэр + туслах лого.
+  // Brand book v1-ийн нүүр: үндсэн ногоон дэвсгэр + дүр.
   root: { flex: 1, backgroundColor: colors.dark, alignItems: 'center', overflow: 'hidden' },
+  disc: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignItems: 'center', justifyContent: 'center' },
   name: {
     fontFamily: fonts.black,
@@ -298,7 +300,7 @@ const s = StyleSheet.create({
     marginTop: space.sm,
     letterSpacing: 0.3,
   },
-  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.peach, marginTop: space.xs },
+  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.onDarkMuted, marginTop: space.xs },
   replyBox: { minHeight: 56, marginTop: space.md, paddingHorizontal: space.xl, justifyContent: 'center' },
   reply: { fontFamily: fonts.regular, fontSize: font.lg, lineHeight: 28, color: colors.onDarkMuted, textAlign: 'center' },
   panel: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },
@@ -314,7 +316,6 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  // Какао дээр: цөцгий хүрээ, цөцгий бичвэр (контраст 12:1).
   skip: {
     minHeight: 44,
     minWidth: 96,

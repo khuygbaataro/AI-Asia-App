@@ -1,4 +1,4 @@
-// 01 Тавтай морил + 18+ шалгалт. Интрогийн цаастай ижил харагдана (тасралтгүй шилжилт). 18 хүрээгүй бол 1800-2000-г харуулаад цааш оруулахгүй.
+// 01 Тавтай морил + насны шалгалт (16+, 16–17 нь асран хамгаалагчийн зөвшөөрөлтэй: нөхцөл 2.1–2.3). Интрогийн цаастай ижил харагдана (тасралтгүй шилжилт). 16 хүрээгүй бол 1800-2000-г харуулаад цааш оруулахгүй.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -15,6 +15,12 @@ export default function Welcome() {
   const [underageLocal, setUnderage] = useState(false);
   const underage = underageLocal || Boolean(profile.underageAt);
   const t = ui.welcome;
+
+  const enter = async (guardian: boolean) => {
+    const now = new Date().toISOString();
+    await setProfile({ ...profile, underageAt: null, ageConfirmedAt: now, guardianConsentAt: guardian ? now : null });
+    router.replace('/consent');
+  };
 
   if (underage) {
     return (
@@ -41,11 +47,9 @@ export default function Welcome() {
         testID="age-yes"
         kind="secondary"
         label={t.ageYes}
-        onPress={async () => {
-          await setProfile({ ...profile, underageAt: null, ageConfirmedAt: new Date().toISOString() });
-          router.replace('/consent');
-        }}
+        onPress={() => void enter(false)}
       />
+      <Btn testID="age-teen" kind="secondary" label={t.ageTeen} onPress={() => void enter(true)} />
       <Btn testID="age-no" kind="secondary" label={t.ageNo} onPress={async () => {
           await setProfile({ ...profile, ageConfirmedAt: null, underageAt: new Date().toISOString() });
           setUnderage(true);

@@ -13,7 +13,6 @@ import type {
 } from '../db';
 import { db as defaultDb, emptyData } from '../db';
 import { sampleData } from '../db/sample';
-import { useAccount } from './account';
 import type { StepNumber } from '../economy/rules';
 import type { Activity } from '../psych/habit';
 
@@ -92,12 +91,9 @@ export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
   });
 }
 
-export const useApp = createAppStore(defaultDb, {
-  // Бүртгэлгүй (горим сонгоогүй) бол claimStep юу ч хийхгүй.
-  onStepDone: (step) => {
-    void useAccount.getState().claimStep(step);
-  },
-});
+// Ус (src/amar/rules.ts) утсан дээрх алхмаас тооцогдоно. Хуучин эрдэнийн claimStep-ийг дуудахгүй:
+// хэрэглэгч алхам хийсэн өдрийг үүл рүү илгээх шаардлагагүй болсон.
+export const useApp = createAppStore(defaultDb);
 
 /** Өдрийн 3 алхмын үйлдлүүд: мэдрэмж, дуусгасан дасгал, тэмдэглэл. */
 export function activitiesOf(data: DbData): Activity[] {

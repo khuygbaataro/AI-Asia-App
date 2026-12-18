@@ -6,6 +6,8 @@ import testsJson from '../../content/draft/tests/tests.json';
 import avatarJson from '../../content/draft/avatar.json';
 import proJson from '../../content/draft/pro.json';
 import uiJson from '../../content/draft/ui.json';
+import amarJson from '../../content/draft/amar.json';
+import legalJson from '../../content/draft/legal.json';
 import organizationsJson from '../../content/draft/organizations.json';
 
 import type { TestDef, TestsFile } from '../../_review/src/psych/scoring/types';
@@ -63,20 +65,38 @@ export const avatarText = avatarJson;
 /** Pro горим (өөрийн зургаар хувцас өмсөж үзэх) ноорог текст. */
 export const proText = proJson;
 export type Ui = typeof uiJson;
+/** Amar дүр: шат, хэрэгслийн нэр, дэлгэцийн текст. */
+export const amarText = amarJson;
+
+export type LegalId = 'terms' | 'privacy';
+export interface LegalBlock {
+  type: 'h1' | 'h2' | 'p' | 'li' | 'meta' | 'warn';
+  text: string;
+}
+export interface LegalDoc {
+  heading: string;
+  title: string;
+  blocks: LegalBlock[];
+}
+/** Үйлчилгээний нөхцөл, нууцлалын бодлого (Word эхээс үг үсгээр, scripts/docx_to_legal.py). */
+export const legal = legalJson as { version: string; contactEmail: string; docs: Record<LegalId, LegalDoc> };
 
 export interface Organization {
   id: string;
   name: string;
   type: string;
   description: string;
-  phone?: string;
+  phones?: string[];
   website?: string;
+  facebook?: string;
   address?: string;
   city: string;
   hours?: string;
   free: boolean | null;
   sourceUrl: string;
   verified: boolean;
+  /** Багийн (Нандиа) жагсаалтаас: утсыг харуулна. */
+  teamList?: boolean;
 }
 
 /** Тусламжийн байгууллагын туршилтын жагсаалт (verified:false). */

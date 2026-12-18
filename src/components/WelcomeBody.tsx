@@ -1,9 +1,10 @@
 // Тавтай морил хуудасны агуулга. Интрогийн цаас дээр ижил агуулга мөр мөрөөр зөөлөн гарч ирнэ (reveal).
-// Дээд хэсэг: brand book-ийн босоо lockup (туслах лого «гэр» + «Амар» + уриа). Лого pattern-гүй цэвэр хэсэгт.
+// Дээд хэсэг: Amar дүр + «Амар» + уриа.
 import type { ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import { Logo, Tagline } from './brand';
+import { Amar } from './Amar';
+import { Tagline } from './brand';
 import { Card, H2, P } from './ui';
 import { ui } from '../content';
 import { colors, font, fonts, space } from '../theme';
@@ -28,7 +29,7 @@ function Reveal({ index, reveal, children }: { index: number; reveal?: Animated.
 export function WelcomeHero() {
   return (
     <View style={s.hero}>
-      <Logo variant="ger" size={120} label={ui.intro2.logoAlt} />
+      <Amar level={8} happy size={150} label={ui.intro2.logoAlt} />
       <Text accessibilityRole="header" style={s.name}>
         {ui.appName}
       </Text>
@@ -77,6 +78,6 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: space.xs, paddingTop: space.xs, paddingBottom: space.sm },
   name: { fontFamily: fonts.black, fontSize: font.hero, lineHeight: 50, color: colors.brand, marginTop: space.sm },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.peach, marginTop: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 10 },
   rowText: { flex: 1 },
 });

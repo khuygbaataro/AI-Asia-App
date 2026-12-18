@@ -5,9 +5,9 @@ import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View 
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useReducedMotion } from '../avatar/AvatarView';
 import { avatarText } from '../content';
 import { colors, font, fonts, layout, radius, space } from '../theme';
+import { useReducedMotion } from './motion';
 
 export function fmt(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));

@@ -1,23 +1,23 @@
-// Тохиргоо: бүх өгөгдөл устгах, dev-д жишээ өгөгдөл.
+// Тохиргоо: AI, нөхцөл ба нууцлал, мэдээллээ устгуулах хүсэлт, dev-д жишээ өгөгдөл.
+// «Бүх өгөгдлөө устгах» товчийг туршилтын үед хассан (MOM #11, D11-09). Логик нь src/state/deleteAll.ts-д хэвээр.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useChatPref } from '../../src/ai/chatPrefs';
 import { useAiPref } from '../../src/ai/prefs';
 import { AiBadge } from '../../src/components/AiBadge';
-import { Logo, Tagline } from '../../src/components/brand';
-import { Breathe } from '../../src/components/motion';
-import { Platform, View } from 'react-native';
+import { MyAmar } from '../../src/components/Amar';
+import { fmt } from '../../src/components/avatarUi';
+import { Tagline } from '../../src/components/brand';
+import { Linking, Platform, View } from 'react-native';
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
-import { avatarText, proText, ui } from '../../src/content';
+import { legal, proText, ui } from '../../src/content';
 import { PRO_ENABLED } from '../../src/pro/flag';
-import { deleteAllMyData } from '../../src/state/deleteAll';
 import { useApp } from '../../src/state/store';
 
 export default function Settings() {
   const router = useRouter();
   const loadSample = useApp((s) => s.loadSample);
-  const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const t = ui.settings;
   const aiPref = useAiPref((s) => s.pref);
@@ -30,9 +30,7 @@ export default function Settings() {
   return (
     <Screen title={t.title} draft>
       <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-        <Breathe>
-          <Logo size={120} />
-        </Breathe>
+        <MyAmar size={130} />
         <Tagline size={24} />
       </View>
       <P muted>{t.storageNote}</P>
@@ -88,26 +86,15 @@ export default function Settings() {
       ) : null}
 
       <Card>
-        {confirm ? (
-          <>
-            <H2>{t.deleteConfirmTitle}</H2>
-            <P>{t.deleteConfirmText}</P>
-            <Btn
-              testID="delete-yes"
-              kind="emergency"
-              label={t.deleteYes}
-              onPress={async () => {
-                const res = await deleteAllMyData();
-                if (res === 'deleted') router.replace('/welcome');
-                else setMsg(avatarText.deleteAccount.error);
-              }}
-            />
-            {msg ? <P>{msg}</P> : null}
-            <Btn kind="secondary" label={t.deleteNo} onPress={() => setConfirm(false)} />
-          </>
-        ) : (
-          <Btn testID="delete-all" kind="secondary" label={t.deleteAll} onPress={() => setConfirm(true)} />
-        )}
+        <H2>{t.legalTitle}</H2>
+        <Btn testID="settings-terms" kind="secondary" label={legal.docs.terms.heading} onPress={() => router.push('/legal/terms')} />
+        <Btn testID="settings-privacy" kind="secondary" label={legal.docs.privacy.heading} onPress={() => router.push('/legal/privacy')} />
+      </Card>
+
+      <Card>
+        <H2>{t.dataTitle}</H2>
+        <P small>{fmt(t.dataText, { email: legal.contactEmail })}</P>
+        <Btn testID="settings-data-mail" kind="ghost" label={t.dataButton} onPress={() => void Linking.openURL(`mailto:${legal.contactEmail}`)} />
       </Card>
 
       {__DEV__ ? (

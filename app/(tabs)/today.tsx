@@ -1,29 +1,24 @@
 // 03 Өнөөдөр: гарчгийн самбар, маскот, 3 алхмын зам; өргөн дэлгэцэнд баруун багана.
 // Оноо хасахгүй, streak (дараалсан өдөр) харуулахгүй, алхмыг түгжихгүй.
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useRouter } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { PatternBackdrop, Tagline } from '../../src/components/brand';
+import { Tagline } from '../../src/components/brand';
 import { FadeIn } from '../../src/components/motion';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { inQuietPeriod } from '../../src/ai/chatPrefs';
-import { MascotSays } from '../../src/components/Mascot';
-import { GemChip } from '../../src/components/avatarUi';
+import { WATER_FOR_STEP } from '../../src/amar/rules';
+import { AmarSays, WaterChip, WaterDrop } from '../../src/components/Amar';
+import { fmt } from '../../src/components/avatarUi';
 import { Btn, callHotline, DraftBadge, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
-import { avatarText, moods, ui } from '../../src/content';
-import { earnToastKey } from '../../src/economy';
-import type { EarnToastKey } from '../../src/economy/rules';
-import { useAccount } from '../../src/state/account';
+import { amarText, moods, ui } from '../../src/content';
+import { canCelebrate, useAccount } from '../../src/state/account';
 import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/psych/habit';
 import type { StepKind } from '../../src/psych/habit';
-import { plantStage } from '../../src/psych/plant';
+import { useWater } from '../../src/state/amar';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, font, fonts, layout, moodTint, radius, space } from '../../src/theme';
-
-/** Нэг дор хэд хэдэн шагнал ирвэл хамгийн томыг нь харуулна. */
-const TOAST_PRIORITY: readonly EarnToastKey[] = ['milestone14', 'milestone7', 'milestone3', 'allThree', 'step'];
 
 const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' } as const;
 const STEP_ICON: Record<StepKind, string> = { mood: '🙂', exercise: '🌬️', journal: '✏️' };
@@ -39,23 +34,12 @@ export default function Today() {
   const week = weekProgress(activities, now);
   const total = totalDays(activities);
   const t = ui.today;
-  const snapshot = useAccount((st) => st.snapshot);
-  const celebrate = useAccount((st) => st.celebrate);
-  const lastGains = useAccount((st) => st.lastGains);
-  const clearGains = useAccount((st) => st.clearGains);
+  const water = useWater().left;
   const crisisAt = useAccount((st) => st.crisisAt);
   // Чат зөвхөн вэб дээр. Crisis-ийн дараах нам гүм үед оролтыг нуух (chat дэлгэц өөрөө ч хаалттай).
   const showChat = Platform.OS === 'web' && !inQuietPeriod(crisisAt, now.getTime());
-  const gainKeys = lastGains.map((g) => earnToastKey(g));
-  const toastKey = celebrate ? TOAST_PRIORITY.find((k) => gainKeys.includes(k)) ?? null : null;
-  // Зөвхөн энэ дэлгэц нээлттэй байх үед тоолно (баяр хүргэлтийн дэлгэцийн ард алга болохгүй).
-  useFocusEffect(
-    useCallback(() => {
-      if (lastGains.length === 0) return undefined;
-      const timer = setTimeout(clearGains, 6000);
-      return () => clearTimeout(timer);
-    }, [lastGains, clearGains]),
-  );
+  // Crisis-ийн дараах нам гүм үед урамшууллын самбар харуулахгүй.
+  const showWater = water > 0 && canCelebrate(crisisAt, now.getTime());
   const next = STEP_ORDER.find((k) => !today.has(k));
   const greeting = next
     ? ui.mascot.greetings[now.getDate() % ui.mascot.greetings.length] ?? t.greeting
@@ -69,25 +53,22 @@ export default function Today() {
     <View style={s.main}>
       <View style={s.topRow}>
         <DraftBadge />
-        {snapshot ? <GemChip balance={snapshot.balance} onPress={() => router.push('/avatar')} /> : null}
+        <WaterChip water={water} onPress={() => router.push('/avatar')} />
       </View>
-      {toastKey ? (
-        <View style={s.toast} accessibilityRole="alert">
-          <Text style={s.toastText}>{avatarText.earnToast[toastKey]}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/avatar')} style={s.toastLink}>
-            <Text style={s.toastLinkText}>{avatarText.onboarding.welcome.toShop}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
       <FadeIn>
         <View style={s.hero}>
-          <PatternBackdrop opacity={0.3} />
           <Text style={s.helloText}>{hello}</Text>
           <Tagline size={24} />
           <View style={{ marginTop: space.md }}>
-            <MascotSays stage={plantStage(total)} text={greeting} size={84} />
+            <AmarSays text={greeting} size={104} />
           </View>
+          {showWater ? (
+            <Pressable testID="today-water" accessibilityRole="button" onPress={() => router.push('/avatar')} style={s.waterRow}>
+              <WaterDrop size={22} />
+              <Text style={s.waterText}>{fmt(amarText.ui.toWaterHint, { n: water })}</Text>
+              <Text style={s.link}>{amarText.ui.toWater} ›</Text>
+            </Pressable>
+          ) : null}
         </View>
       </FadeIn>
 
@@ -144,6 +125,12 @@ export default function Today() {
                   <Text style={s.stepTitle}>{t.steps[i]}</Text>
                   <Text style={s.stepHint}>{t.stepsHint[i]}</Text>
                 </View>
+                {done ? null : (
+                  <View style={s.stepWater}>
+                    <WaterDrop size={14} />
+                    <Text style={s.stepWaterText}>+{WATER_FOR_STEP[kind]}</Text>
+                  </View>
+                )}
                 <Text style={[s.stepTag, isNext && s.stepTagNext]}>{done ? t.stepDone : isNext ? t.pathStart : '›'}</Text>
               </Pressable>
             );
@@ -237,17 +224,21 @@ const s = StyleSheet.create({
   side: { gap: space.lg },
   sideWide: { width: 340 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  toast: {
-    backgroundColor: colors.sunSoft,
-    borderWidth: 1.5,
-    borderColor: colors.sun,
+  waterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    marginTop: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.lg,
-    padding: space.md,
-    gap: space.xs,
+    backgroundColor: colors.waterSoft,
   },
-  toastText: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
-  toastLink: { minHeight: 44, justifyContent: 'center' },
-  toastLinkText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary },
+  waterText: { flexGrow: 1, fontFamily: fonts.bold, fontSize: font.sm, color: colors.waterText },
+  stepWater: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  stepWaterText: { fontFamily: fonts.bold, fontSize: 12, color: colors.waterText },
   hero: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,

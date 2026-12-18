@@ -24,7 +24,7 @@ export function memoryStore(): KeyValueStore {
   };
 }
 
-function defaultStore(): KeyValueStore {
+export function defaultStore(): KeyValueStore {
   const g = globalThis as { localStorage?: KeyValueStore };
   try {
     if (g.localStorage) return g.localStorage;

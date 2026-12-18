@@ -9,16 +9,15 @@ import type { AiSuggestion } from '../src/ai/client';
 import { aiAllowed, shouldAskAiConsent, useAiPref } from '../src/ai/prefs';
 import { AiBadge } from '../src/components/AiBadge';
 import { AiConsentCard } from '../src/components/AiConsentCard';
-import { MascotSays } from '../src/components/Mascot';
+import { AmarSays } from '../src/components/Amar';
 import { Btn, Card, DraftBadge, H1, H2, HotlineCard, Label, LessonScreen, P, Scale, Screen } from '../src/components/ui';
 import type { Exercise } from '../src/content';
 import { getExercise, getMood, sources, ui } from '../src/content';
 import { newId } from '../src/db';
 import { exercisesForMood, lastHelpedFor, nextExercise } from '../src/psych/exercises';
-import { dayKey, totalDays } from '../src/psych/habit';
-import { plantStage } from '../src/psych/plant';
+import { dayKey } from '../src/psych/habit';
 import { useAccount } from '../src/state/account';
-import { activitiesOf, useApp } from '../src/state/store';
+import { useApp } from '../src/state/store';
 
 type Phase = 'before' | 'doing' | 'after' | 'another';
 const PROGRESS: Record<Phase, number> = { before: 0.15, doing: 0.5, after: 0.85, another: 1 };
@@ -40,7 +39,6 @@ export default function ExerciseScreen() {
   const moodId = params.moodId ?? latestMood?.moodId ?? null;
   const entryId = params.entryId ?? (params.moodId ? null : latestMood?.id ?? null);
   const mood = moodId ? getMood(moodId) : undefined;
-  const stage = plantStage(totalDays(activitiesOf(data)));
 
   // Эхлэх үеийн "сүүлд тусалсан" дасгалыг тогтоож авна (явцад дараалал солигдохгүй).
   const [lastHelped] = useState(() => (moodId ? lastHelpedFor(moodId, data.exercises) : null));
@@ -190,7 +188,7 @@ export default function ExerciseScreen() {
   return (
     <LessonScreen progress={PROGRESS[phase]} onClose={close} footer={footers[phase]}>
       <DraftBadge />
-      {sentence && phase === 'before' ? <MascotSays stage={stage} text={sentence} size={84} /> : null}
+      {sentence && phase === 'before' ? <AmarSays text={sentence} size={84} /> : null}
 
       <Card>
         <H2>{current.title}</H2>

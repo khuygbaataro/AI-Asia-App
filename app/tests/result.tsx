@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { LineChart } from '../../src/components/charts';
-import { MascotSays, useMascotStage } from '../../src/components/Mascot';
+import { AmarSays } from '../../src/components/Amar';
 import { Accordion, BulletList, Gauge, StepRow } from '../../src/components/ResultParts';
 import { Btn, Card, DraftBadge, H1, H2, HotlineCard, P, Screen, SupportCard } from '../../src/components/ui';
 import { getTest, ui } from '../../src/content';
@@ -38,7 +38,6 @@ export default function TestResultScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const tests = useApp((s) => s.data.tests);
-  const stage = useMascotStage();
   const record = tests.find((r) => r.id === id);
   const test = record ? getTest(record.testId) : undefined;
   const t = ui.result;
@@ -85,7 +84,7 @@ export default function TestResultScreen() {
       {record.risk ? <SupportCard /> : null}
 
       <DraftBadge />
-      {record.risk ? null : <MascotSays stage={stage} text={t.mascotSays} size={88} />}
+      {record.risk ? null : <AmarSays text={t.mascotSays} size={88} />}
       <H1>{test.name}</H1>
       <P muted small>
         {ui.common.notDiagnosis}

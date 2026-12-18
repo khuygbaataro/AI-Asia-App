@@ -5,9 +5,27 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, Card, P } from '../src/components/ui';
-import { ui } from '../src/content';
+import { legal, ui } from '../src/content';
+import type { LegalId } from '../src/content';
 import { useApp } from '../src/state/store';
-import { colors, font, radius, space } from '../src/theme';
+import { colors, font, fonts, radius, space } from '../src/theme';
+
+function ReadLink({ id }: { id: LegalId }) {
+  const router = useRouter();
+  return (
+    <Pressable
+      testID={`read-${id}`}
+      accessibilityRole="link"
+      accessibilityLabel={`${legal.docs[id].heading}: ${ui.consent.read}`}
+      onPress={() => router.push(`/legal/${id}`)}
+      style={s.read}
+    >
+      <Text style={s.readText}>
+        {legal.docs[id].heading}: {ui.consent.read} ›
+      </Text>
+    </Pressable>
+  );
+}
 
 function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -43,7 +61,9 @@ export default function Consent() {
       </Card>
       <P muted>{t.intro}</P>
       <Check label={t.terms} value={terms} onChange={setTerms} />
+      <ReadLink id="terms" />
       <Check label={t.privacy} value={privacy} onChange={setPrivacy} />
+      <ReadLink id="privacy" />
       <Check label={t.sensitive} value={sensitive} onChange={setSensitive} />
       <P muted small>
         {t.draftDocs}
@@ -65,6 +85,8 @@ export default function Consent() {
 }
 
 const s = StyleSheet.create({
+  read: { minHeight: 44, justifyContent: 'center', marginLeft: 24 + space.md, marginTop: -space.sm },
+  readText: { fontFamily: fonts.bold, fontSize: font.md, color: colors.primary, textDecorationLine: 'underline' },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.xs },
   box: {
     width: 24,

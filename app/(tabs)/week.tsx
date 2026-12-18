@@ -11,12 +11,11 @@ import { AiBadge } from '../../src/components/AiBadge';
 import { AiConsentCard } from '../../src/components/AiConsentCard';
 import { BeforeAfter, LineChart, Sparkline } from '../../src/components/charts';
 import { FadeIn } from '../../src/components/motion';
-import { Plant } from '../../src/components/Mascot';
+import { MyAmar } from '../../src/components/Amar';
 import { Btn, Card, H2, P, Screen, StatChip, WeekDots } from '../../src/components/ui';
 import { enabledTests, getMood, ui } from '../../src/content';
 import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSeries, testSeries } from '../../src/psych/growth';
 import { dayKey, totalDays, weekProgress } from '../../src/psych/habit';
-import { plantStage } from '../../src/psych/plant';
 import { gaugesFor } from '../../src/psych/resultText';
 import { useAccount } from '../../src/state/account';
 import { activitiesOf, useApp } from '../../src/state/store';
@@ -77,7 +76,7 @@ export default function Growth() {
 
       <FadeIn>
         <View style={s.hero}>
-          <Plant stage={plantStage(total)} size={92} />
+          <MyAmar size={96} />
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={s.heroTitle}>{t.plantTitle}</Text>
             <P>{total > 0 ? t.totalDays.replace('{n}', String(total)) : t.totalZero}</P>
@@ -182,7 +181,7 @@ export default function Growth() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={s.moodLabel}>{m?.label ?? c.moodId}</Text>
                 <View style={s.track}>
-                  <View style={[s.fill, { width: `${(c.count / maxCount) * 100}%`, backgroundColor: colors.peach }]} />
+                  <View style={[s.fill, { width: `${(c.count / maxCount) * 100}%`, backgroundColor: colors.accent }]} />
                 </View>
               </View>
               <Text style={s.count}>{c.count}</Text>

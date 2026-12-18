@@ -29,7 +29,7 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   return (
     <View style={[s.side, { paddingTop: insets.top + space.xl }]}>
       <View style={s.brand}>
-        <Wordmark size={40} />
+        <Wordmark size={48} />
       </View>
       {state.routes.map((route, i) => {
         const focused = state.index === i;

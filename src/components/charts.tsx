@@ -87,7 +87,7 @@ export function LineChart({
             const area = `${line} L${x(last.i).toFixed(1)} ${y(min)} L${x(first.i).toFixed(1)} ${y(min)} Z`;
             return seg.length > 1 ? (
               <G key={first.i}>
-                <Path d={area} fill={colors.peach} opacity={0.22} />
+                <Path d={area} fill={colors.accent} opacity={0.22} />
                 <Path d={line} stroke={color} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </G>
             ) : null;
@@ -158,7 +158,7 @@ export function BeforeAfter({ before, after, beforeLabel, afterLabel }: { before
   );
   return (
     <View style={{ gap: space.sm }}>
-      {bar(beforeLabel, before, colors.peach)}
+      {bar(beforeLabel, before, colors.accent)}
       {bar(afterLabel, after, colors.primary)}
     </View>
   );

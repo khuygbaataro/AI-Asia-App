@@ -9,7 +9,7 @@ describe('organizations data', () => {
     expect(o.name).toBeTruthy();
     expect(o.description).toBeTruthy();
     expect(o.city).toBeTruthy();
-    expect(['төрийн', 'ТББ', 'их сургууль', 'хувийн', 'утас']).toContain(o.type);
+    expect(['төрийн', 'ТББ', 'их сургууль', 'хувийн', 'утас', 'сэтгэл зүйн төв']).toContain(o.type);
     expect(o.sourceUrl).toMatch(/^https?:\/\//);
     expect(o.verified).toBe(false);
     expect(o.free === null || typeof o.free === 'boolean').toBe(true);
@@ -21,11 +21,24 @@ describe('organizations data', () => {
 
   it('never lists 103 or 108 (only 1800-2000 hotline)', () => {
     for (const o of organizations) {
-      const digits = (o.phone ?? '').replace(/\D/g, '');
-      expect(['103', '108']).not.toContain(digits);
-      expect(JSON.stringify(o)).not.toMatch(/(^|\D)(103|108)(\D|$)/);
+      for (const p of o.phones ?? []) expect(['103', '108']).not.toContain(p.replace(/\D/g, ''));
+      // Хаягийн тоот (ж: «103 тоот») утасны дугаар биш тул хаягаас бусад талбарыг шалгана.
+      expect(JSON.stringify({ ...o, address: undefined })).not.toMatch(/(^|\D)(103|108)(\D|$)/);
     }
   });
+});
+
+describe('team list (Word, 2026-12-18)', () => {
+  const team = organizations.filter((o) => o.teamList);
+  it('has the 13 organizations, each with a dialable phone and a Facebook page', () => {
+    expect(team).toHaveLength(13);
+    for (const o of team) {
+      expect(o.phones?.length).toBeGreaterThan(0);
+      for (const p of o.phones ?? []) expect(telHref(p)).toMatch(/^tel:\d{8}$/);
+      expect(o.facebook).toMatch(/^https:\/\/www\.facebook\.com\/.+/);
+    }
+  });
+  it('the 1800-2000 hotline stays first', () => expect(organizations[0]?.phones).toEqual(['1800-2000']));
 });
 
 describe('organizations filter', () => {

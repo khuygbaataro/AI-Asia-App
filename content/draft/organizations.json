@@ -1,5 +1,5 @@
 {
-  "_note": "Туршилтын жагсаалт. Бүх мэдээлэл verified:false. Дугаар, цагийг эх сурвалжаас шалгаж баталгаажуулна. Эх сурвалжгүй зүйлийг оруулаагүй.",
+  "_note": "teamList: true = Нандиагийн «Байгууллагуудын холбоо барих мэдээлэл.docx» (2026-12-18) жагсаалтаас; утас нь апп дээр харагдана. Бусад нь вэбээс олсон, шалгаагүй тул утсыг нь харуулахгүй. verified: агент утсаар залгаж шалгаагүй тул бүгд false.",
   "draft": true,
   "organizations": [
     {
@@ -7,40 +7,238 @@
       "name": "Сэтгэцийн эрүүл мэндийн мэдээлэл өгөх утас",
       "type": "утас",
       "description": "Утсаар болон онлайн чатаар үнэгүй, нууцлалтай ярилцана. Сэтгэл гутрал, түгшүүр, стресс, өөрийгөө гэмтээх бодолтой үед залгаж болно.",
-      "phone": "1800-2000",
       "website": "https://ncmh.gov.mn",
       "city": "Улаанбаатар",
       "hours": "24 цаг, 7 хоног",
       "free": true,
       "sourceUrl": "https://findahelpline.com/countries/mn",
-      "verified": false
+      "verified": false,
+      "phones": [
+        "1800-2000"
+      ]
     },
     {
       "id": "ncmh",
       "name": "Сэтгэцийн эрүүл мэндийн үндэсний төв",
       "type": "төрийн",
       "description": "Эмчийн үзлэг, оношилгоо, сэтгэлзүйн эмчилгээ (психотерапи), нөхөн сэргээх үйлчилгээ. Зарим үйлчилгээ төлбөртэй. Яаралтай тусламж 24 цаг.",
-      "phone": "70150520",
       "website": "https://ncmh.gov.mn",
-      "address": "Баянзүрх дүүрэг, 34 дүгээр хороо, Шар хадны эцэс",
+      "address": "Баянзүрх дүүрэг, 9-р хороо, Шархад, 50-р гудамж, СЭМҮТ",
       "city": "Улаанбаатар",
       "hours": "Даваа-Баасан 09:00-15:00",
       "free": null,
       "sourceUrl": "https://ncmh.gov.mn",
-      "verified": false
+      "verified": false,
+      "phones": [
+        "7015-0520"
+      ],
+      "facebook": "https://www.facebook.com/profile.php?id=61579108059943",
+      "teamList": true
+    },
+    {
+      "id": "better-together",
+      "name": "Better Together сэтгэл зүйн төв",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7272-9224"
+      ],
+      "facebook": "https://www.facebook.com/profile.php?id=61595010430846",
+      "address": "Сүхбаатар дүүрэг, City Tower, 19 давхар, 1914 тоот",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/profile.php?id=61595010430846",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "national-psychology-center",
+      "name": "Сэтгэл Судлалын Үндэсний Төв",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7732-4233"
+      ],
+      "facebook": "https://www.facebook.com/NationalPsychologyCenter",
+      "address": "Сүхбаатар дүүрэг, 8-р хороо, River Castle Business Apartment, 409 тоот",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/NationalPsychologyCenter",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "mongol-urkh",
+      "name": "Монгол Өрх",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "8014-5145"
+      ],
+      "facebook": "https://www.facebook.com/mongolurkh.mupa",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/mongolurkh.mupa",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "focus-on-the-family",
+      "name": "Focus on the Family Mongolia / Гэр бүл анхаарлын төвд",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "8883-4343"
+      ],
+      "facebook": "https://www.facebook.com/fotfmongolia",
+      "address": "Баянзүрх дүүрэг, 42-р хороо, Сингапур Резиденс, 34Б байр, 2 давхар, 15 тоот",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/fotfmongolia",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "meta",
+      "name": "Мета сэтгэл судлалын хүрээлэн",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "9095-5999"
+      ],
+      "facebook": "https://www.facebook.com/profile.php?id=100043865843703",
+      "address": "Хан-Уул дүүрэг, 15-р хороо, Хайрхан хотхон, 40-р байр, 43 тоот",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/profile.php?id=100043865843703",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "iap",
+      "name": "Хэрэглээний Сэтгэл Судлалын Хүрээлэн (IAP)",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7720-8998"
+      ],
+      "facebook": "https://www.facebook.com/InstituteofAppliedPsychologyMongolia",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/InstituteofAppliedPsychologyMongolia",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "amin-soul",
+      "name": "Amin Soul",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "9559-9577"
+      ],
+      "facebook": "https://www.facebook.com/aminsoulptc",
+      "address": "Хан-Уул дүүрэг",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/aminsoulptc",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "hugmom",
+      "name": "HUGMOM Mongolia",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7509-7700",
+        "8911-1072"
+      ],
+      "facebook": "https://www.facebook.com/hugmom.mongolia",
+      "address": "Хан-Уул дүүрэг, 15-р хороо, Цэнгэлдэх хотхоны 210 байр, 202 тоот (Наадам центрийн урд)",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/hugmom.mongolia",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "psychotherapy-institute",
+      "name": "Сэтгэл заслын хөгжлийн хүрээлэн",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7773-5757"
+      ],
+      "facebook": "https://www.facebook.com/profile.php?id=100078635236945",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/profile.php?id=100078635236945",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "ppc",
+      "name": "PPC – Сэтгэц оношилгоо, сэтгэл зүйн төв",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "7000-2002"
+      ],
+      "facebook": "https://www.facebook.com/PPCMongolian",
+      "address": "Хан-Уул дүүрэг, 15-р хороо, Нарны зам дагуу, Хүүхдийн паркийн урд, Тусгалт төв, 10-р давхар",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/PPCMongolian",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "creative-brain",
+      "name": "Бүтээлч тархи",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "9019-8999"
+      ],
+      "facebook": "https://www.facebook.com/creativebrainmongolia",
+      "address": "Хан-Уул дүүрэг, 20-р хороо, 105-р байр, 103 тоот",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/creativebrainmongolia",
+      "verified": false,
+      "teamList": true
+    },
+    {
+      "id": "arius",
+      "name": "Ариус сэтгэл заслын төв",
+      "type": "сэтгэл зүйн төв",
+      "description": "Ганцаарчилсан сэтгэл зүйн зөвлөгөө өгдөг.",
+      "phones": [
+        "8016-0940",
+        "7012-9594"
+      ],
+      "facebook": "https://www.facebook.com/ariuspsychotherapy",
+      "city": "Улаанбаатар",
+      "free": null,
+      "sourceUrl": "https://www.facebook.com/ariuspsychotherapy",
+      "verified": false,
+      "teamList": true
     },
     {
       "id": "ncav",
       "name": "Хүчирхийллийн эсрэг үндэсний төв",
       "type": "ТББ",
       "description": "Гэр бүлийн болон бэлгийн хүчирхийлэлд өртсөн хүнд сэтгэлзүйн зөвлөгөө, бүлгийн дэмжлэг, мэргэжлийн төвд чиглүүлэх үйлчилгээ үзүүлнэ. Нэг зөвлөгөө ойролцоогоор 40 минут.",
-      "phone": "96490505",
       "website": "https://safefuture.mn/ncav-expansion",
       "city": "Улаанбаатар",
       "hours": "Итгэлтэй утас 24 цаг. Биечлэн Даваа-Баасан 09:00-18:00 (13:00-14:00 завсарлага)",
       "free": null,
       "sourceUrl": "https://safefuture.mn/ncav-expansion",
-      "verified": false
+      "verified": false,
+      "phones": [
+        "96490505"
+      ]
     },
     {
       "id": "youth-lead-mongolia",
