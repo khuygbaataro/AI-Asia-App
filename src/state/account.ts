@@ -4,6 +4,7 @@
 
 import { create } from 'zustand';
 
+import { clearCloudConsent } from '../account/consentStore';
 import type { AccountError, AccountRepo, AccountSnapshot, Gain, RepoResult } from '../account/types';
 import { createLocalAccountRepo } from '../account/localRepo';
 import { createSupabaseAccountRepo } from '../account/supabaseRepo';
@@ -56,6 +57,8 @@ export interface AccountDeps {
   signOut: () => Promise<void>;
   /** Гарах, зөвшөөрөл цуцлахад Pro-гийн утсан дээрх өгөгдлийг (зураг, хэмжээ, AI дүр) цэвэрлэнэ. */
   clearPro?: () => void;
+  /** Гарсны дараа (эсвэл цуцалсны дараа) нэвтрэх хүнээс үүлний зөвшөөрлийг дахин асууна. */
+  clearConsent?: () => void;
   testMode: boolean;
   now: () => number;
 }
@@ -196,6 +199,7 @@ export function createAccountStore(deps: AccountDeps) {
       signOut: async () => {
         if (get().mode === 'cloud') await deps.signOut();
         deps.clearPro?.();
+        deps.clearConsent?.();
         setMode('none');
         set({ snapshot: null, lastGains: [], celebrate: false });
       },
@@ -208,6 +212,7 @@ export function createAccountStore(deps: AccountDeps) {
           await deps.signOut();
         }
         deps.clearPro?.();
+        deps.clearConsent?.();
         setMode('none');
         set({ snapshot: null, lastGains: [], celebrate: false });
         return 'deleted';
@@ -259,6 +264,7 @@ export const useAccount = createAccountStore({
     useProState.getState().clear();
     useProFlow.getState().reset();
   },
+  clearConsent: () => clearCloudConsent(),
   testMode,
   now: () => Date.now(),
 });

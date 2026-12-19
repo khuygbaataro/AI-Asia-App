@@ -42,6 +42,11 @@ export function readCloudConsent(kv: KeyValueStore = fallback): CloudConsentReco
   }
 }
 
+/** Хоёуланг нь зөвшөөрсөн үед л Google руу шилжинэ. */
+export function hasCloudConsent(rec: CloudConsentRecord | null): boolean {
+  return Boolean(rec?.cloudAt && rec.abroadAt);
+}
+
 export function clearCloudConsent(kv: KeyValueStore = fallback): void {
   kv.removeItem(CLOUD_CONSENT_KEY);
 }

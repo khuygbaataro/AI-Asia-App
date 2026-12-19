@@ -1,14 +1,18 @@
-// 02 Нөхцөл ба нууцлал: зөвшөөрөл тус тусдаа. Нэргүй статистик өгөгдмөлөөр унтраалттай.
+// 02 Нөхцөл ба нууцлал: бүх зөвшөөрлийг энд нэг удаа асууна (Google-ээр нэвтрэх үеийн үүлний 2 зөвшөөрөл орно).
+// Зөвшөөрөл бүр тусдаа нүдтэй, өгөгдмөлөөр хоосон. Үүлнийх заавал биш. Нэргүй статистик унтраалттай.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { saveCloudConsent } from '../src/account/consentStore';
+import { Check } from '../src/components/Check';
 import { PaperSheet } from '../src/components/PaperSheet';
-import { Btn, Card, P } from '../src/components/ui';
+import { Btn, Card, H2, P } from '../src/components/ui';
 import { legal, ui } from '../src/content';
 import type { LegalId } from '../src/content';
+import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
-import { colors, font, fonts, radius, space } from '../src/theme';
+import { colors, font, fonts, space } from '../src/theme';
 
 function ReadLink({ id }: { id: LegalId }) {
   const router = useRouter();
@@ -27,29 +31,20 @@ function ReadLink({ id }: { id: LegalId }) {
   );
 }
 
-function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)}
-      style={s.check}
-    >
-      <View style={[s.box, value && s.boxOn]}>{value ? <Text style={s.tick}>✓</Text> : null}</View>
-      <Text style={s.checkLabel}>{label}</Text>
-    </Pressable>
-  );
-}
+const NONE = { terms: false, privacy: false, sensitive: false, cloud: false, abroad: false };
 
 export default function Consent() {
   const router = useRouter();
   const profile = useApp((st) => st.data.profile);
   const setProfile = useApp((st) => st.setProfile);
-  const [terms, setTerms] = useState(false);
-  const [privacy, setPrivacy] = useState(false);
-  const [sensitive, setSensitive] = useState(false);
+  const cloudConfigured = useAccount((st) => st.cloudConfigured);
+  const [c, setC] = useState(NONE);
   const t = ui.consent;
-  const ok = terms && privacy && sensitive;
+  const ok = c.terms && c.privacy && c.sensitive;
+  const all = ok && (!cloudConfigured || (c.cloud && c.abroad));
+  const set = (key: keyof typeof NONE) => (v: boolean) => setC((prev) => ({ ...prev, [key]: v }));
+  const setAll = (v: boolean) =>
+    setC({ terms: v, privacy: v, sensitive: v, cloud: v && cloudConfigured, abroad: v && cloudConfigured });
 
   return (
     <PaperSheet title={t.title}>
@@ -60,19 +55,33 @@ export default function Consent() {
         <P>{t.emergencyLine}</P>
       </Card>
       <P muted>{t.intro}</P>
-      <Check label={t.terms} value={terms} onChange={setTerms} />
+      <Check testID="consent-terms" label={t.terms} value={c.terms} onChange={set('terms')} />
       <ReadLink id="terms" />
-      <Check label={t.privacy} value={privacy} onChange={setPrivacy} />
+      <Check testID="consent-privacy" label={t.privacy} value={c.privacy} onChange={set('privacy')} />
       <ReadLink id="privacy" />
-      <Check label={t.sensitive} value={sensitive} onChange={setSensitive} />
+      <Check testID="consent-sensitive" label={t.sensitive} value={c.sensitive} onChange={set('sensitive')} />
+      {cloudConfigured ? (
+        <Card tone="soft">
+          <H2>{t.cloudTitle}</H2>
+          <P small>{t.cloudText}</P>
+          <Check testID="consent-cloud" label={t.cloud} value={c.cloud} onChange={set('cloud')} />
+          <Check testID="consent-abroad" label={t.abroad} value={c.abroad} onChange={set('abroad')} />
+          <P small muted>
+            {t.cloudSkip}
+          </P>
+        </Card>
+      ) : null}
+      <Check testID="consent-all" strong label={cloudConfigured ? t.allWithCloud : t.all} value={all} onChange={setAll} />
       <Btn
         testID="consent-accept"
         label={t.accept}
         disabled={!ok}
         onPress={async () => {
+          const now = new Date();
+          if (cloudConfigured) saveCloudConsent(c.cloud, c.abroad, now);
           await setProfile({
             ...profile,
-            consent: { terms, privacy, sensitive, analytics: false, at: new Date().toISOString() },
+            consent: { terms: c.terms, privacy: c.privacy, sensitive: c.sensitive, analytics: false, at: now.toISOString() },
           });
           router.replace('/signin');
         }}
@@ -82,20 +91,6 @@ export default function Consent() {
 }
 
 const s = StyleSheet.create({
-  read: { minHeight: 44, justifyContent: 'center', marginLeft: 24 + space.md, marginTop: -space.sm },
+  read: { minHeight: 44, justifyContent: 'center', marginLeft: 26 + space.md, marginTop: -space.sm },
   readText: { fontFamily: fonts.bold, fontSize: font.md, color: colors.primary, textDecorationLine: 'underline' },
-  check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.xs },
-  box: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
-  boxOn: { backgroundColor: colors.primary },
-  tick: { color: colors.onPrimary, fontWeight: '800' },
-  checkLabel: { flex: 1, fontSize: font.md, color: colors.text, lineHeight: 22 },
 });

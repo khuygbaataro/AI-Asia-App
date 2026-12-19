@@ -3,6 +3,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { hasCloudConsent, readCloudConsent } from '../src/account/consentStore';
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, Card, H2, P } from '../src/components/ui';
 import { avatarText } from '../src/content';
@@ -15,6 +16,9 @@ export default function SignIn() {
   const router = useRouter();
   const configured = useAccount((s) => s.cloudConfigured);
   const startGuest = useAccount((s) => s.startGuest);
+  const signIn = useAccount((s) => s.signInWithGoogle);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<'cancelled' | 'error' | null>(null);
   const [note, setNote] = useState(false);
   const [copied, setCopied] = useState(false);
   const t = avatarText.signin;
@@ -24,6 +28,23 @@ export default function SignIn() {
   const guest = async () => {
     await startGuest();
     router.replace('/today');
+  };
+
+  // Зөвшөөрлийг эхний дэлгэцэд (/consent) өгсөн бол дахин асуухгүй, шууд Google руу.
+  const google = async () => {
+    if (!configured) {
+      setNote(true);
+      return;
+    }
+    if (!hasCloudConsent(readCloudConsent())) {
+      router.push('/cloud-consent');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const res = await signIn({ cloud: true, abroad: true });
+    setBusy(false);
+    if (!res.ok) setError(res.error === 'cancelled' ? 'cancelled' : 'error');
   };
 
   const copyLink = async () => {
@@ -66,14 +87,12 @@ export default function SignIn() {
         </Card>
       ) : (
         <>
-          <Btn
-            testID="signin-google"
-            label={t.google}
-            onPress={() => {
-              if (!configured) setNote(true);
-              else router.push('/cloud-consent');
-            }}
-          />
+          <Btn testID="signin-google" label={busy ? t.redirecting : error ? t.retry : t.google} disabled={busy} onPress={() => void google()} />
+          {error ? (
+            <Card tone="support">
+              <P>{error === 'cancelled' ? t.cancelled : t.errorText}</P>
+            </Card>
+          ) : null}
           {note ? (
             <Card tone="soft">
               <P>{t.notConfigured}</P>

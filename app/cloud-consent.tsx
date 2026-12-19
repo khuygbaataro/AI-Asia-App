@@ -1,29 +1,16 @@
-// Үүлэнд хадгалах хоёр тусдаа зөвшөөрөл (өгөгдмөлөөр хоосон). Хоёуланг нь өгвөл л Google руу шилжинэ.
+// Зөвхөн эхний дэлгэцэд (/consent) үүлний зөвшөөрлийг тэмдэглээгүй хүнд гарна.
+// Үүлэнд хадгалах хоёр тусдаа зөвшөөрөл (өмнө нь тэмдэглэснээс бусад нь хоосон). Хоёуланг нь өгвөл л Google руу шилжинэ.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { saveCloudConsent } from '../src/account/consentStore';
+import { readCloudConsent, saveCloudConsent } from '../src/account/consentStore';
+import { Check } from '../src/components/Check';
 import { PaperSheet } from '../src/components/PaperSheet';
 import { Btn, Card, H2, P } from '../src/components/ui';
 import { avatarText } from '../src/content';
 import { useAccount } from '../src/state/account';
-import { colors, font, radius, space } from '../src/theme';
-
-function Check({ label, value, onChange, testID }: { label: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)}
-      style={s.check}
-    >
-      <View style={[s.box, value && s.boxOn]}>{value ? <Text style={s.tick}>✓</Text> : null}</View>
-      <Text style={s.checkLabel}>{label}</Text>
-    </Pressable>
-  );
-}
+import { space } from '../src/theme';
 
 function List({ items }: { items: string[] }) {
   return (
@@ -41,8 +28,8 @@ export default function CloudConsent() {
   const router = useRouter();
   const signIn = useAccount((st) => st.signInWithGoogle);
   const startGuest = useAccount((st) => st.startGuest);
-  const [cloud, setCloud] = useState(false);
-  const [abroad, setAbroad] = useState(false);
+  const [cloud, setCloud] = useState(() => Boolean(readCloudConsent()?.cloudAt));
+  const [abroad, setAbroad] = useState(() => Boolean(readCloudConsent()?.abroadAt));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'cancelled' | 'error' | null>(null);
   const t = avatarText.consent;
@@ -103,20 +90,3 @@ export default function CloudConsent() {
     </PaperSheet>
   );
 }
-
-const s = StyleSheet.create({
-  check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm, minHeight: 44 },
-  box: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
-  boxOn: { backgroundColor: colors.primary },
-  tick: { color: colors.onPrimary, fontWeight: '800' },
-  checkLabel: { flex: 1, fontSize: font.md, color: colors.text, lineHeight: 22 },
-});
