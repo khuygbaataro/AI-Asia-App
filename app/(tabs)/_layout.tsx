@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Wordmark } from '../../src/components/brand';
 import type { TabIconName } from '../../src/components/tabIcons';
 import { TabGlyph } from '../../src/components/tabIcons';
-import { EmergencyHeaderButton } from '../../src/components/ui';
+import { PopIn, useReducedMotion } from '../../src/components/motion';
+import { EmergencyHeaderButton, pressEase } from '../../src/components/ui';
 import { avatarText, ui } from '../../src/content';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
@@ -16,8 +17,14 @@ const WIDE = 900;
 function icon(name: TabIconName) {
   function TabIcon({ focused }: { focused: boolean }) {
     return (
-      <View style={[s.pill, focused && s.pillOn]}>
-        <TabGlyph name={name} color={focused ? colors.primary : colors.muted} />
+      <View style={[s.pill, pressEase, focused && s.pillOn]}>
+        {focused ? (
+          <PopIn>
+            <TabGlyph name={name} color={colors.primary} />
+          </PopIn>
+        ) : (
+          <TabGlyph name={name} color={colors.muted} />
+        )}
       </View>
     );
   }
@@ -42,7 +49,7 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
             onPress={() => {
               if (!focused) navigateToTab(route.key);
             }}
-            style={({ pressed }) => [s.item, focused && s.itemOn, pressed && !focused && s.itemHover]}
+            style={({ pressed }) => [s.item, pressEase, focused && s.itemOn, pressed && !focused && s.itemHover]}
           >
             <TabGlyph name={(route.name as TabIconName)} color={focused ? colors.primary : colors.muted} />
             <Text style={[s.itemText, focused && s.itemTextOn]}>{title}</Text>
@@ -55,10 +62,12 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   const wide = useWindowDimensions().width >= WIDE;
+  const reduced = useReducedMotion();
   return (
     <Tabs
       tabBar={wide ? (props) => <SideBar {...props} /> : undefined}
       screenOptions={{
+        animation: reduced ? 'none' : 'fade',
         tabBarPosition: wide ? 'left' : 'bottom',
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.bg },

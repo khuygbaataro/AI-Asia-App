@@ -1,11 +1,12 @@
 // 03 Өнөөдөр: гарчгийн самбар, маскот, 3 алхмын зам; өргөн дэлгэцэнд баруун багана.
 // Оноо хасахгүй, streak (дараалсан өдөр) харуулахгүй, алхмыг түгжихгүй.
 import { useRouter } from 'expo-router';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Tagline } from '../../src/components/brand';
-import { FadeIn } from '../../src/components/motion';
+import { Sprig } from '../../src/components/decor';
+import { FadeIn, PopIn } from '../../src/components/motion';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { inQuietPeriod } from '../../src/ai/chatPrefs';
@@ -13,7 +14,7 @@ import { WATER_FOR_STEP } from '../../src/amar/rules';
 import { AmarSays, WaterChip, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
 import { MoodFace } from '../../src/components/MoodFace';
-import { Btn, callHotline, H2, P, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
+import { Btn, callHotline, H2, P, pressEase, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
 import { amarText, moods, ui } from '../../src/content';
 import { canCelebrate, useAccount } from '../../src/state/account';
 import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/psych/habit';
@@ -26,9 +27,17 @@ import { colors, font, fonts, layout, moodTint, radius, space } from '../../src/
 const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' } as const;
 const STEP_ICON: Record<StepKind, string> = { mood: '🙂', exercise: '🌬️', journal: '✏️' };
 const WIDE = 1000;
+/** Нээгдсэний дараа сул үед урьдчилж бэлдэх табууд: анх дарахад хүлээлгүй гарна. */
+const NEXT_TABS = ['/avatar', '/week', '/tests', '/settings'] as const;
+const PREPARE_AFTER_MS = 900;
+const PREPARE_GAP_MS = 250;
 
 export default function Today() {
   const router = useRouter();
+  useEffect(() => {
+    const timers = NEXT_TABS.map((href, i) => setTimeout(() => router.prefetch(href), PREPARE_AFTER_MS + i * PREPARE_GAP_MS));
+    return () => timers.forEach(clearTimeout);
+  }, [router]);
   const wide = useWindowDimensions().width >= WIDE;
   const data = useApp((s) => s.data);
   const now = new Date();
@@ -73,6 +82,7 @@ export default function Today() {
       </View>
       <FadeIn>
         <View style={s.hero}>
+          <Sprig size={wide ? 92 : 58} style={s.heroSprig} />
           <Text style={s.helloText}>{hello}</Text>
           <Tagline size={24} />
           <View style={{ marginTop: space.md }}>
@@ -88,34 +98,35 @@ export default function Today() {
         </View>
       </FadeIn>
 
-      <FadeIn delay={80}>
+      <FadeIn delay={50}>
         <View style={s.card}>
           <H2>{t.checkinTitle}</H2>
           <P muted small>
             {t.checkinHint}
           </P>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.moodRow}>
-            {moods.map((m) => (
-              <Pressable
-                key={m.id}
-                accessibilityRole="button"
-                accessibilityLabel={m.label}
-                testID={`quick-${m.id}`}
-                onPress={() => void quickMood(m.id)}
-                style={({ pressed }) => [s.moodChip, { backgroundColor: moodTint[m.id], opacity: pressed ? 0.8 : 1 }]}
-              >
-                <MoodFace id={m.id} size={64} />
-                <Text style={s.moodLabel} numberOfLines={2}>
-                  {m.label}
-                </Text>
-              </Pressable>
+            {moods.map((m, i) => (
+              <FadeIn key={m.id} delay={60 + Math.min(i, 5) * 35}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={m.label}
+                  testID={`quick-${m.id}`}
+                  onPress={() => void quickMood(m.id)}
+                  style={({ pressed }) => [s.moodChip, pressEase, { backgroundColor: moodTint[m.id], transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+                >
+                  <MoodFace id={m.id} size={64} />
+                  <Text style={s.moodLabel} numberOfLines={2}>
+                    {m.label}
+                  </Text>
+                </Pressable>
+              </FadeIn>
             ))}
           </ScrollView>
           <Btn kind="secondary" label={t.checkinMore} onPress={() => router.push('/mood')} />
         </View>
       </FadeIn>
 
-      <FadeIn delay={160}>
+      <FadeIn delay={100}>
         <View style={s.card}>
           <View style={s.cardHead}>
             <H2>{t.stepsTitle}</H2>
@@ -132,10 +143,16 @@ export default function Today() {
                 accessibilityLabel={`${t.steps[i]}${done ? `, ${t.stepDone}` : ''}`}
                 testID={`step-${kind}`}
                 onPress={() => router.push(STEP_ROUTES[kind])}
-                style={({ pressed }) => [s.step, isNext && s.stepNext, done && s.stepDone, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [s.step, pressEase, isNext && s.stepNext, done && s.stepDone, pressed && { opacity: 0.85 }]}
               >
                 <View style={[s.stepIconWrap, done && s.stepIconDone, isNext && s.stepIconNext]}>
-                  <Text style={s.stepIcon}>{done ? '✓' : STEP_ICON[kind]}</Text>
+                  {done ? (
+                    <PopIn>
+                      <Text style={s.stepIcon}>✓</Text>
+                    </PopIn>
+                  ) : (
+                    <Text style={s.stepIcon}>{STEP_ICON[kind]}</Text>
+                  )}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.stepTitle}>{t.steps[i]}</Text>
@@ -161,7 +178,7 @@ export default function Today() {
 
   const side = (
     <View style={[s.side, wide && s.sideWide]}>
-      <FadeIn delay={240}>
+      <FadeIn delay={150}>
         <Pressable accessibilityRole="button" testID="today-growth" onPress={() => router.push('/week')} style={s.card}>
           <View style={s.cardHead}>
             <H2>{t.growthTitle}</H2>
@@ -177,7 +194,7 @@ export default function Today() {
           </P>
         </Pressable>
       </FadeIn>
-      <FadeIn delay={320}>
+      <FadeIn delay={200}>
         <Pressable accessibilityRole="button" testID="today-tests" onPress={() => router.push('/tests')} style={s.card}>
           <View style={s.cardHead}>
             <H2>{t.testsTitle}</H2>
@@ -262,6 +279,7 @@ const s = StyleSheet.create({
     padding: space.lg,
     overflow: 'hidden',
   },
+  heroSprig: { position: 'absolute', top: 4, right: 4 },
   helloText: { fontFamily: fonts.black, fontSize: font.xxl, color: colors.heading, lineHeight: 40 },
   card: {
     backgroundColor: colors.card,

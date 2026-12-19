@@ -2,7 +2,7 @@
 // Хөдөлгөөн (brand book 7): idle ±6 px / 3.2 сек, шат ахихад 0.85 → 1.1 → 1 / 0.7 сек. «Хөдөлгөөн багасгах» үед огт хөдлөхгүй.
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { amarSvg, CANVAS, itemSvg } from '../amar/compose';
 import type { ItemId, Worn } from '../amar/rules';
@@ -10,12 +10,14 @@ import { amarText } from '../content';
 import { useAmar } from '../state/amar';
 import { colors, font, fonts, radius, space } from '../theme';
 import { fmt } from './avatarUi';
-import { useReducedMotion } from './motion';
+import { ArtSvg } from './ArtSvg';
+import { Loop, makeLoop, useReducedMotion } from './motion';
 
 const native = Platform.OS !== 'web';
 const IDLE_MS = 3200;
-/** Brand book-ийн гол дэлгэцийн хэмжээ 200 px дээр ±6 px. Жижиг дүрд хувь тэнцүү багасна. */
-const IDLE_PX_AT_200 = 6;
+/** Brand book: 200 px өргөнд 6 px = өргөний 3%. crop биш үед өндөр нь 1.1 дахин тул хувь нь бага. */
+const IDLE_CROP = makeLoop({}, { translateY: -3 }, IDLE_MS / 2);
+const IDLE_FULL = makeLoop({}, { translateY: (-3 * CANVAS.w) / CANVAS.h }, IDLE_MS / 2);
 
 function useUid(prefix: string): string {
   return `${prefix}${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -50,22 +52,7 @@ export function Amar({
 }) {
   const uid = useUid('am');
   const reduced = useReducedMotion();
-  const calm = reduced || Boolean(still);
-  const [bob] = useState(() => new Animated.Value(0));
   const [pop] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    if (calm) {
-      bob.setValue(0);
-      return undefined;
-    }
-    const half = { duration: IDLE_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: native };
-    const loop = Animated.loop(
-      Animated.sequence([Animated.timing(bob, { toValue: 1, ...half }), Animated.timing(bob, { toValue: 0, ...half })]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [bob, calm]);
 
   useEffect(() => {
     if (!popKey || reduced) return undefined;
@@ -84,7 +71,6 @@ export function Amar({
 
   const xml = useMemo(() => amarSvg({ level, worn, happy, uid, crop }), [level, worn, happy, uid, crop]);
   const height = crop ? size : (size * CANVAS.h) / CANVAS.w;
-  const rise = -(IDLE_PX_AT_200 * size) / 200;
   return (
     <Animated.View
       accessible
@@ -93,10 +79,12 @@ export function Amar({
       style={{
         width: size,
         height,
-        transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, rise] }) }, { scale: pop }],
+        transform: [{ scale: pop }],
       }}
     >
-      <SvgXml xml={xml} width={size} height={height} />
+      <Loop spec={crop ? IDLE_CROP : IDLE_FULL} still={still}>
+        <ArtSvg xml={xml} width={size} height={height} />
+      </Loop>
     </Animated.View>
   );
 }
@@ -112,7 +100,7 @@ export function AmarItemIcon({ id, width, height }: { id: ItemId; width: number;
   const xml = useMemo(() => itemSvg(id, uid), [id, uid]);
   return (
     <View pointerEvents="none" style={{ width, height }}>
-      <SvgXml xml={xml} width={width} height={height} />
+      <ArtSvg xml={xml} width={width} height={height} />
     </View>
   );
 }

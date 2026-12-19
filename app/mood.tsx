@@ -52,9 +52,10 @@ export default function MoodScreen() {
       prompt={<AmarSays text={ui.mood.title} size={84} />}
     >
       <Grid>
-        {moods.map((m) => (
+        {moods.map((m, i) => (
           <MoodTile
             key={m.id}
+            order={i}
             mood={m}
             selected={picked === m.id}
             dimmed={picked !== null && picked !== m.id}

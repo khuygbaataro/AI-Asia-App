@@ -3,9 +3,6 @@
 import { useRouter } from 'expo-router';
 import { createElement, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
   Image,
   Platform,
   Pressable,
@@ -27,26 +24,11 @@ import type { FitPreference, Measurements } from '../pro/measurements';
 import { parseMeasurements } from '../pro/measurements';
 import { preparePhoto } from '../pro/photo';
 import { colors, depth, font, fonts, radius, space } from '../theme';
+import { Loop, makeLoop } from './motion';
 import { Btn, Chip, H2, P } from './ui';
 
 export function fmtPro(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
-}
-
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => {
-      if (alive) setReduced(v);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduced;
 }
 
 // ---------- Жижиг блокууд ----------
@@ -157,27 +139,13 @@ export function PhotoPicker({
 
 // ---------- Хүлээлт: амьсгалах дугуй ----------
 
+const ORB = makeLoop({}, { scaleX: 1.18, scaleY: 1.18 }, 3200);
+
 export function BreathingLoader({ title, text, extra }: { title: string; text: string; extra?: string }) {
-  const reduced = useReducedMotion();
-  const [scale] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    if (reduced) {
-      scale.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.18, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduced, scale]);
   return (
     <View style={s.loader} accessibilityRole="progressbar" accessibilityLabel={title}>
       <View style={s.orbWrap}>
-        <Animated.View style={[s.orb, { transform: [{ scale }] }]} />
+        <Loop spec={ORB} style={s.orb} />
         <View style={s.orbCore} />
       </View>
       <H2>{title}</H2>

@@ -1,25 +1,53 @@
 // UI блокууд: тод, бөөрөнхий, "3D" товч ба хавтан. Өнгө, фонт бүгд src/theme-ээс.
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import type { ViewStyle } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { ui } from '../content';
 import { colors, depth, font, fonts, layout, radius, space } from '../theme';
+import { Sprig } from './decor';
+import { BarFill, PageIn } from './motion';
+
+/** Вэб: товч, хавтан дарахад өнгө, байрлал нь огцом биш зөөлөн солигдоно (120 мс). Утсан дээр үл тооно. */
+export const pressEase = (
+  Platform.OS === 'web'
+    ? { transitionProperty: 'transform, background-color, border-color, opacity', transitionDuration: '120ms', transitionTimingFunction: 'ease-out' }
+    : {}
+) as ViewStyle;
 
 // ---------- Дэлгэцийн хүрээ ----------
 
-export function Screen({ title, children }: { title?: string; children: ReactNode }) {
+export function Screen({ title, children, instant }: { title?: string; children: ReactNode; /** Яаралтай дэлгэц: шилжилт, чимэглэлгүй шууд. */ instant?: boolean }) {
   return (
     <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
-      <View style={s.inner}>
-        {title ? <H1>{title}</H1> : null}
-        {children}
-      </View>
+      {instant ? (
+        <View style={s.inner}>
+          {title ? <H1>{title}</H1> : null}
+          {children}
+        </View>
+      ) : (
+        <PageIn style={s.inner}>
+          {title ? (
+            <View style={s.titleRow}>
+              <View style={{ flex: 1 }}>
+                <H1>{title}</H1>
+              </View>
+              <Sprig size={48} />
+            </View>
+          ) : null}
+          {children}
+        </PageIn>
+      )}
     </ScrollView>
   );
 }
+
+/** Сүүлийн «хичээл» дэлгэцийн ахиц: дараагийн дэлгэцийн зурвас тэндээс үргэлжилнэ. */
+const lesson = { last: 0 };
 
 /**
  * "Хичээл" маягийн дэлгэц: дээр хаах товч + ахицын зурвас + яаралтай товч,
@@ -41,6 +69,10 @@ export function LessonScreen({
 }) {
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= 700;
+  const [from] = useState(() => Math.min(lesson.last, progress));
+  useEffect(() => {
+    lesson.last = progress >= 1 ? 0 : progress;
+  }, [progress]);
   return (
     <View style={[s.lesson, { paddingTop: insets.top }]}>
       <View style={s.lessonTop}>
@@ -49,16 +81,16 @@ export function LessonScreen({
             <Text style={s.close}>✕</Text>
           </Pressable>
           <View style={{ flex: 1 }}>
-            <ProgressBar value={progress} />
+            <ProgressBar value={progress} from={from} />
           </View>
           <EmergencyHeaderButton />
         </View>
       </View>
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
-        <View style={s.inner}>
+        <PageIn style={s.inner}>
           {prompt}
           {children}
-        </View>
+        </PageIn>
       </ScrollView>
       {footer ? (
         <View style={[s.footer, { paddingBottom: insets.bottom + space.lg }]}>
@@ -121,6 +153,7 @@ export function Btn({
       disabled={disabled}
       style={({ pressed }) => [
         s.btn,
+        pressEase,
         {
           backgroundColor: disabled ? colors.dotOff : c.bg,
           borderColor: disabled ? colors.dotOff : (c.border ?? c.bg),
@@ -167,6 +200,7 @@ export function Tile({
       onPress={onPress}
       style={({ pressed }) => [
         s.tile,
+        pressEase,
         half && s.tileHalf,
         compact && s.tileCompact,
         number !== undefined && s.tileNumbered,
@@ -244,6 +278,7 @@ export function Scale({
             onPress={() => onChange(n)}
             style={({ pressed }) => [
               s.scaleItem,
+              pressEase,
               value === n && s.tileOn,
               { borderBottomWidth: pressed ? 2 : depth.tile + 2 },
             ]}
@@ -263,13 +298,13 @@ export function Scale({
   );
 }
 
-export function ProgressBar({ value }: { value: number }) {
+export function ProgressBar({ value, from = 0 }: { value: number; from?: number }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <View style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-      <View style={[s.barFill, { width: `${pct}%` }]}>
+      <BarFill value={pct} from={Math.max(0, Math.min(1, from)) * 100} style={s.barFill}>
         <View style={s.barShine} />
-      </View>
+      </BarFill>
     </View>
   );
 }
@@ -302,7 +337,7 @@ export function HotlineCard() {
       <P muted small>
         {ui.hotline.subtitle}
       </P>
-      <Btn kind="emergency" label={`${ui.common.call} ${PRIMARY_HOTLINE.display}`} onPress={callHotline} />
+      <Btn kind="emergency" label={ui.common.callTo.replace('{n}', PRIMARY_HOTLINE.display)} onPress={callHotline} />
     </Card>
   );
 }
@@ -318,7 +353,7 @@ export function SupportCard({ onContinue }: { onContinue?: () => void }) {
       <P muted small>
         {ui.hotline.title} · {ui.hotline.subtitle}
       </P>
-      <Btn kind="emergency" label={`${ui.common.call} ${PRIMARY_HOTLINE.display}`} onPress={callHotline} />
+      <Btn kind="emergency" label={ui.common.callTo.replace('{n}', PRIMARY_HOTLINE.display)} onPress={callHotline} />
       <Btn kind="secondary" label={ui.support.toEmergency} onPress={() => router.push('/emergency')} />
       {onContinue ? <Btn kind="ghost" label={ui.support.continueTest} onPress={onContinue} /> : null}
     </Card>
@@ -355,6 +390,7 @@ export function WeekDots({ done, todayIndex, labels }: { done: boolean[]; todayI
 }
 
 const s = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   scroll: { flex: 1, backgroundColor: colors.bg },
   scrollContent: { padding: space.lg, paddingBottom: space.xxl * 2 },
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },

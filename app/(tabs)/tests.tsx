@@ -40,7 +40,7 @@ export default function TestsList() {
         const first = allSeries.length === 1 ? allSeries[0] : undefined;
         const gauges = last ? gaugesFor(last.result) : [];
         return (
-          <FadeIn key={test.id} delay={idx * 70}>
+          <FadeIn key={test.id} delay={idx * 45}>
             <Pressable
               accessibilityRole="button"
               testID={`test-${test.id}`}

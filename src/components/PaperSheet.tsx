@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageIn } from './motion';
 import { EmergencyHeaderButton, H1 } from './ui';
 import { layout, paper, radius, space } from '../theme';
 
@@ -42,10 +43,18 @@ export function PaperSheet({
       ) : null}
       <View style={s.sheet}>
         <ScrollView contentContainerStyle={s.content}>
-          <View style={s.inner}>
-            {title ? <H1>{title}</H1> : null}
-            {children}
-          </View>
+          {/* Гарчиггүй цаас (интро → тавтай морил) нэг цаас болж үргэлжилдэг тул дахин хөдөлгөхгүй. */}
+          {title && backdrop ? (
+            <PageIn style={s.inner}>
+              <H1>{title}</H1>
+              {children}
+            </PageIn>
+          ) : (
+            <View style={s.inner}>
+              {title ? <H1>{title}</H1> : null}
+              {children}
+            </View>
+          )}
         </ScrollView>
         <View pointerEvents="none" style={[s.roll, s.rollTop]} />
         <View pointerEvents="none" style={[s.roll, s.rollBottom]} />

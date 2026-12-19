@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MoodFace } from '../src/components/MoodFace';
-import { Breathe, FadeIn, SlideIn } from '../src/components/motion';
+import { Breathe, FadeIn, PopIn, SlideIn } from '../src/components/motion';
 import { SoftCta } from '../src/components/SoftCta';
 import { Btn, H1, HotlineCard, LessonScreen, P, Scale, Screen } from '../src/components/ui';
 import { getMood, ui } from '../src/content';
@@ -159,9 +159,11 @@ export default function ExerciseScreen() {
             <Text style={s.chipText}>{mood.label}</Text>
             {entryId ? <Text style={s.chipLink}>{t.changeMood}</Text> : null}
           </Pressable>
-          <Breathe amount={0.05}>
-            <MoodFace id={mood.id} size={160} />
-          </Breathe>
+          <PopIn>
+            <Breathe amount={0.05}>
+              <MoodFace id={mood.id} size={160} />
+            </Breathe>
+          </PopIn>
           <Text accessibilityRole="header" style={s.title}>
             {current.title}
           </Text>
@@ -196,7 +198,9 @@ export default function ExerciseScreen() {
 
       {phase === 'rate' ? (
         <SlideIn key="rate" style={[s.center, full]}>
-          <MoodFace id="taivan" size={140} />
+          <PopIn>
+            <MoodFace id="taivan" size={140} />
+          </PopIn>
           <Text accessibilityRole="header" style={s.title}>
             {t.helpedQuestion}
           </Text>

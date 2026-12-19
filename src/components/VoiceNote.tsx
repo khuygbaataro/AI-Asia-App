@@ -8,12 +8,13 @@ import { MAX_RECORD_MS, startRecording, transcribe, useVoicePref, voiceSupported
 import { ui } from '../content';
 import { colors, font, fonts, radius, space } from '../theme';
 import { AiBadge } from './AiBadge';
+import { isOffline } from '../pwa';
 import { Breathe } from './motion';
 import { Btn, Card, H2, P } from './ui';
 
 const t = ui.journal.voice;
 type Phase = 'idle' | 'consent' | 'opening' | 'recording' | 'working';
-type Note = 'added' | 'noMic' | 'empty' | 'error' | 'off' | null;
+type Note = 'added' | 'noMic' | 'empty' | 'error' | 'offline' | 'off' | null;
 
 function Mic({ color }: { color: string }) {
   return (
@@ -50,6 +51,12 @@ export function VoiceNote({ onText, onBusy }: { onText: (text: string) => void; 
   };
 
   const open = async () => {
+    // Интернэтгүй бол бичүүлээд алдуулахгүй: эхэлж хэлнэ.
+    if (isOffline()) {
+      setNote('offline');
+      setPhase('idle');
+      return;
+    }
     setNote(null);
     setPhase('opening');
     try {

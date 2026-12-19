@@ -15,7 +15,7 @@ export default function Emergency() {
     markCrisis();
   }, [markCrisis]);
   return (
-    <Screen title={t.title}>
+    <Screen instant title={t.title}>
       <P>{t.text}</P>
       <HotlineCard />
       <P muted small>

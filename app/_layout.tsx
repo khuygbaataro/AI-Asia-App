@@ -1,19 +1,19 @@
-import { Lora_500Medium_Italic } from '@expo-google-fonts/lora';
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/nunito';
+// Фонт бүрийг тусад нь: багцаар импортолбол хэрэглэдэггүй 19 файл нэмж татагдана.
+import { Lora_500Medium_Italic } from '@expo-google-fonts/lora/500Medium_Italic';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Wordmark } from '../src/components/brand';
 import { EmergencyHeaderButton } from '../src/components/ui';
 import { ui } from '../src/content';
 import { isProRoute, PRO_ENABLED } from '../src/pro/flag';
+import { registerOffline } from '../src/pwa';
 import { requiredRoute } from '../src/screens/flows';
 import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
@@ -39,6 +39,9 @@ export default function RootLayout() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Аппын файлыг төхөөрөмжид хадгална: дараа нь интернэтгүй нээгдэнэ.
+  useEffect(registerOffline, []);
 
   // Бүртгэлийн горим (үүл / локал) уншина. Хүлээхгүй: сэтгэлзүйн хэсэг, яаралтай дэлгэц үүнээс хамаарахгүй.
   useEffect(() => {
@@ -70,7 +73,11 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.heading,
           headerTitleStyle: { fontFamily: fonts.black, color: colors.brand },
-          headerRight: () => <EmergencyHeaderButton />,
+          headerRight: () => (
+            <View style={{ paddingRight: Platform.OS === 'web' ? 16 : 0 }}>
+              <EmergencyHeaderButton />
+            </View>
+          ),
           contentStyle: { backgroundColor: colors.bg },
         }}
       >

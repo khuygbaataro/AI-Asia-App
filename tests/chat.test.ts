@@ -602,7 +602,7 @@ describe('crisis харагдац', () => {
   it('crisis: 1800-2000, залгах товч, яаралтай дэлгэц, crisis текст', () => {
     const text = collectText(ChatCrisisView({ crisis: true, onEmergency: () => undefined }), expand).join(' ');
     expect(text).toContain('1800-2000');
-    expect(text).toContain(`${ui.common.call} 1800-2000`);
+    expect(text).toContain('1800-2000 руу залгах');
     expect(text).toContain(ui.chat.toEmergency);
     expect(text).toContain(ui.chat.crisisText);
   });

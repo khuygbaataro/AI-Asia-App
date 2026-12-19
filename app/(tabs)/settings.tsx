@@ -33,6 +33,7 @@ export default function Settings() {
         <Tagline size={24} />
       </View>
       <P muted>{t.storageNote}</P>
+      {Platform.OS === 'web' ? <P muted>{t.offlineNote}</P> : null}
 
       {PRO_ENABLED ? (
         <Card>

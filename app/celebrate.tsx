@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MyAmar, WaterChip } from '../src/components/Amar';
+import { FallingLeaves } from '../src/components/decor';
+import { FadeIn, PopIn } from '../src/components/motion';
 import { Btn, Card, HotlineCard, P, WeekDots } from '../src/components/ui';
 import { amarText, ui } from '../src/content';
 import { dayKey, STEP_ORDER, stepsOn, weekProgress } from '../src/psych/habit';
@@ -32,47 +34,54 @@ export default function Celebrate() {
   const calm = !canCelebrate(crisisAt, now.getTime());
 
   return (
-    <ScrollView
-      style={s.wrap}
-      contentContainerStyle={[s.grow, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}
-    >
-      <View style={s.inner}>
-        <View style={s.hero}>
-          <MyAmar size={180} happy={!calm} />
-          <Text style={s.title}>{t.title}</Text>
-          <Text style={s.count}>
-            {today.size}/3 {t.stepsDone}
-          </Text>
-          {calm ? null : <WaterChip water={water} />}
-        </View>
-
-        {low ? (
-          <View style={{ gap: space.sm }}>
-            <P>{t.lowText}</P>
-            <HotlineCard />
-            <Btn testID="celebrate-other" label={t.lowButton} onPress={() => router.replace('/exercise')} />
+    <View style={s.wrap}>
+      <ScrollView
+        style={s.wrap}
+        contentContainerStyle={[s.grow, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}
+      >
+        <View style={s.inner}>
+          <View style={s.hero}>
+            <PopIn>
+              <MyAmar size={180} happy={!calm} />
+            </PopIn>
+            <Text style={s.title}>{t.title}</Text>
+            <Text style={s.count}>
+              {today.size}/3 {t.stepsDone}
+            </Text>
+            {calm ? null : <WaterChip water={water} />}
           </View>
-        ) : null}
 
-        <Card tone="soft">
-          <P>
-            {t.weekLine}: {week.count}/7
-          </P>
-          <WeekDots done={week.done} todayIndex={week.todayIndex} labels={ui.today.weekDays} />
-          <P muted small>
-            {t.note}
-          </P>
-        </Card>
-
-        <View style={{ gap: space.sm }}>
-          {next && !low ? <Btn label={t.next[next]} onPress={() => router.replace(STEP_ROUTES[next])} /> : null}
-          {!calm && water > 0 ? (
-            <Btn testID="celebrate-water" kind="secondary" label={amarText.ui.toWater} onPress={() => router.replace('/avatar')} />
+          {low ? (
+            <View style={{ gap: space.sm }}>
+              <P>{t.lowText}</P>
+              <HotlineCard />
+              <Btn testID="celebrate-other" label={t.lowButton} onPress={() => router.replace('/exercise')} />
+            </View>
           ) : null}
-          <Btn kind={next || low ? 'ghost' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
+
+          <FadeIn delay={120}>
+            <Card tone="soft">
+              <P>
+                {t.weekLine}: {week.count}/7
+              </P>
+              <WeekDots done={week.done} todayIndex={week.todayIndex} labels={ui.today.weekDays} />
+              <P muted small>
+                {t.note}
+              </P>
+            </Card>
+          </FadeIn>
+
+          <View style={{ gap: space.sm }}>
+            {next && !low ? <Btn label={t.next[next]} onPress={() => router.replace(STEP_ROUTES[next])} /> : null}
+            {!calm && water > 0 ? (
+              <Btn testID="celebrate-water" kind="secondary" label={amarText.ui.toWater} onPress={() => router.replace('/avatar')} />
+            ) : null}
+            <Btn kind={next || low ? 'ghost' : 'primary'} label={t.toToday} onPress={() => router.replace('/today')} />
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      {calm || low ? null : <FallingLeaves />}
+    </View>
   );
 }
 

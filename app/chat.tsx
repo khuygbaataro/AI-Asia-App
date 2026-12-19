@@ -9,7 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollViewInstance } from 'react-native';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buildChatContext, MAX_TEXT, MAX_USER_TURNS, submitMessage } from '../src/ai/chat';
@@ -17,18 +17,19 @@ import type { ChatTurn } from '../src/ai/chat';
 import { chatAllowed, chatUsedToday, countChatMessage, inQuietPeriod, useChatPref } from '../src/ai/chatPrefs';
 import { AiBadge } from '../src/components/AiBadge';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
-import { useReducedMotion } from '../src/components/motion';
+import { Loop, makeLoop } from '../src/components/motion';
 import { Btn, Card, H2, P } from '../src/components/ui';
 import { ui } from '../src/content';
 import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
+import { isOffline } from '../src/pwa';
 import { colors, font, fonts, layout, radius, space } from '../src/theme';
 
 const t = ui.chat;
 const IS_WEB = Platform.OS === 'web';
 const SLEEP_HOURS: Record<string, number> = Object.fromEntries(ui.mood.sleepOptions.map((o) => [o.k, o.h]));
 
-type Notice = 'error' | 'tooLong' | 'disabled' | null;
+type Notice = 'error' | 'offline' | 'tooLong' | 'disabled' | null;
 
 export default function Chat() {
   const router = useRouter();
@@ -120,7 +121,7 @@ export default function Chat() {
         break;
       case 'error':
         setDraft(text);
-        setNotice('error');
+        setNotice(isOffline() ? 'offline' : 'error');
         break;
       default:
         setDraft(text);
@@ -175,7 +176,7 @@ export default function Chat() {
         ) : null}
         {notice ? (
           <Text style={s.notice} accessibilityRole="alert">
-            {notice === 'tooLong' ? t.tooLong.replace('{max}', String(MAX_TEXT)) : notice === 'disabled' ? t.disabled : t.error}
+            {notice === 'tooLong' ? t.tooLong.replace('{max}', String(MAX_TEXT)) : notice === 'disabled' ? t.disabled : notice === 'offline' ? t.offline : t.error}
           </Text>
         ) : null}
       </View>
@@ -256,25 +257,16 @@ function Bubble({ role, text }: { role: ChatTurn['role']; text: string }) {
   );
 }
 
+const PULSE = makeLoop({ opacity: 0.35 }, { opacity: 1 }, 700, 1);
+
 function Typing() {
-  const reduced = useReducedMotion();
-  const [v] = useState(() => new Animated.Value(0.35));
-  useEffect(() => {
-    if (reduced) return undefined;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(v, { toValue: 0.35, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduced, v]);
   return (
     <View style={[s.bubbleWrap, s.left]} accessibilityLiveRegion="polite" testID="chat-typing">
       <View style={[s.bubble, s.bubbleAmar, s.typing]}>
         <Text style={s.bubbleText}>{t.typing}</Text>
-        <Animated.Text style={[s.dots, { opacity: reduced ? 1 : v }]}>•••</Animated.Text>
+        <Loop spec={PULSE}>
+          <Text style={s.dots}>•••</Text>
+        </Loop>
       </View>
     </View>
   );
