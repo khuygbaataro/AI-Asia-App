@@ -1,4 +1,4 @@
-// Тохиргоо: чат, дуугаар бичих, нөхцөл ба нууцлал, мэдээллээ устгуулах хүсэлт, dev-д жишээ өгөгдөл.
+// Тохиргоо: бүртгэл (гарах / нэвтрэх), чат, дуугаар бичих, нөхцөл ба нууцлал, мэдээллээ устгуулах хүсэлт, dev-д жишээ өгөгдөл.
 // «Бүх өгөгдлөө устгах» товчийг туршилтын үед хассан (MOM #11, D11-09). Логик нь src/state/deleteAll.ts-д хэвээр.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -13,7 +13,61 @@ import { Linking, Platform, View } from 'react-native';
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
 import { legal, proText, ui } from '../../src/content';
 import { PRO_ENABLED } from '../../src/pro/flag';
+import { useAccount } from '../../src/state/account';
 import { useApp } from '../../src/state/store';
+
+/** Нэвтэрсэн бол «Гарах» (баталгаажуулж асууна), зочин бол «Нэвтрэх». Гарсны дараа app/_layout.tsx /signin руу шилжүүлнэ. */
+function AccountCard() {
+  const router = useRouter();
+  const mode = useAccount((s) => s.mode);
+  const configured = useAccount((s) => s.cloudConfigured);
+  const signOut = useAccount((s) => s.signOut);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const t = ui.settings.account;
+
+  if (!configured || mode === 'none') return null;
+
+  if (mode === 'local') {
+    return (
+      <Card>
+        <H2>{t.title}</H2>
+        <P small>{t.guest}</P>
+        <Btn testID="settings-signin" kind="secondary" label={t.signIn} onPress={() => router.push('/signin')} />
+      </Card>
+    );
+  }
+
+  const leave = async () => {
+    setBusy(true);
+    try {
+      await signOut();
+    } finally {
+      // Таб санах ойд үлддэг: дараагийн нэвтрэлтэд асуулт нээлттэй үлдэхгүй.
+      setBusy(false);
+      setAsking(false);
+    }
+  };
+
+  return (
+    <Card>
+      <H2>{asking ? t.confirmTitle : t.title}</H2>
+      {asking ? (
+        <>
+          <P small>{t.confirmText}</P>
+          <P small>{t.confirmShared}</P>
+          <Btn testID="settings-signout-yes" label={busy ? t.signingOut : t.confirmYes} disabled={busy} onPress={() => void leave()} />
+          <Btn testID="settings-signout-no" kind="ghost" label={t.confirmNo} disabled={busy} onPress={() => setAsking(false)} />
+        </>
+      ) : (
+        <>
+          <P small>{t.signedIn}</P>
+          <Btn testID="settings-signout" kind="secondary" label={t.signOut} onPress={() => setAsking(true)} />
+        </>
+      )}
+    </Card>
+  );
+}
 
 export default function Settings() {
   const router = useRouter();
@@ -34,6 +88,8 @@ export default function Settings() {
       </View>
       <P muted>{t.storageNote}</P>
       {Platform.OS === 'web' ? <P muted>{t.offlineNote}</P> : null}
+
+      <AccountCard />
 
       {PRO_ENABLED ? (
         <Card>
