@@ -33,3 +33,8 @@ png(readFileSync(join(src, 'monochrome.svg'), 'utf8'), 'android-icon-monochrome.
 // Splash: интро шиг ногоон дэвсгэр (app.json) дээр цайвар дугуй, дотор нь дүр.
 png(wrap('<circle cx="512" cy="512" r="500" fill="#DCEFE3"/>' + fg), 'splash-icon.png');
 png(iconSvg, 'favicon.png', 48);
+// Вэб апп (manifest.json) ба Android APK-ийн icon.
+mkdirSync(join(root, '..', '..', 'public', 'icons'), { recursive: true });
+png(iconSvg, '../../public/icons/icon-192.png', 192);
+png(iconSvg, '../../public/icons/icon-512.png', 512);
+png(wrap(bg + fg), '../../public/icons/maskable-512.png', 512);
