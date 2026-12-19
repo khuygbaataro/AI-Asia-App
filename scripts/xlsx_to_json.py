@@ -4,7 +4,8 @@ Run:  npm run content
       (python -I -X utf8 scripts/xlsx_to_json.py [path/to.xlsx])
 
 Rules:
-- Every text is copied verbatim from the xlsx (no edits, no trimming inside text).
+- Every text is copied verbatim from the xlsx (no edits, no trimming inside text),
+  except the spelling fixes in SPELLING that Khuygaa approved on 2026-12-19.
 - Everything is a psychologist-review draft: draft: true.
 - Mood order and exercise order follow the xlsx.
   1) sheet "Апп дээр оруулах хувилбар": 10 moods x 3 exercises. Only these are shown in the app.
@@ -56,6 +57,21 @@ SHEETS = {
     "Мэдэхгүй байна": ("medehgui", "medehgui"),
 }
 
+# (row in MAIN_SHEET, field) -> [(typo, correction)]. Spelling only, never meaning. Each typo must still be
+# in the xlsx: when the psychologist fixes the sheet, the script stops so the entry can be removed here.
+SPELLING: dict[tuple[int, str], list[tuple[str, str]]] = {
+    (15, "steps"): [("байна»  гэж", "байна» гэж")],
+    (19, "steps"): [("бэ? гэдгээ", "бэ гэдгээ")],
+    (20, "steps"): [("бэ? гэдгээ", "бэ гэдгээ"), ("мэдэгдээрэй» гэх", "мэдэгдээрэй» гэх.")],
+    (20, "method"): [("вэ? гэдэг", "вэ гэдэг")],
+    (21, "steps"): [("завсарлаадахъя", "завсарлачихъя"), ("амьгалдаа төвлөрөөрэй", "амьсгалдаа төвлөрөөрэй.")],
+    (22, "steps"): [("бэ? гэдгээ", "бэ гэдгээ"), ("болохоор ...» гэх", "болохоор ...» гэх.")],
+    (23, "steps"): [("биед чинь", "биед тань")],
+    (24, "steps"): [("100-с", "100-аас")],
+    (27, "method"): [("байхал", "байхад")],
+    (31, "steps"): [("сторигоор", "сториор")],
+}
+
 SENTENCES_HEADER = "Дэлгэц дээр харуулах 5 өгүүлбэр"
 EXERCISE_HEADER = "Дасгал"
 
@@ -69,6 +85,14 @@ def parse_source_numbers(text: str | None) -> list[int]:
 def bracket_sources(method: str) -> list[int]:
     m = re.search(r"\[([\d,\s]+)\]\s*$", method)
     return parse_source_numbers(m.group(1)) if m else []
+
+
+def spelled(row: int, field: str, text: str) -> str:
+    for typo, fixed in SPELLING.get((row, field), []):
+        if text.count(typo) != 1 or fixed in text:
+            raise SystemExit(f"SPELLING row {row} {field}: {typo!r} is not in the xlsx any more, remove the entry")
+        text = text.replace(typo, fixed)
+    return text
 
 
 def cell(ws, r: int, c: int):
@@ -128,8 +152,8 @@ def read_main(wb, exercises: dict, moods: dict, mood_order: list[str]) -> None:
             "id": ex_id,
             "title": cell(ws, r, 3),
             "minutes": minutes(cell(ws, r, 4)),
-            "steps": cell(ws, r, 5),
-            "method": cell(ws, r, 6),
+            "steps": spelled(r, "steps", cell(ws, r, 5)),
+            "method": spelled(r, "method", cell(ws, r, 6)),
             "outcome": cell(ws, r, 7),
             "sources": parse_source_numbers(cell(ws, r, 8)),
             "origin": {"sheet": MAIN_SHEET, "row": r},
@@ -237,7 +261,7 @@ def main() -> None:
 
     note = (
         "Ноорог. Сэтгэл зүйчээр хянуулах. xlsx-ээс scripts/xlsx_to_json.py-аар "
-        "автоматаар хөрвүүлсэн, текстийг үг үсгээр нь хуулсан. Гараар бүү зас: xlsx-ээ засаад дахин ажиллуул."
+        "автоматаар хөрвүүлсэн, текстийг үг үсгээр нь хуулсан (зөвхөн үсгийн алдааг SPELLING-ээр зассан). Гараар бүү зас: xlsx-ээ засаад дахин ажиллуул."
     )
     source = xlsx.resolve().relative_to(ROOT).as_posix()
 
