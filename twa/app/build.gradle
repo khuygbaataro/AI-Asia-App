@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Build-ийн гаралт төслөөс гадуур (-PbuildRoot=...), Metro болон git-д орохгүй.
+if (project.hasProperty('buildRoot')) {
+    layout.buildDirectory = file(project.property('buildRoot'))
+}
+
+// Гарын үсгийн түлхүүр, нууц үг зөвхөн git-д ордоггүй private/ хавтсанд.
+def signing = new Properties()
+def signingFile = rootProject.file('../private/amar-signing.properties')
+if (signingFile.exists()) {
+    signingFile.withInputStream { signing.load(it) }
+}
+
+android {
+    namespace 'mn.amar.app'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'mn.amar.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile rootProject.file('../private/amar-release.jks')
+                storePassword signing['storePassword']
+                keyAlias signing['keyAlias']
+                keyPassword signing['storePassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

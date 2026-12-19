@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const dist = process.argv[2] ?? 'dist';
-const SKIP = /^(sw\.js|metadata\.json|.*\.map)$/;
+const SKIP = /^(sw\.js|metadata\.json|\.well-known\/.*|.*\.map)$/; // .well-known: Android апп шалгах файл, апп өөрөө хэрэглэхгүй
 
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));

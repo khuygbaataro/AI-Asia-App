@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "mn.amar.app",
+      "sha256_cert_fingerprints": ["98:CA:24:E5:0B:CA:CB:76:BB:B6:C1:93:98:45:E1:51:3A:93:DD:89:F5:4D:75:21:B4:0B:97:F9:87:03:69:B6"]
+    }
+  }
+]
