@@ -1,4 +1,5 @@
 // 05 Дасгал, 3 дэлгэц: «Яагаад тустай вэ» → хийх алхам → «Энэ дасгал тусалсан уу?» 1–5.
+// Дасгалын нэрийг хэрэглэгчид харуулахгүй (12/21 Хуягаагийн шийдвэр).
 // Дараа нь нойр, стресс, нэмэлт бичвэр (app/reflect.tsx). AI энд оролцохгүй.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -164,14 +165,13 @@ export default function ExerciseScreen() {
               <MoodFace id={mood.id} size={160} />
             </Breathe>
           </PopIn>
-          <Text accessibilityRole="header" style={s.title}>
-            {current.title}
+          <Text accessibilityRole="header" style={s.whyTitle}>
+            {t.whyTitle}
           </Text>
+          <Text style={s.why}>{current.method}</Text>
           <Text style={s.minutes}>
             {current.minutes} {t.minutes}
           </Text>
-          <Text style={s.whyLabel}>{t.whyTitle}</Text>
-          <Text style={s.why}>{current.method}</Text>
           <SoftCta testID="exercise-start" label={t.start} onPress={() => void start()} />
           <Pressable testID="exercise-other" accessibilityRole="button" onPress={another} hitSlop={8} style={s.other}>
             <Text style={s.otherText}>{t.skip}</Text>
@@ -181,7 +181,6 @@ export default function ExerciseScreen() {
 
       {phase === 'doing' ? (
         <SlideIn key="doing" style={{ gap: space.md }}>
-          <H1>{current.title}</H1>
           <Text style={s.minutes}>
             {current.minutes} {t.minutes}
           </Text>
@@ -226,8 +225,8 @@ const s = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.heading },
   chipLink: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary, textDecorationLine: 'underline' },
   title: { fontFamily: fonts.black, fontSize: font.xl, lineHeight: 34, color: colors.heading, textAlign: 'center' },
+  whyTitle: { fontFamily: fonts.black, fontSize: 20, lineHeight: 28, color: colors.heading, textAlign: 'center' },
   minutes: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
-  whyLabel: { fontFamily: fonts.bold, fontSize: font.md, color: colors.active, marginTop: space.lg, textAlign: 'center' },
   why: { fontFamily: fonts.quote, fontSize: 21, lineHeight: 32, color: colors.text, textAlign: 'center', maxWidth: 460 },
   other: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg },
   otherText: { fontFamily: fonts.bold, fontSize: font.md, color: colors.primary },

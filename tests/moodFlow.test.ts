@@ -3,6 +3,7 @@ import { FACE_IDS, moodFaceSvg } from '../src/amar/faces';
 import { avatarText, moods, ui } from '../src/content';
 import { createLocalStorageRepository, memoryStore } from '../src/db/localStorage';
 import { afterExerciseRoute, celebrateRoute, exerciseRoute, newMoodEntry } from '../src/screens/flows';
+import { readText } from './readText';
 
 describe('мэдрэмжийн царай', () => {
   it('10 мэдрэмж бүрт өөр өөр царай', () => {
@@ -53,5 +54,8 @@ describe('текст', () => {
   it('дасгалын дараа ганц үнэлгээ', () => {
     expect(ui.exercise.helpedQuestion).toBe('Энэ дасгал тусалсан уу?');
     expect(Object.keys(ui.exercise)).not.toContain('beforeLabel');
+  });
+  it('дасгалын нэр дэлгэц дээр гарахгүй', () => {
+    expect(readText('app/exercise.tsx')).not.toMatch(/current\.title/);
   });
 });
