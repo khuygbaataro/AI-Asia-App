@@ -58,4 +58,18 @@ describe('текст', () => {
   it('дасгалын нэр дэлгэц дээр гарахгүй', () => {
     expect(readText('app/exercise.tsx')).not.toMatch(/current\.title/);
   });
+  it('мэдрэмж сонгосны дараа «солих» байхгүй', () => {
+    expect(Object.keys(ui.exercise)).not.toContain('changeMood');
+  });
+  it('«Өнөөдөр», «Дүр» таб дээр ус, бусад таб дээр яаралтай товч; «Өнөөдөр»-т 1800-2000 карт үлдэнэ', () => {
+    const layout = readText('app/(tabs)/_layout.tsx');
+    const tab = (name: string) => layout.split('\n').find((l) => l.includes(`<Tabs.Screen name="${name}"`)) ?? '';
+    expect(layout).toContain('headerRight: () => <EmergencyHeaderButton />');
+    for (const name of ['today', 'avatar']) expect(tab(name)).toContain('<HeaderWater');
+    for (const name of ['week', 'tests', 'settings']) {
+      expect(tab(name)).toContain(name);
+      expect(tab(name)).not.toContain('headerRight');
+    }
+    expect(readText('app/(tabs)/today.tsx')).toContain('onPress={callHotline}');
+  });
 });

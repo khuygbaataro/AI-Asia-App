@@ -1,13 +1,13 @@
 // Amar дүр (brand book v1). Зураг src/amar/art.ts-ээс яг эхээрээ; энд зөвхөн хөдөлгөөн, байрлал.
 // Хөдөлгөөн (brand book 7): idle ±6 px / 3.2 сек, шат ахихад 0.85 → 1.1 → 1 / 0.7 сек. «Хөдөлгөөн багасгах» үед огт хөдлөхгүй.
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { amarSvg, CANVAS, itemSvg } from '../amar/compose';
 import type { ItemId, Worn } from '../amar/rules';
 import { amarText } from '../content';
-import { useAmar } from '../state/amar';
+import { useAmar, useWater } from '../state/amar';
 import { colors, font, fonts, radius, space } from '../theme';
 import { fmt } from './avatarUi';
 import { ArtSvg } from './ArtSvg';
@@ -128,6 +128,28 @@ export function WaterChip({ water, onPress }: { water: number; onPress?: () => v
       <WaterDrop size={20} />
       <Text style={s.chipText}>{water}</Text>
     </Pressable>
+  );
+}
+
+/** Табын толгойн баруун талд: цугласан ус. Тоо өөрчлөгдөхөд нэг удаа томорч буцна. */
+export function HeaderWater({ onPress }: { onPress?: () => void }) {
+  const { left } = useWater();
+  const reduced = useReducedMotion();
+  const [pulse] = useState(() => new Animated.Value(1));
+  const prev = useRef(left);
+  useEffect(() => {
+    if (prev.current === left) return;
+    prev.current = left;
+    if (reduced) return;
+    Animated.sequence([
+      Animated.timing(pulse, { toValue: 1.12, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: native }),
+      Animated.timing(pulse, { toValue: 1, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }),
+    ]).start();
+  }, [left, pulse, reduced]);
+  return (
+    <Animated.View style={{ transform: [{ scale: pulse }] }}>
+      <WaterChip water={left} onPress={onPress} />
+    </Animated.View>
   );
 }
 

@@ -11,7 +11,7 @@ import { FadeIn, PopIn } from '../../src/components/motion';
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import { inQuietPeriod } from '../../src/ai/chatPrefs';
 import { WATER_FOR_STEP } from '../../src/amar/rules';
-import { AmarSays, WaterChip, WaterDrop } from '../../src/components/Amar';
+import { AmarSays, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
 import { MoodFace } from '../../src/components/MoodFace';
 import { Btn, callHotline, H2, P, pressEase, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
@@ -77,9 +77,6 @@ export default function Today() {
 
   const main = (
     <View style={s.main}>
-      <View style={s.topRow}>
-        <WaterChip water={water} onPress={() => router.push('/avatar')} />
-      </View>
       <FadeIn>
         <View style={s.hero}>
           <Sprig size={wide ? 92 : 58} style={s.heroSprig} />
@@ -255,7 +252,6 @@ const s = StyleSheet.create({
   main: { flex: 1, gap: space.lg },
   side: { gap: space.lg },
   sideWide: { width: 340 },
-  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   waterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

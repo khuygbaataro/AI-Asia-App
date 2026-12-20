@@ -2,11 +2,11 @@
 // Дүр хатахгүй, жижгэрэхгүй, уйлахгүй. Цаг тоолуур, хямдрал, хоцрогдлын сануулга байхгүй.
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { AmarSlot, ItemId } from '../../src/amar/rules';
 import { findItem, ITEMS, MAX_LEVEL, SLOTS, slotVisible, WATER_FOR_STEP, WATERINGS_PER_LEVEL } from '../../src/amar/rules';
-import { Amar, AmarItemIcon, stageLabel, WaterChip, WaterDrop } from '../../src/components/Amar';
+import { Amar, AmarItemIcon, stageLabel, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
 import { Btn, H1, H2, P } from '../../src/components/ui';
 import { WateringCan } from '../../src/components/WateringCan';
@@ -18,7 +18,6 @@ import { useAmar, useWater } from '../../src/state/amar';
 import { activitiesOf, useApp } from '../../src/state/store';
 import { colors, font, fonts, layout, radius, space } from '../../src/theme';
 
-const native = Platform.OS !== 'web';
 const STEP_ROUTES = { mood: '/mood', exercise: '/exercise', journal: '/journal' } as const;
 /** Brand book 5, 7: баяртай төрх 1.8 сек. */
 const HAPPY_MS = 1800;
@@ -39,7 +38,6 @@ export default function AmarTab() {
   const [happy, setHappy] = useState(false);
   const [slot, setSlot] = useState<AmarSlot>('hat');
   const [tryId, setTryId] = useState<ItemId | null>(null);
-  const [pulse] = useState(() => new Animated.Value(1));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -58,10 +56,6 @@ export default function AmarTab() {
     const r = doWater(earned);
     if (!r.ok) return;
     setPour((n) => n + 1);
-    Animated.sequence([
-      Animated.timing(pulse, { toValue: 1.12, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: native }),
-      Animated.timing(pulse, { toValue: 1, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }),
-    ]).start();
     if (!r.leveledUp) return;
     AccessibilityInfo.announceForAccessibility(stageLabel(r.state.level));
     // Crisis-ийн дараах нам гүм үед шат ахина, гэхдээ баярын хөдөлгөөнгүй.
@@ -115,11 +109,6 @@ export default function AmarTab() {
   return (
     <ScrollView style={s.scroll} contentContainerStyle={s.content}>
       <View style={s.inner}>
-        <View style={s.topRow}>
-          <Animated.View style={{ transform: [{ scale: pulse }] }}>
-            <WaterChip water={left} />
-          </Animated.View>
-        </View>
         <H1>{t.title}</H1>
 
         <View style={s.hero}>
@@ -274,7 +263,6 @@ const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingBottom: space.xxl * 2 },
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
-  topRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   hero: { ...panel, alignItems: 'center', gap: space.sm },
   stage: { width: 250, height: 246, alignItems: 'center', justifyContent: 'flex-end' },
   stageName: { fontFamily: fonts.black, fontSize: font.xl, color: colors.heading, textAlign: 'center' },

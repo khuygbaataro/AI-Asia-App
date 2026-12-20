@@ -1,9 +1,13 @@
 // Цэс: нарийн дэлгэцэнд доод таб, өргөн (вэб) дэлгэцэнд зүүн талын цэс.
+// Толгойн баруун тал: «Өнөөдөр», «Дүр» дээр цугласан ус, бусад таб дээр «Яаралтай тусламж» (12/21 Хуягаагийн шийдвэр).
+// «Өнөөдөр»-ийн доор 1800-2000 карт үлдэнэ.
+import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Tabs } from 'expo-router/tabs';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HeaderWater } from '../../src/components/Amar';
 import { Wordmark } from '../../src/components/brand';
 import type { TabIconName } from '../../src/components/tabIcons';
 import { TabGlyph } from '../../src/components/tabIcons';
@@ -63,6 +67,7 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
 export default function TabsLayout() {
   const wide = useWindowDimensions().width >= WIDE;
   const reduced = useReducedMotion();
+  const router = useRouter();
   return (
     <Tabs
       tabBar={wide ? (props) => <SideBar {...props} /> : undefined}
@@ -81,8 +86,8 @@ export default function TabsLayout() {
         tabBarStyle: { borderTopWidth: 1.5, borderTopColor: colors.border, backgroundColor: colors.bg, height: 68, paddingTop: 6, paddingBottom: 8 },
       }}
     >
-      <Tabs.Screen name="today" options={{ title: ui.tabs.today, tabBarIcon: icon('today') }} />
-      <Tabs.Screen name="avatar" options={{ title: avatarText.tab.title, tabBarIcon: icon('avatar') }} />
+      <Tabs.Screen name="today" options={{ title: ui.tabs.today, tabBarIcon: icon('today'), headerRight: () => <HeaderWater onPress={() => router.push('/avatar')} /> }} />
+      <Tabs.Screen name="avatar" options={{ title: avatarText.tab.title, tabBarIcon: icon('avatar'), headerRight: () => <HeaderWater /> }} />
       <Tabs.Screen name="week" options={{ title: ui.tabs.week, tabBarIcon: icon('week') }} />
       <Tabs.Screen name="tests" options={{ title: ui.tabs.tests, tabBarIcon: icon('tests') }} />
       <Tabs.Screen name="settings" options={{ title: ui.tabs.settings, tabBarIcon: icon('settings') }} />

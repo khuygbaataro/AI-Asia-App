@@ -1,7 +1,6 @@
 // 04 Мэдрэмж: нэг л товшилт. Сонгомогц хадгалаад шууд дасгал руу.
 // Нойр, стресс, нэмэлт бичвэрийг дасгалын дараа асууна (app/reflect.tsx).
-// entryId ирвэл: саяын тэмдэглэлийн мэдрэмжийг солино (шинээр нэмэхгүй).
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { AmarSays } from '../src/components/Amar';
@@ -17,8 +16,6 @@ const GO_MS = 320;
 export default function MoodScreen() {
   const router = useRouter();
   const addMood = useApp((s) => s.addMood);
-  const updateMood = useApp((s) => s.updateMood);
-  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
   const [picked, setPicked] = useState<string | null>(null);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,15 +30,9 @@ export default function MoodScreen() {
     if (busy.current) return;
     busy.current = true;
     setPicked(moodId);
-    let id = entryId;
-    if (id) {
-      await updateMood(id, { moodId });
-    } else {
-      const entry = newMoodEntry(moodId);
-      id = entry.id;
-      await addMood(entry);
-    }
-    const route = exerciseRoute(moodId, id);
+    const entry = newMoodEntry(moodId);
+    await addMood(entry);
+    const route = exerciseRoute(moodId, entry.id);
     timer.current = setTimeout(() => router.replace(route), GO_MS);
   };
 

@@ -150,16 +150,9 @@ export default function ExerciseScreen() {
     >
       {phase === 'why' ? (
         <FadeIn key={current.id} style={[s.center, full]}>
-          <Pressable
-            testID="exercise-mood"
-            accessibilityRole="button"
-            disabled={!entryId}
-            onPress={() => router.replace(`/mood?entryId=${entryId ?? ''}`)}
-            style={[s.chip, { backgroundColor: moodTint[mood.id] }]}
-          >
+          <View testID="exercise-mood" style={[s.chip, { backgroundColor: moodTint[mood.id] }]}>
             <Text style={s.chipText}>{mood.label}</Text>
-            {entryId ? <Text style={s.chipLink}>{t.changeMood}</Text> : null}
-          </Pressable>
+          </View>
           <PopIn>
             <Breathe amount={0.05}>
               <MoodFace id={mood.id} size={160} />
@@ -223,7 +216,6 @@ const s = StyleSheet.create({
     borderRadius: radius.pill,
   },
   chipText: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.heading },
-  chipLink: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.primary, textDecorationLine: 'underline' },
   title: { fontFamily: fonts.black, fontSize: font.xl, lineHeight: 34, color: colors.heading, textAlign: 'center' },
   whyTitle: { fontFamily: fonts.black, fontSize: 20, lineHeight: 28, color: colors.heading, textAlign: 'center' },
   minutes: { fontFamily: fonts.bold, fontSize: font.sm, color: colors.muted },
