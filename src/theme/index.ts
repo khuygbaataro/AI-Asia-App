@@ -86,6 +86,12 @@ export const fonts = {
   quote: 'Lora_500Medium_Italic',
 } as const;
 
+/** Админ панелын зөөлөн сүүдэр (brand.deep өнгөнөөс). */
+export const shadow = {
+  card: '0 1px 2px rgba(31,77,57,0.06), 0 4px 16px rgba(31,77,57,0.06)',
+  bar: '0 4px 28px rgba(31,77,57,0.18)',
+} as const;
+
 /** Товч, хавтангийн "3D" гүн (доод хүрээний зузаан). */
 export const depth = { btn: 3, tile: 2 } as const;
 
