@@ -3,14 +3,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import adminJson from '../../content/draft/admin.json';
 import { colors, font, fonts, radius, shadow, space } from '../theme';
 import { Icon } from './icons';
 import type { IconName } from './icons';
+import { fill, t } from './text';
 
-export const t = adminJson;
-export const fill = (s: string, v: Record<string, string | number>) =>
-  s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all));
+export { fill, t };
 
 /** Компьютерын байрлал: зүүн цэс, жагсаалт, засварлагч зэрэгцэнэ. */
 const WIDE = 1000;

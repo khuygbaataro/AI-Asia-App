@@ -9,9 +9,12 @@ import type { CloudConfig } from '../cloud/config';
 import type { LiveRow } from '../content/live';
 import type { SectionId } from '../content/overrides';
 import type { KeyValueStore } from '../db/localStorage';
+import { ADMIN_AUTH_KEY } from '../usage';
+import { formScript } from './formScript';
+import type { SurveyRow, UsageRow } from './report';
 
 export type Role = 'owner' | 'editor';
-export type AdminErrorCode = 'conflict' | 'notAdmin' | 'lastOwner' | 'tooLarge' | 'notInstalled' | 'network';
+export type AdminErrorCode = 'conflict' | 'notAdmin' | 'lastOwner' | 'tooLarge' | 'tooMany' | 'notInstalled' | 'network';
 
 export class AdminError extends Error {
   constructor(readonly code: AdminErrorCode) {
@@ -44,6 +47,11 @@ export interface AdminRepo {
   admins(): Promise<AdminRow[]>;
   setAdmin(email: string, role: Role): Promise<void>;
   removeAdmin(email: string): Promise<void>;
+  usage(): Promise<UsageRow[]>;
+  surveys(): Promise<SurveyRow[]>;
+  /** Шинэ судалгаа бүртгэж, Google Form-д буулгах кодыг буцаана (нэг л удаа харагдана). */
+  newSurvey(): Promise<string>;
+  removeSurvey(id: string): Promise<void>;
 }
 
 /** Серверийн алдааг ойлгомжтой код болгоно. */
@@ -52,6 +60,7 @@ export function errorCode(e: { code?: string; message?: string }): AdminErrorCod
   if (m.includes('conflict')) return 'conflict';
   if (m.includes('last_owner')) return 'lastOwner';
   if (m.includes('too_large')) return 'tooLarge';
+  if (m.includes('too_many')) return 'tooMany';
   // PGRST202/205: функц, хүснэгт алга = SQL ажиллуулаагүй.
   if (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01') return 'notInstalled';
   if (m.includes('not_admin') || e.code === '42501') return 'notAdmin';
@@ -60,7 +69,7 @@ export function errorCode(e: { code?: string; message?: string }): AdminErrorCod
 
 export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueStore, page: { href: string; origin: string; clean: () => void }): AdminRepo {
   const client: SupabaseClient = createClient(config.url, config.key, {
-    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage, storageKey: 'amar.admin.auth' },
+    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage, storageKey: ADMIN_AUTH_KEY },
   });
   const rpc = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
     const { data, error } = await client.rpc(fn, args);
@@ -101,6 +110,10 @@ export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueSt
     admins: () => rpc<AdminRow[]>('admin_list'),
     setAdmin: (email, role) => rpc<void>('admin_set', { p_email: email, p_role: role }),
     removeAdmin: (email) => rpc<void>('admin_remove', { p_email: email }),
+    usage: () => rpc<UsageRow[]>('admin_usage'),
+    surveys: () => rpc<SurveyRow[]>('admin_surveys'),
+    newSurvey: async () => formScript(config, await rpc<string>('admin_survey_new')),
+    removeSurvey: (id) => rpc<void>('admin_survey_remove', { p_id: id }),
   };
 }
 
@@ -111,6 +124,8 @@ export function createDemoAdminRepo(kv: KeyValueStore, now: () => Date = () => n
   interface Db {
     versions: Version[];
     admins: AdminRow[];
+    usage?: UsageRow[];
+    surveys?: SurveyRow[];
   }
   const me = 'demo@amar.test';
   const read = (): Db => JSON.parse(kv.getItem(KEY) ?? 'null') ?? { versions: [], admins: [{ email: me, role: 'owner' }] };
@@ -152,6 +167,18 @@ export function createDemoAdminRepo(kv: KeyValueStore, now: () => Date = () => n
       const db = read();
       db.admins = db.admins.filter((a) => a.email !== email);
       guard(db);
+    },
+    usage: async () => read().usage ?? [],
+    surveys: async () => read().surveys ?? [],
+    newSurvey: async () => {
+      const db = read();
+      const at = now().toISOString();
+      write({ ...db, surveys: [...(db.surveys ?? []), { id: at, doc: null, created_at: at, updated_at: null }] });
+      return formScript({ url: 'https://demo.test', key: 'demo' }, 'demo');
+    },
+    removeSurvey: async (id) => {
+      const db = read();
+      write({ ...db, surveys: (db.surveys ?? []).filter((x) => x.id !== id) });
     },
   };
 }

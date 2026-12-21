@@ -13,10 +13,11 @@ import type { IconName } from './icons';
 import { Box, Button, Card, Choice, Confirm, EDITOR_WIDTH, Field, fill, Hint, IconButton, Line, NAV_WIDTH, Pill, t, Title, useWide } from './parts';
 import { AdminError } from './repo';
 import type { AdminErrorCode, AdminRepo, AdminRow, HistoryRow, Role } from './repo';
+import { ReportView } from './ReportView';
 import type { AdminStore } from './store';
 import { TestsEditor } from './TestsEditor';
 
-type Tab = 'moods' | 'exercises' | 'tests' | 'organizations' | 'texts' | 'history' | 'admins';
+type Tab = 'report' | 'moods' | 'exercises' | 'tests' | 'organizations' | 'texts' | 'history' | 'admins';
 const CONTENT: Tab[] = ['moods', 'exercises', 'tests', 'organizations', 'texts'];
 const MANAGE: Tab[] = ['history', 'admins'];
 const SECTION: Partial<Record<Tab, SectionId>> = {
@@ -82,7 +83,7 @@ function Gate({ store }: { store: AdminStore }) {
 function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo: boolean }) {
   const wide = useWide();
   const { draft, saved, edit, role, email, signOut } = store();
-  const [tab, setTab] = useState<Tab>('moods');
+  const [tab, setTab] = useState<Tab>('report');
   const [exercise, setExercise] = useState<string | null>(null);
   // Хувилбар солигдсоны дараа засварлагчийн сонголт, бичиж буй талбарыг шинээр эхлүүлнэ.
   const [epoch, setEpoch] = useState(0);
@@ -101,7 +102,8 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
         <View style={s.navWide}>
           <Brand />
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>
-            <Text style={s.navGroup}>{t.nav.content}</Text>
+            {item('report')}
+            <Text style={[s.navGroup, { marginTop: space.lg }]}>{t.nav.content}</Text>
             {CONTENT.map(item)}
             <Text style={[s.navGroup, { marginTop: space.lg }]}>{t.nav.manage}</Text>
             {manage.map(item)}
@@ -132,7 +134,7 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
             </View>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
-            {[...CONTENT, ...manage].map(item)}
+            {(['report', ...CONTENT, ...manage] as const).map(item)}
           </ScrollView>
         </View>
       )}
@@ -162,6 +164,7 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
               }}
             />
           ) : null}
+          {tab === 'report' ? <ReportView repo={repo} owner={role === 'owner'} /> : null}
           {tab === 'admins' ? <Admins repo={repo} me={email} /> : null}
         </View>
         {section ? <PublishBar key={section} store={store} section={section} onReset={reset} /> : null}

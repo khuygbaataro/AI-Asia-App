@@ -5,6 +5,7 @@
 import { clearCloudConsent } from '../account/consentStore';
 import { clearChatUsage, useChatPref } from '../ai/chatPrefs';
 import { useVoicePref } from '../ai/voice';
+import { usage } from '../usage';
 import { useAccount } from './account';
 import { useAmar } from './amar';
 import type { DeleteResult } from './account';
@@ -35,6 +36,7 @@ export function deleteAllMyData(): Promise<DeleteResult> {
       useVoicePref.getState().reset();
       clearChatUsage();
       useAmar.getState().reset();
+      usage.reset();
       await useApp.getState().clearAll();
     },
   });
