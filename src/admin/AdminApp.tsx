@@ -1,20 +1,24 @@
 // Админ панел: нэвтрэлт → цэс → засварлагч → доод «Нийтлэх» мөр.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Amar } from '../components/Amar';
 import { validateSection } from '../content/overrides';
 import type { SectionId } from '../content/overrides';
-import { colors, font, fonts, radius, space } from '../theme';
+import { colors, font, fonts, radius, shadow, space } from '../theme';
 import { changesOf } from './edit';
-import { ExercisesEditor, MoodsEditor, OrganizationsEditor, TextsEditor, WIDE } from './editors';
-import { Box, Button, Choice, Confirm, Field, fill, Hint, Line, ListItem, t, Title } from './parts';
+import { ExercisesEditor, MoodsEditor, OrganizationsEditor, TextsEditor } from './editors';
+import { Icon } from './icons';
+import type { IconName } from './icons';
+import { Box, Button, Card, Choice, Confirm, EDITOR_WIDTH, Field, fill, Hint, IconButton, Line, NAV_WIDTH, Pill, t, Title, useWide } from './parts';
 import { AdminError } from './repo';
 import type { AdminErrorCode, AdminRepo, AdminRow, HistoryRow, Role } from './repo';
 import type { AdminStore } from './store';
 import { TestsEditor } from './TestsEditor';
 
 type Tab = 'moods' | 'exercises' | 'tests' | 'organizations' | 'texts' | 'history' | 'admins';
-const TABS: Tab[] = ['moods', 'exercises', 'tests', 'organizations', 'texts', 'history', 'admins'];
+const CONTENT: Tab[] = ['moods', 'exercises', 'tests', 'organizations', 'texts'];
+const MANAGE: Tab[] = ['history', 'admins'];
 const SECTION: Partial<Record<Tab, SectionId>> = {
   moods: 'library',
   exercises: 'library',
@@ -58,8 +62,11 @@ function Gate({ store }: { store: AdminStore }) {
   return (
     <View style={s.gate}>
       <View style={s.gateCard}>
-        <Title>{title}</Title>
-        <Hint>{body}</Hint>
+        <Amar level={8} happy size={132} still label={t.title} />
+        <View style={{ gap: space.sm, alignItems: 'center' }}>
+          <Title>{title}</Title>
+          <Text style={s.gateText}>{body}</Text>
+        </View>
         {error ? <Hint>{errorText(error)}</Hint> : null}
         <Line>
           {phase === 'signedOut' ? <Button kind="primary" testID="admin-signin" label={g.signIn} onPress={() => void signIn().then(setError)} /> : null}
@@ -73,7 +80,7 @@ function Gate({ store }: { store: AdminStore }) {
 }
 
 function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo: boolean }) {
-  const wide = useWindowDimensions().width >= WIDE;
+  const wide = useWide();
   const { draft, saved, edit, role, email, signOut } = store();
   const [tab, setTab] = useState<Tab>('moods');
   const [exercise, setExercise] = useState<string | null>(null);
@@ -84,34 +91,51 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
     const sec = SECTION[x];
     return sec !== undefined && changesOf(sec, saved, draft).length > 0;
   };
-  const tabs = TABS.filter((x) => x !== 'admins' || role === 'owner');
+  const manage = MANAGE.filter((x) => x !== 'admins' || role === 'owner');
+  const item = (x: Tab) => <NavItem key={x} tab={x} on={tab === x} dirty={isDirty(x)} wide={wide} onPress={() => setTab(x)} />;
   const section = SECTION[tab];
 
   return (
     <View style={[s.root, { flexDirection: wide ? 'row' : 'column' }]}>
-      <View style={[s.nav, wide ? s.navWide : s.navTop]}>
-        <Text style={s.brand}>{t.title}</Text>
-        <View style={wide ? { gap: 2 } : s.navRow}>
-          {tabs.map((x) => (
-            <Pressable
-              key={x}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === x }}
-              testID={`nav-${x}`}
-              onPress={() => setTab(x)}
-              style={[s.navItem, tab === x && s.navOn]}
-            >
-              <Text style={[s.navText, tab === x && { color: colors.heading }]}>{t.nav[x]}</Text>
-              {isDirty(x) ? <View style={s.dot} /> : null}
-            </Pressable>
-          ))}
+      {wide ? (
+        <View style={s.navWide}>
+          <Brand />
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>
+            <Text style={s.navGroup}>{t.nav.content}</Text>
+            {CONTENT.map(item)}
+            <Text style={[s.navGroup, { marginTop: space.lg }]}>{t.nav.manage}</Text>
+            {manage.map(item)}
+          </ScrollView>
+          <View style={s.account}>
+            <View style={s.accountRow}>
+              <View style={s.initial}>
+                <Text style={s.initialText}>{email.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={s.accountName}>
+                  {demo ? t.nav.demo : email}
+                </Text>
+                <Text style={s.accountRole}>{role ? t.admins[role] : ''}</Text>
+              </View>
+            </View>
+            <NavLink icon="open" label={t.nav.openApp} onPress={openApp} />
+            {demo ? null : <NavLink icon="exit" label={t.nav.signOut} onPress={() => void signOut()} />}
+          </View>
         </View>
-        <View style={wide ? { marginTop: 'auto', gap: space.sm } : s.navRow}>
-          <Hint>{demo ? t.nav.demo : email}</Hint>
-          <Button label={t.nav.openApp} onPress={openApp} />
-          {demo ? null : <Button label={t.nav.signOut} onPress={() => void signOut()} />}
+      ) : (
+        <View style={s.navTop}>
+          <View style={s.topRow}>
+            <Brand />
+            <View style={{ flexDirection: 'row' }}>
+              <IconButton icon="open" color={colors.onDark} label={t.nav.openApp} onPress={openApp} />
+              {demo ? null : <IconButton icon="exit" color={colors.onDark} label={t.nav.signOut} onPress={() => void signOut()} />}
+            </View>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
+            {[...CONTENT, ...manage].map(item)}
+          </ScrollView>
         </View>
-      </View>
+      )}
       <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
         <View key={epoch} style={{ flex: 1, minHeight: 0 }}>
           {tab === 'moods' ? (
@@ -143,6 +167,44 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
         {section ? <PublishBar key={section} store={store} section={section} onReset={reset} /> : null}
       </View>
     </View>
+  );
+}
+
+const Brand = () => (
+  <View style={s.brandRow}>
+    <Amar level={8} happy size={48} still label={t.title} />
+    <Text style={s.brand}>{t.title}</Text>
+  </View>
+);
+
+function NavItem({ tab, on, dirty, wide, onPress }: { tab: Tab; on: boolean; dirty: boolean; wide: boolean; onPress: () => void }) {
+  const [hover, setHover] = useState(false);
+  const ink = on ? colors.heading : colors.onDarkMuted;
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={dirty ? `${t.nav[tab]}. ${t.publish.unpublished}` : t.nav[tab]}
+      accessibilityState={{ selected: on }}
+      testID={`nav-${tab}`}
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={[s.navItem, !wide && s.navItemTop, hover && s.navHover, on && s.navOn]}
+    >
+      <Icon name={tab} color={ink} />
+      <Text style={[s.navText, { color: ink }, wide && { flex: 1 }]}>{t.nav[tab]}</Text>
+      {dirty ? <View style={s.dot} /> : null}
+    </Pressable>
+  );
+}
+
+function NavLink({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} style={[s.navLink, hover && s.navHover]}>
+      <Icon name={icon} size={18} color={colors.onDarkMuted} />
+      <Text style={s.navLinkText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -186,8 +248,9 @@ function PublishBar({ store, section, onReset }: { store: AdminStore; section: S
 
   if (changes.length === 0) {
     return (
-      <View style={s.bar}>
-        <Text style={s.barText} accessibilityLiveRegion="polite" testID="publish-status">
+      <View style={s.quietBar}>
+        <Icon name="check" size={18} color={colors.active} />
+        <Text style={s.quietText} accessibilityLiveRegion="polite" testID="publish-status">
           {done ? fill(p.done, { v: done }) : p.none}
         </Text>
       </View>
@@ -196,14 +259,19 @@ function PublishBar({ store, section, onReset }: { store: AdminStore; section: S
   return (
     <View style={s.bar}>
       {open ? (
-        <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: space.sm }}>
-          <Text style={s.barTitle}>{p.confirmTitle}</Text>
-          <Hint>{p.confirmText}</Hint>
-          {changes.slice(0, 12).map((c, i) => (
-            <Text key={i} style={s.change}>
-              {c.kind === 'order' ? p.order : `${p[c.kind]}: ${c.name.trim() || t.common.untitled}`}
-            </Text>
-          ))}
+        <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: space.md, padding: 3 }}>
+          <View style={{ gap: 2 }}>
+            <Text style={s.barTitle}>{p.confirmTitle}</Text>
+            <Hint>{p.confirmText}</Hint>
+          </View>
+          <View style={{ gap: 6 }}>
+            {changes.slice(0, 12).map((c, i) => (
+              <View key={i} style={s.changeRow}>
+                <Pill tone={c.kind === 'added' ? 'on' : c.kind === 'removed' ? 'warn' : undefined} label={p[c.kind]} />
+                {c.kind === 'order' ? null : <Text style={s.change}>{c.name.trim() || t.common.untitled}</Text>}
+              </View>
+            ))}
+          </View>
           {changes.length > 12 ? <Hint>{fill(p.more, { n: changes.length - 12 })}</Hint> : null}
           <Field testID="publish-note" placeholder={p.note} value={note} onChange={setNote} />
           {issues.length > 0 ? (
@@ -218,36 +286,44 @@ function PublishBar({ store, section, onReset }: { store: AdminStore; section: S
             </Box>
           ) : null}
         </ScrollView>
-      ) : (
-        <Text style={s.barText}>{fill(p.dirty, { section: t.section[section], n: changes.length })}</Text>
-      )}
+      ) : null}
       {error ? (
         <Box tone="error">
           <Text style={s.change}>{errorText(error)}</Text>
           {error === 'conflict' ? <Button kind="danger" label={p.loadTheirs} onPress={() => void throwAway()} /> : null}
         </Box>
       ) : null}
-      <Line>
-        {open ? (
-          <>
-            <Button kind="primary" testID="publish-go" disabled={busy} label={busy ? p.working : p.publish} onPress={() => void go()} />
-            <Button label={t.common.cancel} onPress={close} />
-          </>
-        ) : (
-          <>
-            <Button
-              kind="primary"
-              testID="publish-open"
-              label={p.review}
-              onPress={() => {
-                setDone(null);
-                setOpen(true);
-              }}
-            />
-            <Confirm testID="discard" label={p.discard} ask={p.discardAsk} onYes={() => void throwAway()} />
-          </>
-        )}
-      </Line>
+      <View style={s.barRow}>
+        <View style={s.barLabel}>
+          {open ? null : (
+            <>
+              <View style={s.dot} />
+              <Text style={[s.barText, { flexShrink: 1 }]}>{fill(p.dirty, { section: t.section[section], n: changes.length })}</Text>
+            </>
+          )}
+        </View>
+        <Line>
+          {open ? (
+            <>
+              <Button label={t.common.cancel} onPress={close} />
+              <Button kind="primary" testID="publish-go" disabled={busy} label={busy ? p.working : p.publish} onPress={() => void go()} />
+            </>
+          ) : (
+            <>
+              <Confirm testID="discard" label={p.discard} ask={p.discardAsk} onYes={() => void throwAway()} />
+              <Button
+                kind="primary"
+                testID="publish-open"
+                label={p.review}
+                onPress={() => {
+                  setDone(null);
+                  setOpen(true);
+                }}
+              />
+            </>
+          )}
+        </Line>
+      </View>
     </View>
   );
 }
@@ -295,29 +371,43 @@ function History({ store, repo, onLoaded }: { store: AdminStore; repo: AdminRepo
           </Line>
         </Box>
       ) : null}
-      {rows?.length === 0 ? <Hint>{t.history.empty}</Hint> : null}
-      {(rows ?? []).map((r) => {
-        const current = live.some((l) => l.section === r.section && l.version === r.version);
-        const extra = [current ? t.history.current : '', r.is_default ? t.history.default : ''].filter(Boolean).join(', ');
-        return (
-          <View key={`${r.section}-${r.version}`} style={s.histRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.barText}>{`${t.section[r.section]} · ${r.version}${extra ? ` (${extra})` : ''}`}</Text>
-              <Hint>{`${when(r.created_at)} · ${r.author}${r.note ? ` · ${r.note}` : ''}`}</Hint>
-            </View>
-            {current ? null : <Button testID={`load-${r.section}-${r.version}`} label={t.history.load} onPress={() => ask(r.section, r.version)} />}
-          </View>
-        );
-      })}
+      {rows?.length === 0 ? (
+        <Card>
+          <Hint>{t.history.empty}</Hint>
+        </Card>
+      ) : null}
+      {rows && rows.length > 0 ? (
+        <Card>
+          {rows.map((r, i) => {
+            const current = live.some((l) => l.section === r.section && l.version === r.version);
+            return (
+              <View key={`${r.section}-${r.version}`} style={[s.histRow, i > 0 && s.rowLine]}>
+                <View style={s.histIcon}>
+                  <Icon name={r.section === 'library' ? 'moods' : r.section} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Line>
+                    <Text style={s.barText}>{`${t.section[r.section]} · ${r.version}`}</Text>
+                    {current ? <Pill tone="on" label={t.history.current} /> : null}
+                    {r.is_default ? <Pill label={t.history.default} /> : null}
+                  </Line>
+                  {r.note ? <Text style={s.change}>{r.note}</Text> : null}
+                  <Hint>{`${when(r.created_at)} · ${r.author}`}</Hint>
+                </View>
+                {current ? null : <Button testID={`load-${r.section}-${r.version}`} label={t.history.load} onPress={() => ask(r.section, r.version)} />}
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
       {sections.length > 0 ? (
-        <>
-          <Text style={s.barTitle}>{t.history.toDefault}</Text>
+        <Card title={t.history.toDefault}>
           <Line>
             {sections.map((x) => (
               <Button key={x} testID={`default-${x}`} label={t.section[x]} onPress={() => ask(x, null)} />
             ))}
           </Line>
-        </>
+        </Card>
       ) : null}
     </ScrollView>
   );
@@ -350,58 +440,100 @@ function Admins({ repo, me }: { repo: AdminRepo; me: string }) {
           <Hint>{errorText(error)}</Hint>
         </Box>
       ) : null}
-      {rows.map((a) => (
-        <View key={a.email} style={{ gap: space.sm }}>
-          <ListItem
-            title={a.email}
-            meta={`${t.admins[a.role]}${a.email === me ? ` · ${t.admins.you}` : ''}`}
-            onPress={() => {
-              setEmail(a.email);
-              setRole(a.role);
-            }}
-          />
+      {rows.length > 0 ? (
+        <Card>
+          {rows.map((a, i) => (
+            <View key={a.email} style={[s.adminRow, i > 0 && s.rowLine]}>
+              <View style={s.histIcon}>
+                <Text style={s.adminInitial}>{a.email.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={s.adminMain}>
+                <Text style={s.barText}>{a.email}</Text>
+                <Line>
+                  <Pill tone={a.role === 'owner' ? 'on' : undefined} label={t.admins[a.role]} />
+                  {a.email === me ? <Pill label={t.admins.you} /> : null}
+                </Line>
+              </View>
+              <Line>
+                <Button
+                  kind="quiet"
+                  a11y={`${t.admins.change}: ${a.email}`}
+                  label={t.admins.change}
+                  onPress={() => {
+                    setEmail(a.email);
+                    setRole(a.role);
+                  }}
+                />
+                <Confirm label={t.admins.remove} ask={fill(t.admins.removeAsk, { email: a.email })} onYes={() => run(repo.removeAdmin(a.email))} />
+              </Line>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+      <Card title={t.admins.new}>
+        <Field testID="admin-email" label={t.admins.email} placeholder="name@gmail.com" value={email} onChange={setEmail} />
+        <View style={{ gap: space.sm }}>
+          <Text style={s.label}>{t.admins.role}</Text>
           <Line>
-            <Confirm label={t.admins.remove} ask={fill(t.admins.removeAsk, { email: a.email })} onYes={() => run(repo.removeAdmin(a.email))} />
+            <Choice label={t.admins.editor} selected={role === 'editor'} onPress={() => setRole('editor')} />
+            <Choice label={t.admins.owner} selected={role === 'owner'} onPress={() => setRole('owner')} />
           </Line>
         </View>
-      ))}
-      <Box>
-        <Field testID="admin-email" label={t.admins.email} placeholder="name@gmail.com" value={email} onChange={setEmail} />
-        <Line>
-          <Choice label={t.admins.editor} selected={role === 'editor'} onPress={() => setRole('editor')} />
-          <Choice label={t.admins.owner} selected={role === 'owner'} onPress={() => setRole('owner')} />
-        </Line>
         <Line>
           <Button
             kind="primary"
             testID="admin-add"
-            label={t.admins.add}
+            label={rows.some((x) => x.email === email.trim().toLowerCase()) ? t.admins.save : t.admins.add}
             disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())}
             onPress={() => run(repo.setAdmin(email, role))}
           />
         </Line>
-      </Box>
+      </Card>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
-  gate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.bg },
-  gateCard: { maxWidth: 460, gap: space.lg, padding: space.xl, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  nav: { backgroundColor: colors.bg, padding: space.lg, gap: space.md },
-  navWide: { width: 216, borderRightWidth: 1, borderRightColor: colors.border },
-  navTop: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  navRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.sm },
+  root: { flex: 1, backgroundColor: colors.bg },
+  gate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.heading },
+  gateCard: { maxWidth: 440, width: '100%', alignItems: 'center', gap: space.xl, padding: space.xxl, borderRadius: radius.xl, backgroundColor: colors.card },
+  gateText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
+  navWide: { width: NAV_WIDTH, backgroundColor: colors.heading, paddingHorizontal: space.md, paddingVertical: space.lg, gap: space.lg },
+  navTop: { backgroundColor: colors.heading, paddingTop: space.sm },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md },
+  strip: { gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs },
+  brand: { fontFamily: fonts.black, fontSize: font.lg, color: colors.onDark },
+  navGroup: { fontFamily: fonts.bold, fontSize: 13, color: colors.accent, paddingHorizontal: space.md, paddingBottom: space.xs },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.sm },
+  navItemTop: { gap: space.sm, minHeight: 42 },
+  navHover: { backgroundColor: colors.primary },
   navOn: { backgroundColor: colors.primarySoft },
-  navText: { fontFamily: fonts.bold, fontSize: 16, color: colors.muted },
-  brand: { fontFamily: fonts.black, fontSize: font.lg, color: colors.brand, paddingHorizontal: space.md },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sun },
-  bar: { gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.xl, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
-  barText: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+  navText: { fontFamily: fonts.bold, fontSize: 16 },
+  navLink: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 40, paddingHorizontal: space.sm, borderRadius: radius.sm },
+  navLinkText: { fontFamily: fonts.regular, fontSize: 15, color: colors.onDarkMuted },
+  account: { gap: 2, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.primary },
+  accountRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm, paddingHorizontal: space.xs },
+  accountName: { fontFamily: fonts.bold, fontSize: 14, color: colors.onDark },
+  accountRole: { fontFamily: fonts.body, fontSize: 13, color: colors.onDarkMuted },
+  initial: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  initialText: { fontFamily: fonts.black, fontSize: 16, color: colors.heading },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.sun },
+  quietBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 40, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  quietText: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
+  bar: { gap: space.md, margin: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.card, boxShadow: shadow.bar },
+  barRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  barLabel: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
+  barText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.text },
   barTitle: { fontFamily: fonts.black, fontSize: font.md, color: colors.heading },
-  change: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
-  page: { padding: space.xl, gap: space.md, maxWidth: 760, width: '100%' },
-  histRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  changeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  change: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
+  page: { padding: space.xl, paddingBottom: 48, gap: space.lg, maxWidth: EDITOR_WIDTH + 2 * space.xl, width: '100%', alignSelf: 'center' },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  histIcon: { width: 42, height: 42, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
+  adminRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+  adminMain: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: space.xs },
+  adminInitial: { fontFamily: fonts.black, fontSize: 18, color: colors.heading },
+  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.heading },
 });
