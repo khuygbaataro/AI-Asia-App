@@ -89,6 +89,10 @@ export const fonts = {
 /** Ангиллын график (судалгааны нэг сонголттой асуулт): dataviz-ийн шалгасан дараалал. Цайвар өнгөнүүд 3:1 хүрэхгүй тул нэр, тоог үргэлж хажууд нь бичнэ. */
 export const chartCategory = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'] as const;
 
+/** 1–5 үнэлгээ: улаан (санал нийлэхгүй) → саарал (дунд) → цэнхэр (санал нийлнэ). Доторх бичвэрийн өнгө хажуудаа. */
+export const chartScale = ['#c9423d', '#ee9d96', '#dfe2e6', '#8bb9ee', '#257de0'] as const;
+export const chartScaleInk = ['#FFFFFF', '#1E1B1A', '#1E1B1A', '#1E1B1A', '#FFFFFF'] as const;
+
 /** Админ панелын зөөлөн сүүдэр (brand.deep өнгөнөөс). */
 export const shadow = {
   card: '0 1px 2px rgba(31,77,57,0.06), 0 4px 16px rgba(31,77,57,0.06)',

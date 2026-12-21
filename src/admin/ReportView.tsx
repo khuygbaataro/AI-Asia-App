@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { chartCategory, colors, font, fonts, radius, shadow, space } from '../theme';
+import { chartCategory, chartScale, chartScaleInk, colors, font, fonts, radius, shadow, space } from '../theme';
 import { ubDay } from '../usage';
 import type { Metric } from '../usage';
 import { Box, Button, Card, Choice, Confirm, EDITOR_WIDTH, Field, fill, Hint, Line, Pill, t, Title, useWide } from './parts';
@@ -368,7 +368,7 @@ function ScaleChart({ q }: { q: SurveyQuestion }) {
           {q.options.map((o, i) => (
             <View key={i} style={s.scaleSlot}>
               <Text style={s.colValue}>{o.n}</Text>
-              <View style={[s.scaleCol, { height: o.n === 0 ? 2 : Math.max(4, (o.n / top) * SCALE_H) }, o.n === 0 && { backgroundColor: colors.border }]} />
+              <View style={[s.scaleCol, { height: o.n === 0 ? 2 : Math.max(4, (o.n / top) * SCALE_H), backgroundColor: o.n === 0 ? colors.border : scaleStep(Number(o.label), x.max).fill }]} />
             </View>
           ))}
         </View>
@@ -395,20 +395,55 @@ function ScaleChart({ q }: { q: SurveyQuestion }) {
   );
 }
 
-/** Бүх 1–5 үнэлгээг дунджаар нь эрэмбэлж харьцуулна. */
+/** Оноо → 5 өнгөний аль нь (1–10 гэх мэт өөр хэмжүүрийг ч 5 алхамд буулгана). */
+function scaleStep(v: number, max: number) {
+  const i = Math.round(((v - 1) / Math.max(1, max - 1)) * (chartScale.length - 1));
+  const k = Math.min(chartScale.length - 1, Math.max(0, i));
+  return { fill: chartScale[k] ?? colors.active, ink: chartScaleInk[k] ?? colors.text };
+}
+
+/** Бүх 1–5 үнэлгээ: өгүүлбэр бүрийг оноогоор нь хуваасан 100% зурвас, дунджаар эрэмбэлсэн. */
 function ScaleOverview({ list }: { list: SurveyQuestion[] }) {
   const rows = list.map((q) => ({ q, ...scaleStats(q) })).sort((a, b) => b.mean - a.mean);
+  const first = rows[0];
+  if (!first) return null;
   return (
     <Card title={r.scaleTitle} hint={r.scaleHint}>
+      <View style={s.scaleLegend} accessible accessibilityLabel={`${first.q.low} … ${first.q.high}`}>
+        {first.q.low ? <Text style={s.axisText}>{first.q.low}</Text> : null}
+        {first.q.options.map((o) => {
+          const c = scaleStep(Number(o.label), first.max);
+          return (
+            <Text key={o.label} style={[s.legendChip, { backgroundColor: c.fill, color: c.ink }]}>
+              {o.label}
+            </Text>
+          );
+        })}
+        {first.q.high ? <Text style={s.axisText}>{first.q.high}</Text> : null}
+      </View>
       <View style={{ gap: space.lg }}>
         {rows.map((x, i) => (
-          <View key={i} accessible accessibilityLabel={`${x.q.title} ${x.mean.toFixed(1)} / ${x.max}`} style={{ gap: 6 }}>
+          <View
+            key={i}
+            accessible
+            accessibilityLabel={`${cleanTitle(x.q.title).title}. ${fill(r.meanOf, { max: x.max })} ${x.mean.toFixed(1)}. ${x.q.options.map((o) => `${o.label}: ${percent(o.n, x.q.answered)}%`).join(', ')}`}
+            style={{ gap: 6 }}
+          >
             <View style={s.optionHead}>
               <Text style={[s.body, { flex: 1 }]}>{cleanTitle(x.q.title).title}</Text>
               <Text style={s.number}>{x.mean.toFixed(1)}</Text>
             </View>
-            <View style={s.track}>
-              <View style={[s.fill, { width: `${(100 * x.mean) / x.max}%` }]} />
+            <View style={s.parts}>
+              {x.q.options.map((o) => {
+                if (o.n === 0) return null;
+                const p = percent(o.n, x.q.answered);
+                const c = scaleStep(Number(o.label), x.max);
+                return (
+                  <View key={o.label} style={[s.part, s.partCenter, { flexGrow: o.n, backgroundColor: c.fill }]}>
+                    {p >= 9 ? <Text style={[s.partText, { color: c.ink }]}>{`${p}%`}</Text> : null}
+                  </View>
+                );
+              })}
             </View>
           </View>
         ))}
@@ -511,11 +546,15 @@ const s = StyleSheet.create({
   qTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.heading },
   parts: { flexDirection: 'row', gap: 2, height: 28 },
   part: { flexBasis: 0, minWidth: 0, borderRadius: 4 },
+  partCenter: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  partText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16 },
+  scaleLegend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  legendChip: { width: 28, height: 22, borderRadius: 4, overflow: 'hidden', textAlign: 'center', lineHeight: 22, fontFamily: fonts.bold, fontSize: 13 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   scaleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.xl },
   scalePlot: { height: SCALE_H + 24, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: colors.borderDark },
   scaleSlot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  scaleCol: { width: '70%', maxWidth: 56, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.active },
+  scaleCol: { width: '70%', maxWidth: 56, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   colValue: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.text },
   meanBox: { minWidth: 130, gap: 2, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   meanValue: { fontFamily: fonts.black, fontSize: 40, lineHeight: 46, color: colors.heading },
