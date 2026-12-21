@@ -1,6 +1,6 @@
 // «Тайлан»: нэргүй тоолуур (src/usage.ts), Google Form-ын скрипт, нэгтгэлийн тооцоо.
 import { formScript } from '../src/admin/formScript';
-import { duration, parseSurvey, percent, reportText, scaleStats, series, startOf, surveyLines, totals, usageLines } from '../src/admin/report';
+import { cleanTitle, duration, highlights, parseSurvey, percent, reportText, scaleStats, series, startOf, surveyLines, totals, usageLines } from '../src/admin/report';
 import type { SurveyDoc, UsageRow } from '../src/admin/report';
 import { createDemoAdminRepo } from '../src/admin/repo';
 import { editableTexts } from '../src/content/overrides';
@@ -275,6 +275,16 @@ describe('Google Form-ын скрипт', () => {
     expect(lines.join('\n')).toContain('Хамгийн өндөр үнэлсэн: «Мэдрэмжээ нэрлэж чаддаг.» Дундаж 4.0 / 5');
     expect(lines.join('\n')).toContain('Хамгийн бага үнэлсэн: «Дадалтай.» Дундаж 1.7 / 5');
     expect(reportText(['а'], [doc!])).not.toMatch(/\{\w+\}|undefined|NaN/);
+  });
+  it('гол дүгнэлтийн хавтангууд', () => {
+    expect(cleanTitle('Та яадаг вэ? (Олон сонголттой)')).toEqual({ title: 'Та яадаг вэ?', note: 'Олон сонголттой' });
+    expect(cleanTitle('Таны нас')).toEqual({ title: 'Таны нас', note: '' });
+    expect(highlights(doc!)).toEqual([
+      { value: '60%', label: '25–34', about: 'Таны нас' },
+      { value: '100%', label: 'Дасгал, бясалгал', about: 'Та яадаг вэ?' },
+      { value: '4.0 / 5', label: 'Хамгийн өндөр үнэлгээ', about: 'Мэдрэмжээ нэрлэж чаддаг.' },
+      { value: '1.7 / 5', label: 'Хамгийн бага үнэлгээ', about: 'Дадалтай.' },
+    ]);
   });
   it('сервер татгалзвал алдаа өгнө (Google Form эзэмшигчид мэдэгдэнэ)', () => {
     expect(() => runScript(items, people, 400)).toThrow('bad_token');

@@ -121,6 +121,37 @@ export function scaleStats(q: SurveyQuestion) {
   return { max, mean, share: percent(high, n) };
 }
 
+/** «… (Олон сонголттой)» → гарчиг ба тайлбар тусдаа. */
+export function cleanTitle(title: string): { title: string; note: string } {
+  const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(title);
+  return m && m[1] && m[2] ? { title: m[1], note: m[2] } : { title, note: '' };
+}
+
+export interface Highlight {
+  value: string;
+  label: string;
+  about: string;
+}
+
+/** «Гол дүгнэлт»: асуулт бүрийн хамгийн олон хариулт, хамгийн өндөр ба бага үнэлгээ. 6 хүртэл. */
+export function highlights(d: SurveyDoc): Highlight[] {
+  const out: Highlight[] = [];
+  for (const q of d.questions) {
+    if (q.kind === 'scale' || q.answered === 0) continue;
+    const best = q.options.reduce((a, b) => (b.n > a.n ? b : a));
+    out.push({ value: `${percent(best.n, q.answered)}%`, label: best.label, about: cleanTitle(q.title).title });
+  }
+  const scales = [...answeredScales(d)].sort((a, b) => scaleStats(b).mean - scaleStats(a).mean);
+  const [hi, lo] = [scales[0], scales[scales.length - 1]];
+  const tile = (q: SurveyQuestion, label: string) => {
+    const x = scaleStats(q);
+    return { value: `${x.mean.toFixed(1)} / ${x.max}`, label, about: cleanTitle(q.title).title };
+  };
+  if (hi && lo && hi !== lo) out.push(tile(hi, t.report.highest), tile(lo, t.report.lowest));
+  else if (hi) out.push(tile(hi, t.report.meanLabel));
+  return out.slice(0, 6);
+}
+
 const scaleParts = (q: SurveyQuestion) => {
   const { max, mean, share } = scaleStats(q);
   return { q: q.title, m: mean.toFixed(1), max, p: share, hi: max - 1 };
@@ -137,7 +168,7 @@ export function surveyLines(d: SurveyDoc): string[] {
     if (q.kind === 'scale' || q.answered === 0) continue;
     const best = q.options.reduce((a, b) => (b.n > a.n ? b : a));
     // Асуултаар төгссөн гарчиг: «...бэ? Хамгийн олон нь», бусад нь: «Таны нас: хамгийн олон нь».
-    const title = q.title.replace(/\s*\([^()]*\)$/, ''); // «(Олон сонголттой)» гэх мэт тайлбарыг хасна
+    const { title } = cleanTitle(q.title);
     const lead = /[?.!]$/.test(title) ? `${title} ${r.topAfterQuestion}` : `${title}: ${r.topAfterTitle}`;
     out.push(fill(r.lineTop, { lead, a: best.label, n: best.n, p: percent(best.n, q.answered) }));
   }
