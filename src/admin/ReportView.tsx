@@ -2,19 +2,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { chartSteps, colors, font, fonts, radius, shadow, space } from '../theme';
+import { chartCategory, colors, font, fonts, radius, shadow, space } from '../theme';
 import { ubDay } from '../usage';
 import type { Metric } from '../usage';
 import { Box, Button, Card, Choice, Confirm, EDITOR_WIDTH, Field, fill, Hint, Line, Pill, t, Title, useWide } from './parts';
 import { AdminError } from './repo';
 import type { AdminErrorCode, AdminRepo } from './repo';
-import { answeredScales, dayCount, duration, isoDay, parseSurvey, percent, reportText, scaleStats, series, shortDay, startOf, surveyLines, totals, usageLines } from './report';
+import { answeredScales, cleanTitle, dayCount, duration, highlights, isoDay, parseSurvey, percent, reportText, scaleStats, series, shortDay, startOf, surveyLines, totals, usageLines } from './report';
 import type { Bucket, Period, SurveyDoc, SurveyQuestion, SurveyRow, UsageRow } from './report';
 
 const r = t.report;
 const TILES: Metric[] = ['people', 'active', 'opens', 'seconds', 'moods', 'exercises', 'tests'];
 const PERIODS: Period[] = [7, 30, 'all'];
-const stepColor = (i: number, count: number) => chartSteps[count <= 1 ? 4 : Math.round((i * 4) / (count - 1))] ?? colors.primary;
 /** Хөтөч хуулах эрхгүй (HTTP, хуучин хөтөч) бол false. */
 const toClipboard = (text: string): Promise<boolean> => {
   try {
@@ -209,6 +208,7 @@ function Columns({ data, show }: { data: Bucket[]; show: (n: number) => string }
 // ---------- Судалгаа ----------
 
 function Survey({ row, doc, onRemove }: { row: SurveyRow; doc: SurveyDoc | null; onRemove?: () => void }) {
+  const [text, setText] = useState(false);
   const remove = onRemove ? <Confirm testID="survey-remove" label={r.remove} ask={r.removeAsk} onYes={onRemove} /> : null;
   if (!doc) {
     return (
@@ -218,90 +218,201 @@ function Survey({ row, doc, onRemove }: { row: SurveyRow; doc: SurveyDoc | null;
     );
   }
   const scales = answeredScales(doc);
+  const tiles = highlights(doc);
+  const dates = doc.first && doc.last ? `${isoDay(doc.first)}–${isoDay(doc.last)}` : '';
   return (
     <>
-      <Card title={doc.title} hint={row.updated_at ? fill(r.updated, { at: isoDay(row.updated_at) }) : undefined} right={<Pill tone="on" label={fill(r.responses, { n: doc.responses })} />}>
-        <View style={s.summary}>
-          <Text style={s.sub}>{r.summary}</Text>
-          {surveyLines(doc).map((l) => (
-            <View key={l} style={s.bullet}>
-              <View style={s.dot} />
-              <Text selectable style={s.body}>
-                {l}
-              </Text>
-            </View>
-          ))}
+      <Card>
+        <View style={s.surveyHead}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 2 }}>
+            <Text accessibilityRole="header" style={s.surveyTitle}>
+              {doc.title}
+            </Text>
+            <Hint>{[dates, row.updated_at ? fill(r.updated, { at: isoDay(row.updated_at) }) : ''].filter(Boolean).join(' · ')}</Hint>
+          </View>
+          <View style={s.hero}>
+            <Text testID="survey-responses" style={s.heroValue}>
+              {doc.responses}
+            </Text>
+            <Text style={s.heroLabel}>{r.respondents}</Text>
+          </View>
         </View>
-        <Line>{remove}</Line>
+        {tiles.length > 0 ? (
+          <View style={{ gap: space.sm }}>
+            <Text style={s.sub}>{r.keyFindings}</Text>
+            <View style={s.tiles}>
+              {tiles.map((x, i) => (
+                <View key={i} style={s.finding}>
+                  <Text style={s.findingValue}>{x.value}</Text>
+                  <Text style={s.findingLabel}>{x.label}</Text>
+                  <Text numberOfLines={3} style={s.findingAbout}>
+                    {x.about}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : (
+          <Box tone="warn">
+            <Hint>{surveyLines(doc).slice(1).join(' ') || r.noResponses}</Hint>
+          </Box>
+        )}
+        {doc.responses < 100 && tiles.length > 0 ? <Hint>{r.lineSmall}</Hint> : null}
+        <Line>
+          <Button icon="texts" testID="survey-text" label={text ? r.hideText : r.showText} onPress={() => setText(!text)} />
+          {remove}
+        </Line>
+        {text ? (
+          <View style={s.summary}>
+            {surveyLines(doc).map((l) => (
+              <View key={l} style={s.bullet}>
+                <View style={s.dot} />
+                <Text selectable style={s.body}>
+                  {l}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </Card>
-      {scales.length > 0 ? <Scales list={scales} /> : null}
-      {doc.questions.map((q, i) => (q.kind === 'scale' || q.answered === 0 ? null : <Options key={i} q={q} />))}
+      {scales.length > 1 ? <ScaleOverview list={scales} /> : null}
+      {doc.questions.some((q) => q.answered > 0) ? <Text style={s.section}>{r.byQuestion}</Text> : null}
+      {doc.questions.map((q, i) =>
+        q.answered === 0 ? null : (
+          <QuestionCard key={i} q={q} n={i + 1} />
+        ),
+      )}
     </>
   );
 }
 
-function Options({ q }: { q: SurveyQuestion }) {
-  const list = q.kind === 'multi' ? [...q.options].sort((a, b) => b.n - a.n) : q.options;
+/** Нэг асуулт = нэг карт (Google Form-ын «Хураангуй» шиг). */
+function QuestionCard({ q, n }: { q: SurveyQuestion; n: number }) {
+  const { title, note } = cleanTitle(q.title);
   return (
-    <Card title={q.title} hint={fill(q.kind === 'multi' ? r.multi : r.choice, { n: q.answered })}>
-      <View style={{ gap: space.md }}>
-        {list.map((o, i) => {
-          const p = percent(o.n, q.answered);
-          return (
-            <View key={i} accessible accessibilityLabel={fill(r.bar, { label: o.label, n: o.n, p })} style={{ gap: 5 }}>
-              <View style={s.optionHead}>
-                <Text style={[s.body, { flex: 1 }]}>{o.label}</Text>
-                <Text style={s.number}>{`${p}%`}</Text>
-                <Text style={s.count}>{o.n}</Text>
-              </View>
-              <View style={s.track}>
-                <View style={[s.fill, { width: `${p}%` }]} />
-              </View>
-            </View>
-          );
-        })}
+    <Card>
+      <View style={s.qHead}>
+        <Text style={s.qNumber}>{n}</Text>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text accessibilityRole="header" style={s.qTitle}>
+            {title}
+          </Text>
+          <Line>
+            <Pill label={fill(r.answered, { n: q.answered })} />
+            {q.kind === 'multi' ? <Pill tone="warn" label={note || r.multiTag} /> : note ? <Pill label={note} /> : null}
+          </Line>
+        </View>
       </View>
+      {q.kind === 'scale' ? <ScaleChart q={q} /> : q.kind === 'multi' ? <RankedBars q={q} /> : <PartsBar q={q} />}
     </Card>
   );
 }
 
-function Scales({ list }: { list: SurveyQuestion[] }) {
-  const first = list[0];
+/** Нэг сонголттой: бүхэл нь хэрхэн хуваагдсан (хэсэгчилсэн зурвас) + нэр, хувь, тоотой жагсаалт. */
+function PartsBar({ q }: { q: SurveyQuestion }) {
+  const color = (i: number) => chartCategory[i % chartCategory.length] ?? colors.primary;
   return (
-    <Card title={r.scaleTitle} hint={r.scaleHint}>
-      {first ? (
-        <View style={s.legend}>
-          {first.low ? <Text style={s.axisText}>{first.low}</Text> : null}
-          {first.options.map((o, i) => (
-            <View key={i} style={s.key}>
-              <View style={[s.swatch, { backgroundColor: stepColor(i, first.options.length) }]} />
-              <Text style={s.axisText}>{o.label}</Text>
-            </View>
-          ))}
-          {first.high ? <Text style={s.axisText}>{first.high}</Text> : null}
-        </View>
-      ) : null}
-      {list.map((q, i) => {
-        const x = scaleStats(q);
+    <View style={{ gap: space.lg }}>
+      <View style={s.parts} accessible accessibilityRole="image" accessibilityLabel={q.options.map((o) => fill(r.bar, { label: o.label, n: o.n, p: percent(o.n, q.answered) })).join('. ')}>
+        {q.options.map((o, i) => (o.n > 0 ? <View key={i} style={[s.part, { flexGrow: o.n, backgroundColor: color(i) }]} /> : null))}
+      </View>
+      <View style={{ gap: space.sm }}>
+        {q.options.map((o, i) => (
+          <View key={i} style={s.legendRow}>
+            <View style={[s.swatch, { backgroundColor: color(i) }]} />
+            <Text style={[s.body, { flex: 1 }]}>{o.label}</Text>
+            <Text style={s.number}>{`${percent(o.n, q.answered)}%`}</Text>
+            <Text style={s.count}>{o.n}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Олон сонголттой: хамгийн олон нь дээрээ. Нэг хүн хэд хэдийг сонгох тул нийлбэр 100%-иас их. */
+function RankedBars({ q }: { q: SurveyQuestion }) {
+  const list = [...q.options].sort((a, b) => b.n - a.n);
+  return (
+    <View style={{ gap: space.md }}>
+      {list.map((o, i) => {
+        const p = percent(o.n, q.answered);
         return (
-          <View key={i} style={[{ gap: space.sm }, i > 0 && s.rowLine]}>
+          <View key={i} accessible accessibilityLabel={fill(r.bar, { label: o.label, n: o.n, p })} style={{ gap: 5 }}>
             <View style={s.optionHead}>
-              <Text style={[s.body, { flex: 1 }]}>{q.title}</Text>
-              <Text style={s.mean}>{x.mean.toFixed(1)}</Text>
+              <Text style={[s.body, { flex: 1 }]}>{o.label}</Text>
+              <Text style={s.number}>{`${p}%`}</Text>
+              <Text style={s.count}>{o.n}</Text>
             </View>
-            <View style={s.stack} accessible accessibilityRole="image" accessibilityLabel={q.options.map((o) => fill(r.bar, { label: o.label, n: o.n, p: percent(o.n, q.answered) })).join('. ')}>
-              {q.options.map((o, j) =>
-                o.n > 0 ? (
-                  <View key={j} style={[s.segment, { flexGrow: o.n, backgroundColor: stepColor(j, q.options.length) }]}>
-                    <Text style={[s.segmentText, j * 2 >= q.options.length - 1 && { color: colors.onPrimary }]}>{o.n}</Text>
-                  </View>
-                ) : null,
-              )}
+            <View style={s.track}>
+              <View style={[s.fill, { width: `${p}%` }, i === 0 && { backgroundColor: colors.primaryDark }]} />
             </View>
-            <Hint>{fill(r.scaleShare, { p: x.share, hi: x.max - 1, max: x.max })}</Hint>
           </View>
         );
       })}
+      <Hint>{r.multiHint}</Hint>
+    </View>
+  );
+}
+
+const SCALE_H = 130;
+
+/** 1–5 үнэлгээ: оноо бүрийг хэдэн хүн өгсөн (Google Form-ын багана шиг) + дундаж. */
+function ScaleChart({ q }: { q: SurveyQuestion }) {
+  const x = scaleStats(q);
+  const top = Math.max(1, ...q.options.map((o) => o.n));
+  return (
+    <View style={s.scaleRow}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: space.sm }}>
+        <View style={s.scalePlot} accessible accessibilityRole="image" accessibilityLabel={q.options.map((o) => fill(r.bar, { label: o.label, n: o.n, p: percent(o.n, q.answered) })).join('. ')}>
+          {q.options.map((o, i) => (
+            <View key={i} style={s.scaleSlot}>
+              <Text style={s.colValue}>{o.n}</Text>
+              <View style={[s.scaleCol, { height: o.n === 0 ? 2 : Math.max(4, (o.n / top) * SCALE_H) }, o.n === 0 && { backgroundColor: colors.border }]} />
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          {q.options.map((o, i) => (
+            <Text key={i} style={[s.axisText, { flex: 1, textAlign: 'center' }]}>
+              {o.label}
+            </Text>
+          ))}
+        </View>
+        {q.low || q.high ? (
+          <View style={s.axis}>
+            <Text style={s.axisText}>{q.low}</Text>
+            <Text style={[s.axisText, { textAlign: 'right' }]}>{q.high}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={s.meanBox}>
+        <Text style={s.meanValue}>{x.mean.toFixed(1)}</Text>
+        <Text style={s.heroLabel}>{fill(r.meanOf, { max: x.max })}</Text>
+        <Text style={s.meanShare}>{fill(r.scaleShare, { p: x.share, hi: x.max - 1, max: x.max })}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Бүх 1–5 үнэлгээг дунджаар нь эрэмбэлж харьцуулна. */
+function ScaleOverview({ list }: { list: SurveyQuestion[] }) {
+  const rows = list.map((q) => ({ q, ...scaleStats(q) })).sort((a, b) => b.mean - a.mean);
+  return (
+    <Card title={r.scaleTitle} hint={r.scaleHint}>
+      <View style={{ gap: space.lg }}>
+        {rows.map((x, i) => (
+          <View key={i} accessible accessibilityLabel={`${x.q.title} ${x.mean.toFixed(1)} / ${x.max}`} style={{ gap: 6 }}>
+            <View style={s.optionHead}>
+              <Text style={[s.body, { flex: 1 }]}>{cleanTitle(x.q.title).title}</Text>
+              <Text style={s.number}>{x.mean.toFixed(1)}</Text>
+            </View>
+            <View style={s.track}>
+              <View style={[s.fill, { width: `${(100 * x.mean) / x.max}%` }]} />
+            </View>
+          </View>
+        ))}
+      </View>
     </Card>
   );
 }
@@ -383,12 +494,30 @@ const s = StyleSheet.create({
   count: { fontFamily: fonts.body, fontSize: font.sm, lineHeight: 24, color: colors.muted, minWidth: 24, textAlign: 'right' },
   track: { height: 12, borderRadius: 4, backgroundColor: colors.bg },
   fill: { height: 12, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: colors.active },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
-  key: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  swatch: { width: 14, height: 14, borderRadius: 4 },
+  swatch: { flexShrink: 0, width: 16, height: 16, borderRadius: 4 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg },
-  mean: { fontFamily: fonts.black, fontSize: font.lg, lineHeight: 26, color: colors.heading },
-  stack: { flexDirection: 'row', gap: 2, height: 28 },
-  segment: { flexBasis: 0, minWidth: 0, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
+  surveyHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg },
+  surveyTitle: { fontFamily: fonts.black, fontSize: font.lg, lineHeight: 28, color: colors.heading },
+  hero: { alignItems: 'flex-end' },
+  heroValue: { fontFamily: fonts.black, fontSize: 48, lineHeight: 54, color: colors.heading },
+  heroLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  finding: { flexGrow: 1, flexBasis: 200, minWidth: 0, gap: 4, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface, borderLeftWidth: 4, borderLeftColor: colors.active },
+  findingValue: { fontFamily: fonts.black, fontSize: font.xl, lineHeight: 32, color: colors.heading },
+  findingLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.text },
+  findingAbout: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
+  section: { fontFamily: fonts.black, fontSize: font.lg, lineHeight: 28, color: colors.heading, marginTop: space.md },
+  qHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  qNumber: { flexShrink: 0, width: 30, height: 30, borderRadius: 15, overflow: 'hidden', textAlign: 'center', lineHeight: 30, fontFamily: fonts.black, fontSize: 14, color: colors.heading, backgroundColor: colors.primarySoft },
+  qTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.heading },
+  parts: { flexDirection: 'row', gap: 2, height: 28 },
+  part: { flexBasis: 0, minWidth: 0, borderRadius: 4 },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  scaleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.xl },
+  scalePlot: { height: SCALE_H + 24, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: colors.borderDark },
+  scaleSlot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
+  scaleCol: { width: '70%', maxWidth: 56, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.active },
+  colValue: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.text },
+  meanBox: { minWidth: 130, gap: 2, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
+  meanValue: { fontFamily: fonts.black, fontSize: 40, lineHeight: 46, color: colors.heading },
+  meanShare: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.text, maxWidth: 160 },
 });

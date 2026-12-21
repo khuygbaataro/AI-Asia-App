@@ -86,8 +86,8 @@ export const fonts = {
   quote: 'Lora_500Medium_Italic',
 } as const;
 
-/** Дараалсан үнэлгээний (1 → 5) график: нэг ногоон өнгийн цайвараас бараан. Өнгө ялгааг dataviz validate_palette --ordinal шалгасан. */
-export const chartSteps = ['#8FBFA3', '#66A283', '#3E7D5E', '#2A6147', '#163B29'] as const;
+/** Ангиллын график (судалгааны нэг сонголттой асуулт): dataviz-ийн шалгасан дараалал. Цайвар өнгөнүүд 3:1 хүрэхгүй тул нэр, тоог үргэлж хажууд нь бичнэ. */
+export const chartCategory = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'] as const;
 
 /** Админ панелын зөөлөн сүүдэр (brand.deep өнгөнөөс). */
 export const shadow = {
