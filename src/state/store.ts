@@ -15,6 +15,7 @@ import { db as defaultDb, emptyData } from '../db';
 import { sampleData } from '../db/sample';
 import type { StepNumber } from '../economy/rules';
 import type { Activity } from '../psych/habit';
+import { usage } from '../usage';
 
 export interface AppState {
   loaded: boolean;
@@ -37,6 +38,8 @@ export interface AppHooks {
    * мэдрэмж, бичвэр, үнэлгээ хэзээ ч энэ hook-оор гарахгүй. Алдаа нь алхмыг хэзээ ч зогсоохгүй.
    */
   onStepDone?: (step: StepNumber) => void;
+  /** Тест бөглөж дуусахад. Аль тест, хариу, оноо дамжихгүй. */
+  onTestDone?: () => void;
 }
 
 export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
@@ -83,6 +86,11 @@ export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
       addTest: async (r) => {
         await repo.addTest(r);
         await refresh();
+        try {
+          hooks.onTestDone?.();
+        } catch {
+          // тоолуурын алдаа тестийг зогсоохгүй
+        }
       },
       loadSample: async (now) => {
         await repo.replaceAll(sampleData(now, get().data.profile));
@@ -97,8 +105,18 @@ export function createAppStore(repo: Repository, hooks: AppHooks = {}) {
 }
 
 // Ус (src/amar/rules.ts) утсан дээрх алхмаас тооцогдоно. Хуучин эрдэнийн claimStep-ийг дуудахгүй:
-// хэрэглэгч алхам хийсэн өдрийг үүл рүү илгээх шаардлагагүй болсон.
-export const useApp = createAppStore(defaultDb);
+// хэрэглэгч алхам хийсэн өдрийг нэртэй нь үүл рүү илгээхгүй. Зөвхөн нэргүй нийт тоо явна (src/usage.ts).
+export const useApp = createAppStore(defaultDb, {
+  onStepDone: (step) => {
+    if (step === 1) usage.count('moods');
+    if (step === 2) usage.count('exercises');
+  },
+  onTestDone: () => usage.count('tests'),
+});
+
+/** Тоолж болох хүн: 16+ гэж баталсан, зөвшөөрөл өгсөн. */
+export const countable = (p: Profile) => isOnboarded(p) && !p.underageAt;
+usage.allow(() => countable(useApp.getState().data.profile));
 
 /** Өдрийн 3 алхмын үйлдлүүд: мэдрэмж, дуусгасан дасгал, тэмдэглэл. */
 export function activitiesOf(data: DbData): Activity[] {

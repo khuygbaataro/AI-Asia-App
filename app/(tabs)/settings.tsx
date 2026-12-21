@@ -16,6 +16,7 @@ import { useContentVersion } from '../../src/content/live';
 import { PRO_ENABLED } from '../../src/pro/flag';
 import { useAccount } from '../../src/state/account';
 import { useApp } from '../../src/state/store';
+import { usage } from '../../src/usage';
 
 /** Нэвтэрсэн бол «Гарах» (баталгаажуулж асууна), зочин бол «Нэвтрэх». Гарсны дараа app/_layout.tsx /signin руу шилжүүлнэ. */
 function AccountCard() {
@@ -66,6 +67,28 @@ function AccountCard() {
           <Btn testID="settings-signout" kind="secondary" label={t.signOut} onPress={() => setAsking(true)} />
         </>
       )}
+    </Card>
+  );
+}
+
+/** Нэргүй тооллого: юу тоолдгийг хэлж, унтраах боломж өгнө. */
+function UsageCard() {
+  const [off, setOff] = useState(usage.isOff);
+  const t = ui.settings.usage;
+  return (
+    <Card>
+      <H2>{t.title}</H2>
+      <P small>{t.text}</P>
+      <P small>{off ? t.off : t.on}</P>
+      <Btn
+        testID="settings-usage-toggle"
+        kind="secondary"
+        label={off ? t.turnOn : t.turnOff}
+        onPress={() => {
+          usage.setOff(!off);
+          setOff(!off);
+        }}
+      />
     </Card>
   );
 }
@@ -142,6 +165,8 @@ export default function Settings() {
           />
         </Card>
       ) : null}
+
+      {Platform.OS === 'web' ? <UsageCard /> : null}
 
       <Card>
         <H2>{t.legalTitle}</H2>

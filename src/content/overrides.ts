@@ -265,7 +265,7 @@ export const isHotlineOrg = (id: string) => id === HOTLINE_ORG;
 
 /** Зөвшөөрөл, насны хаалга, яаралтай тусламж, AI чатын хамгаалалтын бичвэр: админ панелаас засахгүй. */
 const LOCKED_TEXTS = [
-  'ui.appName', 'ui.hotline', 'ui.welcome', 'ui.consent', 'ui.support', 'ui.emergency', 'ui.legal', 'ui.ai', 'ui.chat',
+  'ui.appName', 'ui.hotline', 'ui.welcome', 'ui.consent', 'ui.support', 'ui.emergency', 'ui.legal', 'ui.ai', 'ui.chat', 'ui.settings.usage',
   'ui.journal.voice', 'ui.common.emergencyButton', 'ui.common.callTo', 'ui.common.notDiagnosis',
   'results._note', 'results.updated', 'results.status', 'results.pmDecisions', 'results.reviewFlags', 'results.changeLog',
   'amar._note', 'ui._note',

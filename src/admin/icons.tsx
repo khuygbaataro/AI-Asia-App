@@ -2,6 +2,10 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 const PATHS = {
+  report: ['M4 20.5h16.5', 'M7 20v-6', 'M12 20V5', 'M17 20v-9.5'],
+  refresh: ['M20 11.5a8 8 0 1 0-2 6', 'M20.500 5.500v6h-6'],
+  copy: ['M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.500 6v8A1.5 1.5 0 0 0 6 15.5h2.5'],
+  link: ['M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1', 'M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1'],
   moods: ['M8.5 14.2c1 1.3 2.2 1.9 3.5 1.9s2.5-.6 3.5-1.9', 'M9 9.6v.6', 'M15 9.6v.6'],
   exercises: ['M3 9h10.5a2.8 2.8 0 1 0-2.7-3.6', 'M3 13h15a2.8 2.8 0 1 1-2.7 3.6', 'M3 17h7'],
   tests: ['M9 12.5l2.2 2.2L15.5 10', 'M9 18h6'],
@@ -32,6 +36,7 @@ export function Icon({ name, color, size = 20 }: { name: IconName; color: string
       {name === 'tests' ? <Rect x={5} y={3.5} width={14} height={17.5} rx={3} {...p} /> : null}
       {name === 'admins' ? <Circle cx={9} cy={8} r={3.5} {...p} /> : null}
       {name === 'search' ? <Circle cx={10.8} cy={10.8} r={6.3} {...p} /> : null}
+      {name === 'copy' ? <Rect x={8.5} y={8.5} width={11} height={11} rx={2} {...p} /> : null}
       {name === 'lock' ? <Rect x={5} y={11} width={14} height={9.5} rx={2.5} {...p} /> : null}
       {PATHS[name].map((d) => (
         <Path key={d} d={d} {...p} />

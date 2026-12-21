@@ -17,8 +17,9 @@ import { isProRoute, PRO_ENABLED } from '../src/pro/flag';
 import { registerOffline } from '../src/pwa';
 import { requiredRoute } from '../src/screens/flows';
 import { useAccount } from '../src/state/account';
-import { useApp } from '../src/state/store';
+import { countable, useApp } from '../src/state/store';
 import { colors, fonts } from '../src/theme';
+import { startUsage, usage } from '../src/usage';
 
 // Админы нийтэлсэн контентын хадгалсан хувилбар: эхний дэлгэц зурагдахаас өмнө.
 restoreContent();
@@ -56,6 +57,14 @@ export default function RootLayout() {
 
   // Аппын файлыг төхөөрөмжид хадгална: дараа нь интернэтгүй нээгдэнэ.
   useEffect(registerOffline, []);
+
+  // Нэргүй нийт тоо (хэдэн хүн орсон, хэр удсан). Тохиргооноос унтраана.
+  useEffect(startUsage, []);
+  // Зөвшөөрөл өгмөгц, эсвэл хадгалсан профайл ачаалагдмагц тоолж эхэлнэ.
+  const counted = loaded && countable(profile);
+  useEffect(() => {
+    if (counted) usage.visit();
+  }, [counted]);
 
   // Бүртгэлийн горим (үүл / локал) уншина. Хүлээхгүй: сэтгэлзүйн хэсэг, яаралтай дэлгэц үүнээс хамаарахгүй.
   useEffect(() => {
