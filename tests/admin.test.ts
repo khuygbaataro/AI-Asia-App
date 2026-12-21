@@ -1,6 +1,7 @@
 // Админ панел: нийтэлсэн контент аппыг, ялангуяа crisis урсгалыг эвдэж чадахгүй.
 import { questionsOf, scoreTest } from '../_review/src/psych/scoring';
 import * as edit from '../src/admin/edit';
+import { buildChatContext } from '../src/ai/chat';
 import { AdminError, createDemoAdminRepo, errorCode } from '../src/admin/repo';
 import { createAdminStore, DRAFT_KEY } from '../src/admin/store';
 import { allMoods, enabledTests, exercises, faceOf, getExercise, getMood, getTest, moods, organizations, ui } from '../src/content';
@@ -135,6 +136,14 @@ describe('стандарт тест: crisis дүрэм эвдрэхгүй', () =
     expect(change('gad7', (t) => { t.custom = { risky: [], levels: [], reviewed: true }; })).toEqual(['testLocked']);
     expect(codes(validateTests(bundled('tests').slice(1)))).toEqual(['testMissing']);
   });
+  it('аюулын үгтэй шинэ асуулт оруулахгүй (дүрэмгүй тул карт гарахгүй)', () => {
+    expect(change('gad7', (t) => { (t.items as string[])[6] = 'Амиа хорлох тухай бодсон'; })).toEqual(['testDanger']);
+    const list = bundled('tests');
+    const gad = list.find((t) => t.id === 'gad7') as AppTest;
+    (gad.items as string[])[6] = 'Амиа хорлох тухай бодсон';
+    expect(applyContent({ tests: list })).toEqual(['tests']);
+    expect(getTest('gad7')?.items?.[6]).toBe(bundled('tests').find((t) => t.id === 'gad7')?.items?.[6]);
+  });
   it('PSS-10 асаахгүй', () => {
     expect(change('pss10', (t) => { t.enabled = true; })).toEqual(['testBlocked']);
   });
@@ -166,6 +175,16 @@ describe('шинэ тест', () => {
     const c = edit.setQuestion(filledTest(), 1, 'Амиа хорлох тухай бодсон');
     expect(codes(validateTests(all(c)))).toEqual(['testRiskyMissing']);
     expect(validateTests(all(edit.toggleRisky(c, 2, 1)))).toEqual([]);
+  });
+  it('хариултын бичвэрт аюулын үг байвал нийтлэхгүй', () => {
+    expect(codes(validateTests(all(edit.setOption(filledTest(), 3, 'Амиа хорлохыг хүссэн'))))).toEqual(['testOptionDanger']);
+  });
+  it('түвшнийг дараа нь өөрчилсөн ч хуучин үр дүнд шинэ тайлбар наахгүй', () => {
+    const t = reviewed(filledTest());
+    const old = scoreTest(t, [3, 3, 3]);
+    if (!edit.isCustom(t)) throw new Error();
+    applyContent({ tests: all(reviewed(edit.setLevel(t, 2, { label: 'Өөр нэр', text: 'Өөр тайлбар' }))) });
+    expect(gaugesFor(old)[0]).toMatchObject({ levelLabel: 'Анхаарах', text: '' });
   });
   it('эрсдэлтэй хариулт дэмжлэгийн карт гаргана; эргүүлэлт нөлөөлөхгүй', () => {
     const c = edit.toggleReverse(edit.toggleRisky(filledTest(), 2, 3), 2);
@@ -236,6 +255,38 @@ describe('байгууллага, бичвэр', () => {
     expect(codes(validateTexts({ [withToken?.path ?? '']: 'хоосон' }))).toEqual(['textTokens']);
     applyContent({ texts: { 'ui.mood.title': 'Шинэ', 'ui.gone.key': 'x' } });
     expect(ui.mood.title).toBe('Шинэ');
+  });
+});
+
+describe('аппын дараагийн хувилбар админы засварыг унагахгүй', () => {
+  it('шинэ стандарт мэдрэмж, тест нэмэгдэхэд хуучин нийтлэл хэвээр, шинэ нь нэмэгдэнэ', () => {
+    const lib = bundled('library');
+    const gone = lib.moods.pop();
+    lib.exercises = lib.exercises.filter((e) => !gone?.exercises.includes(e.id));
+    (lib.moods[0] as { label: string }).label = 'Админы нэр';
+    const tests = bundled('tests').filter((t) => t.id !== 'rosenberg');
+    (tests[0] as AppTest).notes = ['хуучин тэмдэглэл'];
+    (tests[0] as AppTest).name = 'Админы тест';
+    expect(applyContent({ library: lib, tests, texts: { 'ui.gone.key': 'x', 'ui.mood.title': 'Ү' } })).toEqual([]);
+    expect(moods[0]?.label).toBe('Админы нэр');
+    expect(moods.at(-1)?.id).toBe(gone?.id);
+    expect(getExercise(gone?.exercises[0] ?? '')).toBeDefined();
+    expect(getTest('dass21')?.name).toBe('Админы тест');
+    expect(enabledTests()).toHaveLength(4);
+  });
+  it('аюулын асуулт, хаалттай тест серверээс ирсэн ч анхныхаараа', () => {
+    const tests = bundled('tests');
+    ((tests.find((t) => t.id === 'dass21') as AppTest).items as string[])[16] = 'Өөр';
+    (tests.find((t) => t.id === 'pss10') as AppTest).enabled = true;
+    applyContent({ tests });
+    expect(getTest('dass21')?.items?.[16]).toBe(bundled('tests').find((t) => t.id === 'dass21')?.items?.[16]);
+    expect(getTest('pss10')?.enabled).toBe(false);
+  });
+  it('чат руу зөвхөн серверийн мэддэг мэдрэмж явна', () => {
+    const at = new Date();
+    const ctx = (moodId: string) => buildChatContext({ ...emptyData(), moods: [{ id: 'a', at: at.toISOString(), moodId, sleep: null, stress: 2, note: '' }] }, at, {});
+    expect(ctx('admin-mood-1')).toMatchObject({ moodId: null, stress: 2 });
+    expect(ctx('uur').moodId).toBe('uur');
   });
 });
 
@@ -338,6 +389,25 @@ describe('нийтлэх', () => {
     const again = (await ready(kv)).store;
     expect(again.getState().draft.texts).toEqual({ 'ui.mood.title': 'Ноорог' });
     expect(await again.getState().publish('texts', '')).toEqual({ ok: false, error: 'conflict' });
+  });
+  it('нийтлэх зуур хийсэн засвар алдагдахгүй', async () => {
+    const { store, kv } = await ready();
+    store.getState().edit('texts', { 'ui.mood.title': 'А' });
+    const job = store.getState().publish('texts', '');
+    store.getState().edit('texts', { 'ui.mood.title': 'А дараагийн' });
+    expect(await job).toEqual({ ok: true, version: 1 });
+    expect(store.getState().draft.texts).toEqual({ 'ui.mood.title': 'А дараагийн' });
+    expect(kv.getItem(DRAFT_KEY)).toContain('А дараагийн');
+    expect(await store.getState().publish('texts', '')).toEqual({ ok: true, version: 2 });
+  });
+  it('хоёр цонх өөр хэсэг засвал хоёр ноорог хоёулаа үлдэнэ', async () => {
+    const a = await ready();
+    const b = await ready(a.kv);
+    a.store.getState().edit('texts', { 'ui.mood.title': 'А цонх' });
+    b.store.getState().edit('organizations', b.store.getState().draft.organizations.slice(0, -1));
+    const c = (await ready(a.kv)).store.getState();
+    expect(c.draft.texts).toEqual({ 'ui.mood.title': 'А цонх' });
+    expect(c.draft.organizations).toHaveLength(bundled('organizations').length - 1);
   });
   it('серверийн алдааг ойлгоно; сүүлийн эзэмшигч хасагдахгүй', async () => {
     expect(errorCode({ message: 'conflict' })).toBe('conflict');

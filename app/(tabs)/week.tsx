@@ -38,7 +38,8 @@ export default function Growth() {
   const doneInRange = new Set(activities.map((a) => dayKey(a.at)).filter((k) => keys.includes(k))).size;
   const impact = exerciseImpact(data.exercises, keys);
   const series = stressSeries(data.moods, keys);
-  const counts = moodCounts(data.moods, keys).slice(0, 4);
+  // Нэр нь мэдэгдэхгүй мэдрэмжийг (админ анхны хувилбар руу буцаасан) жагсаахгүй.
+  const counts = moodCounts(data.moods, keys).filter((c) => getMood(c.moodId)).slice(0, 4);
   const dash = ui.week.noData;
   const dayLabel = (k: string): string => shortDate(`${k}T12:00:00`);
   const maxCount = counts[0]?.count ?? 1;

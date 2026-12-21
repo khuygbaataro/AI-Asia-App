@@ -20,7 +20,8 @@ export default function TestRun() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const addTest = useApp((s) => s.addTest);
-  const test = id ? getTest(id) : undefined;
+  // Эхэлсэн хувилбараараа дуусна: дундуур нь админ шинэ хувилбар нийтэлсэн ч асуулт, хариулт зөрөхгүй.
+  const [test] = useState(() => (id ? getTest(id) : undefined));
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);

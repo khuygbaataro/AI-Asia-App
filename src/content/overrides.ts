@@ -155,6 +155,7 @@ function validateCustom(t: AppTest, at: string): Issue[] {
   items.forEach((q, i) => {
     if (detectCrisis(q).crisis && !c.risky.some((r) => r.n === i + 1)) out.push({ code: 'testRiskyMissing', at: `${at} · ${i + 1}` });
   });
+  if (t.options.some((o) => detectCrisis(o.t).crisis)) add('testOptionDanger');
   // Түвшнүүд бүх боломжит оноог завсаргүй хамарна.
   const { min, max } = scoreRange(t);
   const ls = c.levels;
@@ -170,6 +171,8 @@ function validateCustom(t: AppTest, at: string): Issue[] {
   return out;
 }
 
+const questionTexts = (t: AppTest) => [...(t.items ?? []), ...Object.values(t.sections ?? {}).flatMap((s) => [s.title, ...s.items])];
+
 export function validateTests(v: unknown): Issue[] {
   if (!Array.isArray(v)) return [{ code: 'shape', at: '' }];
   const out: Issue[] = [];
@@ -184,19 +187,25 @@ export function validateTests(v: unknown): Issue[] {
     if (t.period !== undefined && typeof t.period !== 'string') return [{ code: 'shape', at }];
     if (t.items !== undefined && !Array.isArray(t.items)) return [{ code: 'shape', at }];
     if (t.sections !== undefined && !(isObj(t.sections) && Object.values(t.sections).every((s) => isObj(s) && Array.isArray(s.items)))) return [{ code: 'shape', at }];
-    const questions = [...(t.items ?? []), ...Object.values(t.sections ?? {}).flatMap((s) => [s.title, ...s.items])];
-    if (!questions.every((q) => text(q, 600))) out.push({ code: 'testQuestion', at });
+    if (!questionTexts(t).every((q) => text(q, 600))) out.push({ code: 'testQuestion', at });
     if (!t.options.every((o) => isObj(o) && text(o.t, 200))) out.push({ code: 'testOptions', at });
     const original = base.tests.find((b) => b.id === t.id);
     if (original) {
       if (!same(lockedPart(t), lockedPart(original))) out.push({ code: 'testLocked', at });
       if (t.enabled && BLOCKED_TESTS.includes(t.id)) out.push({ code: 'testBlocked', at });
+      // Стандарт тестэд эрсдэлийн дүрэм нэмэх боломжгүй тул аюулын үгтэй шинэ асуулт оруулахгүй.
+      const old = new Set(questionTexts(original));
+      for (const q of questionTexts(t)) if (typeof q === 'string' && !old.has(q) && detectCrisis(q).crisis) out.push({ code: 'testDanger', at });
     } else out.push(...validateCustom(t, at));
   }
   if (!unique(list.map((t) => t.id))) out.push({ code: 'duplicate', at: '' });
   for (const b of base.tests) if (!list.some((t) => t.id === b.id)) out.push({ code: 'testMissing', at: b.name });
   return out;
 }
+
+/** Асуултын тоо зөрвөл анхных нь; аюулын асуултын бичвэр ямагт анхных. */
+const mergeItems = (id: string, section: string | null, original: string[], from: string[] | undefined): string[] =>
+  from?.length === original.length ? original.map((q, i) => (isSafetyItem(id, section, i + 1) ? q : (from[i] ?? q))) : original;
 
 /**
  * Анхны тестэд зөвхөн засаж болох талбаруудыг давхарлана. Хэсгийн дараалал (CBI: хувийн → ажил) асуулт,
@@ -208,14 +217,14 @@ export function mergeTest(t: AppTest): AppTest {
   const out = clone(original);
   out.name = t.name;
   out.instruction = t.instruction;
-  out.enabled = t.enabled;
+  out.enabled = t.enabled && !BLOCKED_TESTS.includes(t.id);
   if (t.period !== undefined) out.period = t.period;
-  if (t.items) out.items = [...t.items];
+  if (out.items) out.items = mergeItems(t.id, null, out.items, t.items);
   for (const [k, s] of Object.entries(out.sections ?? {})) {
     const from = t.sections?.[k];
     if (from) {
       s.title = from.title;
-      s.items = [...from.items];
+      s.items = mergeItems(t.id, k, s.items, from.items);
     }
   }
   return out;
@@ -311,6 +320,33 @@ function setText(path: string, value: string): void {
 
 // ---------- Хэрэглэх ----------
 
+/**
+ * Өмнөх хувилбарын апп дээр нийтэлсэн баримтыг одоогийн аппын контенттой нийцүүлнэ: шинээр нэмэгдсэн стандарт
+ * мэдрэмж, тестийг оруулж, байхгүй болсон бичвэрийн түлхүүрийг хаяна. Ингэснээр аппын шинэчлэлт админы засварыг унагахгүй.
+ */
+export function upgradeDoc(section: SectionId, doc: unknown): unknown {
+  try {
+    if (section === 'tests' && Array.isArray(doc)) {
+      const list = doc as AppTest[];
+      return [...list.map(mergeTest), ...bundled('tests').filter((b) => !list.some((t) => t.id === b.id))];
+    }
+    if (section === 'library' && isObj(doc)) {
+      const lib = clone(doc) as unknown as Library;
+      const missing = bundled('library').moods.filter((b) => !lib.moods.some((m) => m.id === b.id));
+      const need = new Set(missing.flatMap((m) => m.exercises));
+      for (const m of lib.moods) if (m.face !== undefined && !isBuiltInMood(m.face)) m.face = 'taivan';
+      return {
+        moods: [...lib.moods, ...missing],
+        exercises: [...lib.exercises, ...bundled('library').exercises.filter((e) => need.has(e.id) && !lib.exercises.some((x) => x.id === e.id))],
+      };
+    }
+    if (section === 'texts' && isObj(doc)) return Object.fromEntries(Object.entries(doc).filter(([k]) => editable.has(k)));
+  } catch {
+    // Бүтэц нь буруу: доорх шалгалт татгалзана.
+  }
+  return doc;
+}
+
 export function validateSection(section: SectionId, doc: unknown): Issue[] {
   try {
     if (section === 'library') return validateLibrary(doc);
@@ -331,8 +367,8 @@ const fill = <T>(target: T[], items: T[]) => target.splice(0, target.length, ...
 export function applyContent(docs: Partial<Record<SectionId, unknown>>): SectionId[] {
   const rejected: SectionId[] = [];
   const pick = <S extends Exclude<SectionId, 'texts'>>(section: S): ContentDocs[S] => {
-    const doc = docs[section];
-    if (doc === undefined || doc === null) return bundled(section);
+    if (docs[section] === undefined || docs[section] === null) return bundled(section);
+    const doc = upgradeDoc(section, docs[section]);
     if (validateSection(section, doc).length > 0) {
       rejected.push(section);
       return bundled(section);
@@ -343,7 +379,7 @@ export function applyContent(docs: Partial<Record<SectionId, unknown>>): Section
   fill(allMoods, lib.moods);
   fill(moods, lib.moods.filter((m) => !m.hidden));
   fill(exercises, lib.exercises);
-  fill(testsFile.tests, pick('tests').map(mergeTest));
+  fill(testsFile.tests, pick('tests'));
   fill(organizations, pick('organizations'));
   // Бичвэр тус бүрийг тусад нь шалгана: нэг хуучирсан түлхүүр бусдыгаа унагахгүй.
   const texts = isObj(docs.texts) ? docs.texts : {};

@@ -91,8 +91,10 @@ export function gaugesFor(result: TestResult, file: ResultsFile = resultsFile): 
   if (result.testId === 'rosenberg') return [rosenbergView(result.total.score, file)];
   const custom = getTest(result.testId)?.custom;
   if (!custom) return [];
-  const { score } = result.total;
-  const l = levelForScore(custom.levels, score);
+  const { score, band } = result.total;
+  // Админ түвшнийг дараа нь өөрчилсөн бол хуучин үр дүнг тухайн үеийнх нь нэрээр үлдээнэ, шинэ тайлбар наахгүй.
+  const same = custom.levels.find((x) => x.label === band);
+  const l = same ?? { ...levelForScore(custom.levels, score), label: band, text: '' };
   const max = custom.levels[custom.levels.length - 1]?.max ?? score;
   return [{ key: 'total', title: null, level: l.level, levelLabel: l.label, text: l.text, scoreText: `${fmt(score)} / ${max}` }];
 }

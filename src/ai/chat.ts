@@ -6,6 +6,7 @@
 // Илгээхээс ӨМНӨ утсан дээр detectCrisis. Илэрвэл сүлжээнд огт хүрэхгүй.
 // Мессеж, хариуг лог руу бичихгүй, хадгалахгүй.
 
+import { isBuiltInMood } from '../content/overrides';
 import { detectCrisis } from '../../_review/src/safety/crisis';
 import type { DbData } from '../db/types';
 import { dayKey } from '../psych/habit';
@@ -47,7 +48,8 @@ export function buildChatContext(data: DbData, now: Date, sleepHours: Record<str
   const done = data.exercises.filter((s) => dayKey(s.at) === today && s.completedAt !== null).length;
   const sleep = last?.sleep ? sleepHours[last.sleep] : undefined;
   return {
-    moodId: last?.moodId ?? null,
+    // Админ нэмсэн мэдрэмжийг сервер мэдэхгүй тул илгээхгүй (илгээвэл хүсэлт бүхэлдээ татгалзагдана).
+    moodId: last && isBuiltInMood(last.moodId) ? last.moodId : null,
     sleepHours: typeof sleep === 'number' ? sleep : null,
     stress: intOrNull(last?.stress, 1, 5),
     exercisesToday: Math.min(50, done),
