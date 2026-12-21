@@ -181,7 +181,7 @@ interface Item {
   title: string;
   choices?: string[];
 }
-function runScript(items: Item[], people: Answer[][], status = 204) {
+function runScript(items: Item[], people: Answer[][], status = 204, fromSheet = false) {
   const sent: { url: string; doc: SurveyDoc; raw: string; token: string }[] = [];
   const triggers: string[] = [];
   const types = ['MULTIPLE_CHOICE', 'LIST', 'CHECKBOX', 'SCALE', 'TEXT', 'PARAGRAPH_TEXT', 'SECTION_HEADER'];
@@ -206,7 +206,9 @@ function runScript(items: Item[], people: Answer[][], status = 204) {
   };
   const sandbox = {
     console: { log: () => undefined },
-    FormApp: { ItemType: Object.fromEntries(types.map((x) => [x, x])), getActiveForm: () => form },
+    // Sheet-ээс ажиллуулахад getActiveForm() null: Sheet-д холбогдсон Form-ыг хаягаар нь нээнэ.
+    FormApp: { ItemType: Object.fromEntries(types.map((x) => [x, x])), getActiveForm: () => (fromSheet ? null : form), openByUrl: (u: string) => (u === 'form-url' ? form : null) },
+    SpreadsheetApp: { getActive: () => ({ getFormUrl: () => 'form-url' }) },
     Utilities: { formatDate: (d: Date) => d.toISOString().slice(0, 10) },
     LockService: { getScriptLock: () => ({ waitLock: () => undefined, releaseLock: () => undefined }) },
     ScriptApp: {
@@ -282,6 +284,9 @@ describe('Google Form-ын скрипт', () => {
     expect(few?.doc.questions).toEqual([]);
     expect(few?.raw).not.toContain('18–24');
     expect(surveyLines(parseSurvey(few?.doc)!)[1]).toContain('Хариулт 5 хүрмэгц');
+  });
+  it('Google Sheet-ээс ажиллуулсан ч адилхан', () => {
+    expect(runScript(items, people, 204, true).sent[0]?.doc).toEqual(sent[0]?.doc);
   });
   it('хариултгүй Form', () => {
     const empty = parseSurvey(runScript(items, []).sent[0]?.doc);
