@@ -15,6 +15,7 @@ export const ROUTES = {
   signin: '/signin',
   cloudConsent: '/cloud-consent',
   legal: '/legal',
+  admin: '/admin',
   avatar: '/avatar',
 } as const;
 
@@ -29,6 +30,8 @@ export function requiredRoute(profile: Profile, currentPath: string, account?: A
   if (currentPath.startsWith(ROUTES.emergency)) return null;
   // Зөвшөөрөхөөсөө өмнө уншиж чаддаг байна.
   if (currentPath.startsWith(ROUTES.legal)) return null;
+  // Админ панел: өөрийн нэвтрэлт, эрхийн шалгалттай. Аппын хэрэглэгчийн алхмаар дамжихгүй.
+  if (currentPath === ROUTES.admin) return null;
   // Google-ээс буцах хуудас: кодыг солих хүртэл хаалгаар бүү эргүүл (код URL-д л байна).
   if (currentPath.startsWith(ROUTES.authCallback)) return null;
   if (profile.underageAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;

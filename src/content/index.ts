@@ -10,7 +10,7 @@ import amarJson from '../../content/draft/amar.json';
 import legalJson from '../../content/draft/legal.json';
 import organizationsJson from '../../content/draft/organizations.json';
 
-import type { TestDef, TestsFile } from '../../_review/src/psych/scoring/types';
+import type { TestDef } from '../../_review/src/psych/scoring/types';
 
 export interface Exercise {
   id: string;
@@ -41,6 +41,24 @@ export interface Mood {
   notes: string[];
   links: { text: string; url: string }[];
   extraSheet: string | null;
+  /** Админ нэмсэн мэдрэмжийн царай, өнгө: анхны 10 мэдрэмжийн аль нэгийн id. */
+  face?: string;
+  /** Админ хассан: сонголтод гарахгүй, хуучин тэмдэглэлд нэр нь харагдсаар байна. */
+  hidden?: boolean;
+}
+
+/** Админ нэмсэн тестийн нэмэлт дүрэм. Анхны тестүүдэд байхгүй (тэдний дүрэм түгжээтэй кодонд). */
+export interface CustomTest {
+  /** Эрсдэлтэй асуулт: n = асуултын дугаар, values = тэр даруй дэмжлэгийн карт гаргах хариултууд. */
+  risky: { n: number; values: number[] }[];
+  levels: ResultLevel[];
+  /** Сэтгэл зүйч эрсдэлтэй асуулт, түвшнийг шалгасан гэж админ баталсан. Үгүй бол асаахгүй. */
+  reviewed: boolean;
+}
+
+export type AppTest = TestDef & { custom?: CustomTest };
+interface TestsFile {
+  tests: AppTest[];
 }
 
 interface MoodsFile {
@@ -58,7 +76,10 @@ export const moodsFile = moodsJson as MoodsFile;
 export const exercisesFile = exercisesJson as ExercisesFile;
 export const testsFile = testsJson as unknown as TestsFile;
 
-export const moods: Mood[] = moodsFile.moods;
+/** Хассан мэдрэмжийг оролцуулсан бүтэн жагсаалт. */
+export const allMoods: Mood[] = moodsFile.moods;
+/** Сонголтод гарах мэдрэмжүүд. */
+export const moods: Mood[] = allMoods.filter((m) => !m.hidden);
 export const exercises: Exercise[] = exercisesFile.exercises;
 export const sources: SourceRef[] = exercisesFile.sources;
 
@@ -108,19 +129,24 @@ export interface Organization {
 export const organizations = (organizationsJson as { organizations: Organization[] }).organizations;
 
 export function getMood(id: string): Mood | undefined {
-  return moods.find((m) => m.id === id);
+  return allMoods.find((m) => m.id === id);
+}
+
+/** Мэдрэмжийн царай, өнгийг авах id. */
+export function faceOf(id: string): string {
+  return getMood(id)?.face ?? id;
 }
 
 export function getExercise(id: string): Exercise | undefined {
   return exercises.find((e) => e.id === id);
 }
 
-export function getTest(id: string): TestDef | undefined {
+export function getTest(id: string): AppTest | undefined {
   return testsFile.tests.find((t) => t.id === id);
 }
 
 /** Апп дээр харуулах тестүүд: enabled: false (PSS-10) нуугдана. */
-export function enabledTests(): TestDef[] {
+export function enabledTests(): AppTest[] {
   return testsFile.tests.filter((t) => t.enabled);
 }
 

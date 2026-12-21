@@ -8,6 +8,7 @@ import { LineChart, Sparkline } from '../../src/components/charts';
 import { FadeIn } from '../../src/components/motion';
 import { Card, H2, P, Screen } from '../../src/components/ui';
 import { enabledTests, getTest, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { latestRecord, shortDate, testSeries, TEST_MAX } from '../../src/psych/growth';
 import { gaugesFor } from '../../src/psych/resultText';
 import { useApp } from '../../src/state/store';
@@ -21,6 +22,7 @@ const ACCENT: Record<string, { bg: string; edge: string; icon: string }> = {
 };
 
 export default function TestsList() {
+  useContentVersion();
   const router = useRouter();
   const history = useApp((s) => s.data.tests);
   const t = ui.tests;

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { moodFaceSvg } from '../amar/faces';
+import { faceOf } from '../content';
 import type { Mood } from '../content';
 import { colors, depth, font, fonts, moodTint, radius, space } from '../theme';
 import { ArtSvg } from './ArtSvg';
@@ -14,7 +15,8 @@ const native = Platform.OS !== 'web';
 /** Чимэглэл: нэр нь хажууд нь бичигдсэн байдаг тул дэлгэц уншигчаас нууна. */
 export function MoodFace({ id, size = 72 }: { id: string; size?: number }) {
   const uid = `mf${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const xml = useMemo(() => moodFaceSvg(id, uid), [id, uid]);
+  const face = faceOf(id);
+  const xml = useMemo(() => moodFaceSvg(face, uid), [face, uid]);
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
       <ArtSvg xml={xml} width={size} height={size} />
@@ -58,7 +60,7 @@ export function MoodTile({
         style={({ pressed }) => [
           s.tile,
           pressEase,
-          { backgroundColor: moodTint[mood.id] },
+          { backgroundColor: moodTint[faceOf(mood.id)] },
           selected && s.on,
           dimmed && { opacity: 0.45 },
           { borderBottomWidth: pressed ? 2 : depth.tile + 2, transform: [{ translateY: pressed ? depth.tile : 0 }] },

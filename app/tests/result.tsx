@@ -59,6 +59,8 @@ export default function TestResultScreen() {
   if (!record || !test) {
     return (
       <Screen title={t.title}>
+        {/* Админ тестийг хассан байсан ч эрсдэлтэй хариултын тусламж алга болохгүй. */}
+        {risky ? <SupportCard /> : null}
         <Btn label={ui.common.back} onPress={() => router.replace('/tests')} />
       </Screen>
     );

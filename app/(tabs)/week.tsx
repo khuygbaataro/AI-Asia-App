@@ -10,6 +10,7 @@ import { MyAmar } from '../../src/components/Amar';
 import { MoodFace } from '../../src/components/MoodFace';
 import { Btn, Card, H2, P, ProgressBar, Screen, StatChip, WeekDots } from '../../src/components/ui';
 import { enabledTests, getMood, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSeries, summaryLine, testSeries } from '../../src/psych/growth';
 import { dayKey, totalDays, weekProgress } from '../../src/psych/habit';
 import { gaugesFor } from '../../src/psych/resultText';
@@ -19,6 +20,7 @@ import { colors, font, fonts, radius, space } from '../../src/theme';
 const sleepHours: Record<string, number> = Object.fromEntries(ui.mood.sleepOptions.map((o) => [o.k, o.h]));
 
 export default function Growth() {
+  useContentVersion();
   const router = useRouter();
   const data = useApp((s) => s.data);
   const [range, setRange] = useState<7 | 30>(7);
@@ -36,7 +38,8 @@ export default function Growth() {
   const doneInRange = new Set(activities.map((a) => dayKey(a.at)).filter((k) => keys.includes(k))).size;
   const impact = exerciseImpact(data.exercises, keys);
   const series = stressSeries(data.moods, keys);
-  const counts = moodCounts(data.moods, keys).slice(0, 4);
+  // Нэр нь мэдэгдэхгүй мэдрэмжийг (админ анхны хувилбар руу буцаасан) жагсаахгүй.
+  const counts = moodCounts(data.moods, keys).filter((c) => getMood(c.moodId)).slice(0, 4);
   const dash = ui.week.noData;
   const dayLabel = (k: string): string => shortDate(`${k}T12:00:00`);
   const maxCount = counts[0]?.count ?? 1;

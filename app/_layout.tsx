@@ -6,18 +6,22 @@ import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { Redirect, Stack, usePathname } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Wordmark } from '../src/components/brand';
 import { EmergencyHeaderButton } from '../src/components/ui';
 import { ui } from '../src/content';
+import { fetchContent, flushContent, restoreContent } from '../src/content/live';
 import { isProRoute, PRO_ENABLED } from '../src/pro/flag';
 import { registerOffline } from '../src/pwa';
 import { requiredRoute } from '../src/screens/flows';
 import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
 import { colors, fonts } from '../src/theme';
+
+// Админы нийтэлсэн контентын хадгалсан хувилбар: эхний дэлгэц зурагдахаас өмнө.
+restoreContent();
 
 export default function RootLayout() {
   const loaded = useApp((s) => s.loaded);
@@ -31,6 +35,16 @@ export default function RootLayout() {
     Nunito_800ExtraBold,
     Lora_500Medium_Italic,
   });
+
+  // Шинэ контентыг ард татаад, хэрэглэгч тест, дасгалын дундуур биш үед солино.
+  const path = useRef(pathname);
+  useEffect(() => {
+    path.current = pathname;
+    flushContent(pathname);
+  }, [pathname]);
+  useEffect(() => {
+    void fetchContent().then((rows) => flushContent(path.current, rows));
+  }, []);
 
   const initAccount = useAccount((s) => s.init);
   const ready = useAccount((s) => s.ready);
@@ -96,6 +110,7 @@ export default function RootLayout() {
         <Stack.Screen name="pro/flow" options={{ headerShown: false }} />
         <Stack.Screen name="pro/manage" options={{ headerShown: false }} />
         <Stack.Screen name="celebrate" options={{ headerShown: false }} />
+        <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         <Stack.Screen name="emergency" options={{ headerRight: () => null, title: ui.common.emergencyButton, headerTitle: ui.common.emergencyButton, headerTitleStyle: { fontFamily: fonts.black, color: colors.heading } }} />
       </Stack>

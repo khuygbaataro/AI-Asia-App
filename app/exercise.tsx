@@ -9,7 +9,7 @@ import { MoodFace } from '../src/components/MoodFace';
 import { Breathe, FadeIn, PopIn, SlideIn } from '../src/components/motion';
 import { SoftCta } from '../src/components/SoftCta';
 import { Btn, H1, HotlineCard, LessonScreen, P, Scale, Screen } from '../src/components/ui';
-import { getMood, ui } from '../src/content';
+import { faceOf, getMood, ui } from '../src/content';
 import { newId } from '../src/db';
 import { doneToday, HELPED_FROM, lastHelpedFor, LOW_UNTIL, nextExercise } from '../src/psych/exercises';
 import { dayKey } from '../src/psych/habit';
@@ -150,7 +150,7 @@ export default function ExerciseScreen() {
     >
       {phase === 'why' ? (
         <FadeIn key={current.id} style={[s.center, full]}>
-          <View testID="exercise-mood" style={[s.chip, { backgroundColor: moodTint[mood.id] }]}>
+          <View testID="exercise-mood" style={[s.chip, { backgroundColor: moodTint[faceOf(mood.id)] }]}>
             <Text style={s.chipText}>{mood.label}</Text>
           </View>
           <PopIn>
