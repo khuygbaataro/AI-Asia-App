@@ -12,6 +12,7 @@ import { Tagline } from '../../src/components/brand';
 import { Linking, Platform, View } from 'react-native';
 import { Btn, Card, H2, P, Screen } from '../../src/components/ui';
 import { legal, proText, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { PRO_ENABLED } from '../../src/pro/flag';
 import { useAccount } from '../../src/state/account';
 import { useApp } from '../../src/state/store';
@@ -70,6 +71,7 @@ function AccountCard() {
 }
 
 export default function Settings() {
+  useContentVersion();
   const router = useRouter();
   const loadSample = useApp((s) => s.loadSample);
   const [msg, setMsg] = useState<string | null>(null);

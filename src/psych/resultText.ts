@@ -3,7 +3,7 @@
 
 import type { TestResult } from '../../_review/src/psych/scoring/types';
 import type { Guide, GuideSection, Level, ResultLevel, ResultsFile } from '../content';
-import { resultsFile, ui } from '../content';
+import { getTest, resultsFile, ui } from '../content';
 import { displayScore } from './display';
 
 export type { Level } from '../content';
@@ -89,7 +89,12 @@ export function gaugesFor(result: TestResult, file: ResultsFile = resultsFile): 
   }
   if (result.testId === 'gad7') return [gad7View(result.total.score, file)];
   if (result.testId === 'rosenberg') return [rosenbergView(result.total.score, file)];
-  return [];
+  const custom = getTest(result.testId)?.custom;
+  if (!custom) return [];
+  const { score } = result.total;
+  const l = levelForScore(custom.levels, score);
+  const max = custom.levels[custom.levels.length - 1]?.max ?? score;
+  return [{ key: 'total', title: null, level: l.level, levelLabel: l.label, text: l.text, scoreText: `${fmt(score)} / ${max}` }];
 }
 
 // ---------- Алхам (аппын боломжтой холбох) ----------

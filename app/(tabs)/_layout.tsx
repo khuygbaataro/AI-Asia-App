@@ -14,6 +14,7 @@ import { TabGlyph } from '../../src/components/tabIcons';
 import { PopIn, useReducedMotion } from '../../src/components/motion';
 import { EmergencyHeaderButton, pressEase } from '../../src/components/ui';
 import { avatarText, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { colors, font, fonts, radius, space } from '../../src/theme';
 
 const WIDE = 900;
@@ -65,6 +66,7 @@ function SideBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  useContentVersion();
   const wide = useWindowDimensions().width >= WIDE;
   const reduced = useReducedMotion();
   const router = useRouter();

@@ -1,7 +1,8 @@
 // Үр дүнгийн дэлгэцийн дүрэм (оноо биш, харуулах): "Дунд ба түүнээс дээш түвшинд
 // мэргэжилтэнтэй холбох товч" (psych-tests skill, 4-р хэсэг).
 
-import type { TestDef, TestResult } from '../../_review/src/psych/scoring/types';
+import type { TestResult } from '../../_review/src/psych/scoring/types';
+import type { AppTest } from '../content';
 
 /** Тест бүрийн "анхаарах" түвшин эхлэх шошго. Розенбергт бага өөрийн үнэлэмж анхаарах тал. */
 const ATTENTION_FROM: Record<string, string> = {
@@ -10,7 +11,11 @@ const ATTENTION_FROM: Record<string, string> = {
   cbi: 'дунд',
 };
 
-export function needsProfessionalHint(test: TestDef, result: TestResult): boolean {
+export function needsProfessionalHint(test: AppTest, result: TestResult): boolean {
+  if (test.custom && result.kind === 'total') {
+    const level = test.custom.levels[result.total.bandIndex]?.level;
+    return level === 'mid' || level === 'high';
+  }
   if (result.kind === 'dass') {
     const bandsBy = test.scoring.bands;
     if (Array.isArray(bandsBy)) return false;

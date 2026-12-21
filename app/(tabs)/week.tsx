@@ -10,6 +10,7 @@ import { MyAmar } from '../../src/components/Amar';
 import { MoodFace } from '../../src/components/MoodFace';
 import { Btn, Card, H2, P, ProgressBar, Screen, StatChip, WeekDots } from '../../src/components/ui';
 import { enabledTests, getMood, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { exerciseImpact, lastDays, latestRecord, moodCounts, shortDate, stressSeries, summaryLine, testSeries } from '../../src/psych/growth';
 import { dayKey, totalDays, weekProgress } from '../../src/psych/habit';
 import { gaugesFor } from '../../src/psych/resultText';
@@ -19,6 +20,7 @@ import { colors, font, fonts, radius, space } from '../../src/theme';
 const sleepHours: Record<string, number> = Object.fromEntries(ui.mood.sleepOptions.map((o) => [o.k, o.h]));
 
 export default function Growth() {
+  useContentVersion();
   const router = useRouter();
   const data = useApp((s) => s.data);
   const [range, setRange] = useState<7 | 30>(7);

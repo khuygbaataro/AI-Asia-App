@@ -3,6 +3,7 @@
 // Дүгнэлт, онош, шийтгэл байхгүй: тоо ба өөрчлөлтийг л харуулна.
 
 import type { ExerciseSession, MoodEntry, TestRecord } from '../db/types';
+import { getTest } from '../content';
 import { displayMin, displayScore } from './display';
 import { addDays, dayKey } from './habit';
 
@@ -113,7 +114,7 @@ export function testSeries(records: readonly TestRecord[], testId: string): Test
   return [...byKey.entries()].map(([key, points]) => ({
     key,
     min: displayMin(testId),
-    max: TEST_MAX[testId] ?? Math.max(10, ...points.map((p) => p.value)),
+    max: TEST_MAX[testId] ?? getTest(testId)?.custom?.levels.at(-1)?.max ?? Math.max(10, ...points.map((p) => p.value)),
     points,
   }));
 }

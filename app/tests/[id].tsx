@@ -7,7 +7,8 @@ import { Btn, Card, H1, H2, Label, LessonScreen, P, Screen, SupportCard, Tile } 
 import { getTest, ui } from '../../src/content';
 import { newId } from '../../src/db';
 import { answerNumber } from '../../src/psych/display';
-import { assessSafety, isRiskyAnswer, questionsOf, scoreTest } from '../../_review/src/psych/scoring';
+import { questionsOf, scoreTest } from '../../_review/src/psych/scoring';
+import { assessTest, riskyAnswer } from '../../src/psych/customSafety';
 import { signalCrisisIf } from '../../src/state/crisisSignal';
 import { useApp } from '../../src/state/store';
 import { space } from '../../src/theme';
@@ -53,7 +54,7 @@ export default function TestRun() {
     if (complete.length !== questions.length || submitting.current) return;
     submitting.current = true;
     const result = scoreTest(test, complete);
-    const safety = assessSafety(test, complete, result);
+    const safety = assessTest(test, complete, result);
     signalCrisisIf(safety.risk);
     const recordId = newId();
     await addTest({
@@ -80,7 +81,7 @@ export default function TestRun() {
     const next = [...answers];
     next[index] = v;
     setAnswers(next);
-    if (isRiskyAnswer(test.id, q, v)) {
+    if (riskyAnswer(test, q, v)) {
       signalCrisisIf(true);
       setInterrupted(true);
       return;

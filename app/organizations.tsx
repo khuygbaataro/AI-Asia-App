@@ -1,10 +1,11 @@
 // Тусламжийн байгууллагын жагсаалт. Яаралтай товч header-д үргэлж харагдана.
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Btn, Card, Chip, H2, HotlineCard, P, Row, Screen } from '../src/components/ui';
 import { organizations, ui } from '../src/content';
+import { useContentVersion } from '../src/content/live';
 import type { Organization } from '../src/content';
 import { filterOrganizations, orgTypes, telHref } from '../src/screens/organizations';
 import { colors, font, fonts, radius, space } from '../src/theme';
@@ -65,11 +66,9 @@ export default function Organizations() {
   const [query, setQuery] = useState('');
   const [type, setType] = useState<string | null>(null);
   const [freeOnly, setFreeOnly] = useState(false);
-  const types = useMemo(() => orgTypes(organizations), []);
-  const shown = useMemo(
-    () => filterOrganizations(organizations, { query, type, freeOnly }),
-    [query, type, freeOnly],
-  );
+  useContentVersion();
+  const types = orgTypes(organizations);
+  const shown = filterOrganizations(organizations, { query, type, freeOnly });
 
   return (
     <Screen title={t.title}>

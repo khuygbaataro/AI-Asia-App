@@ -15,7 +15,8 @@ import { AmarSays, WaterDrop } from '../../src/components/Amar';
 import { fmt } from '../../src/components/avatarUi';
 import { MoodFace } from '../../src/components/MoodFace';
 import { Btn, callHotline, H2, P, pressEase, ProgressBar, StatChip, WeekDots } from '../../src/components/ui';
-import { amarText, moods, ui } from '../../src/content';
+import { amarText, faceOf, moods, ui } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import { canCelebrate, useAccount } from '../../src/state/account';
 import { dayKey, STEP_ORDER, stepsOn, totalDays, weekProgress } from '../../src/psych/habit';
 import type { StepKind } from '../../src/psych/habit';
@@ -33,6 +34,7 @@ const PREPARE_AFTER_MS = 900;
 const PREPARE_GAP_MS = 250;
 
 export default function Today() {
+  useContentVersion();
   const router = useRouter();
   useEffect(() => {
     const timers = NEXT_TABS.map((href, i) => setTimeout(() => router.prefetch(href), PREPARE_AFTER_MS + i * PREPARE_GAP_MS));
@@ -109,7 +111,7 @@ export default function Today() {
                   accessibilityLabel={m.label}
                   testID={`quick-${m.id}`}
                   onPress={() => void quickMood(m.id)}
-                  style={({ pressed }) => [s.moodChip, pressEase, { backgroundColor: moodTint[m.id], transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+                  style={({ pressed }) => [s.moodChip, pressEase, { backgroundColor: moodTint[faceOf(m.id)], transform: [{ scale: pressed ? 0.94 : 1 }] }]}
                 >
                   <MoodFace id={m.id} size={64} />
                   <Text style={s.moodLabel} numberOfLines={2}>

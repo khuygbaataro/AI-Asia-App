@@ -11,6 +11,7 @@ import { fmt } from '../../src/components/avatarUi';
 import { Btn, H1, H2, P } from '../../src/components/ui';
 import { WateringCan } from '../../src/components/WateringCan';
 import { amarText } from '../../src/content';
+import { useContentVersion } from '../../src/content/live';
 import type { StepKind } from '../../src/psych/habit';
 import { dayKey, stepsOn } from '../../src/psych/habit';
 import { canCelebrate, useAccount } from '../../src/state/account';
@@ -24,6 +25,7 @@ const HAPPY_MS = 1800;
 const t = amarText.ui;
 
 export default function AmarTab() {
+  useContentVersion();
   const router = useRouter();
   const amar = useAmar((s) => s.amar);
   const doWater = useAmar((s) => s.water);
