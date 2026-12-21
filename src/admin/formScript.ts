@@ -63,6 +63,14 @@ function summary(form) {
       q.high = x.getRightLabel() || '';
       labels = [];
       for (let n = x.getLowerBound(); n <= x.getUpperBound(); n++) labels.push(String(n));
+    } else if (type === T.GRID || type === T.CHECKBOX_GRID) {
+      // Хүснэгт асуулт: мөр бүр тусдаа асуулт, баганууд нь сонголт.
+      const x = type === T.GRID ? item.asGridItem() : item.asCheckboxGridItem();
+      const cols = x.getColumns();
+      const rows = x.getRows().map((row) => ({ title: row, group: item.getTitle(), kind: 'grid', answered: 0, options: cols.map((c) => ({ label: c, n: 0 })) }));
+      rows.forEach((row) => questions.push(row));
+      byId[item.getId()] = { rows: rows };
+      return;
     } else return; // бичвэр, огноо, код зэрэг бусад асуултыг илгээхгүй
     q.options = labels.map((label) => ({ label: label, n: 0 }));
     questions.push(q);
@@ -72,6 +80,19 @@ function summary(form) {
   responses.forEach((r) => {
     r.getItemResponses().forEach((a) => {
       const q = byId[a.getItem().getId()];
+      if (q && q.rows) {
+        const all = a.getResponse() || [];
+        q.rows.forEach((row, i) => {
+          const given = [].concat(all[i] === undefined || all[i] === null ? [] : all[i]).filter((v) => v !== null && v !== '');
+          if (given.length === 0) return;
+          row.answered++;
+          given.forEach((v) => {
+            const o = row.options.find((x) => x.label === String(v));
+            if (o) o.n++;
+          });
+        });
+        return;
+      }
       const given = [].concat(a.getResponse()).filter((v) => v !== null && v !== '');
       if (!q || given.length === 0) return;
       q.answered++;

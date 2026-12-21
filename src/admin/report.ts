@@ -18,7 +18,9 @@ export interface Bucket {
 
 export interface SurveyQuestion {
   title: string;
-  kind: 'choice' | 'multi' | 'scale';
+  /** Хүснэгт асуултын (grid) мөр бол тэр асуултын гарчиг, бусад үед ''. */
+  group: string;
+  kind: 'choice' | 'multi' | 'scale' | 'grid';
   answered: number;
   options: { label: string; n: number }[];
   low: string;
@@ -101,24 +103,55 @@ export function parseSurvey(v: unknown): SurveyDoc | null {
   if (!d || !Array.isArray(d.questions)) return null;
   const questions = (d.questions as unknown[]).flatMap((x): SurveyQuestion[] => {
     const q = obj(x);
-    if (!q || (q.kind !== 'choice' && q.kind !== 'multi' && q.kind !== 'scale') || !Array.isArray(q.options)) return [];
+    if (!q || (q.kind !== 'choice' && q.kind !== 'multi' && q.kind !== 'scale' && q.kind !== 'grid') || !Array.isArray(q.options)) return [];
     const options = (q.options as unknown[]).flatMap((o) => {
       const label = str(obj(o)?.label);
       return label && (q.kind !== 'scale' || Number.isFinite(Number(label))) ? [{ label, n: int(obj(o)?.n) }] : [];
     });
     if (options.length === 0) return [];
-    return [{ title: str(q.title).replace(/\s*:$/, ''), kind: q.kind, answered: int(q.answered), options, low: str(q.low), high: str(q.high) }];
+    return [{ title: str(q.title).replace(/\s*:$/, ''), group: q.kind === 'grid' ? str(q.group).replace(/\s*:$/, '') : '', kind: q.kind, answered: int(q.answered), options, low: str(q.low), high: str(q.high) }];
   });
   return { title: str(d.title), responses: int(d.responses), first: date(d.first), last: date(d.last), questions };
 }
 
-/** Үнэлгээтэй асуулт: дундаж ба хамгийн өндөр хоёр оноог өгсөн хувь. */
+/** «3», «1 - Огт тусгүй» → 3, 1. «Огт ашиглаагүй» → NaN (оноо биш). */
+export const score = (label: string) => Number(/^\s*(\d+)/.exec(label)?.[1] ?? NaN);
+
+/** Үнэлгээтэй асуулт: дундаж ба хамгийн өндөр хоёр оноог өгсөн хувь. Оноо биш сонголтыг (жишээ нь «Огт ашиглаагүй») тооцохгүй, `skipped`-д. */
 export function scaleStats(q: SurveyQuestion) {
-  const n = q.options.reduce((a, o) => a + o.n, 0);
-  const max = Math.max(...q.options.map((o) => Number(o.label)));
-  const mean = n ? q.options.reduce((a, o) => a + Number(o.label) * o.n, 0) / n : 0;
-  const high = q.options.filter((o) => Number(o.label) >= max - 1).reduce((a, o) => a + o.n, 0);
-  return { max, mean, share: percent(high, n) };
+  const scored = q.options.filter((o) => Number.isFinite(score(o.label)));
+  const n = scored.reduce((a, o) => a + o.n, 0);
+  const max = scored.length ? Math.max(...scored.map((o) => score(o.label))) : 0;
+  const mean = n ? scored.reduce((a, o) => a + score(o.label) * o.n, 0) / n : 0;
+  const high = scored.filter((o) => score(o.label) >= max - 1).reduce((a, o) => a + o.n, 0);
+  return { max, mean, share: percent(high, n), scored: n, skipped: q.options.filter((o) => !Number.isFinite(score(o.label))) };
+}
+
+/** Гараа эсвэл Бариа: Form-ын нэрээс («Амар апп - Гарааны үнэлгээ»). */
+export type Stage = 'start' | 'end';
+export function stageOf(title: string): Stage | null {
+  const x = title.toLowerCase();
+  return x.includes('бариа') ? 'end' : x.includes('гараа') ? 'start' : null;
+}
+
+/** Хүснэгт асуулт бүрийн мөрүүд (хариулттай нь). */
+export function gridGroups(d: SurveyDoc): { title: string; rows: SurveyQuestion[] }[] {
+  const out: { title: string; rows: SurveyQuestion[] }[] = [];
+  for (const q of d.questions) {
+    if (q.kind !== 'grid' || scaleStats(q).scored === 0) continue;
+    const g = out.find((x) => x.title === q.group);
+    if (g) g.rows.push(q);
+    else out.push({ title: q.group, rows: [q] });
+  }
+  return out;
+}
+
+/** Тойм: ижил тайлбартай (1 = …, 5 = …) хамгийн олон 1–5 асуулт. 2-оос цөөн бол хоосон. */
+export function mainScales(d: SurveyDoc): SurveyQuestion[] {
+  const groups = new Map<string, SurveyQuestion[]>();
+  for (const q of answeredScales(d)) groups.set(`${q.low}|${q.high}`, [...(groups.get(`${q.low}|${q.high}`) ?? []), q]);
+  const best = [...groups.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+  return best.length > 1 ? best : [];
 }
 
 /** «… (Олон сонголттой)» → гарчиг ба тайлбар тусдаа. */
@@ -137,7 +170,7 @@ export interface Highlight {
 export function highlights(d: SurveyDoc): Highlight[] {
   const out: Highlight[] = [];
   for (const q of d.questions) {
-    if (q.kind === 'scale' || q.answered === 0) continue;
+    if (q.kind === 'scale' || q.kind === 'grid' || q.answered === 0) continue;
     const best = q.options.reduce((a, b) => (b.n > a.n ? b : a));
     out.push({ value: `${percent(best.n, q.answered)}%`, label: best.label, about: cleanTitle(q.title).title });
   }
@@ -149,8 +182,15 @@ export function highlights(d: SurveyDoc): Highlight[] {
   };
   if (hi && lo && hi !== lo) out.push(tile(hi, t.report.highest), tile(lo, t.report.lowest));
   else if (hi) out.push(tile(hi, t.report.meanLabel));
+  for (const g of gridGroups(d)) {
+    const top = byMean(g.rows)[0];
+    if (top) out.push({ value: `${scaleStats(top).mean.toFixed(1)} / ${scaleStats(top).max}`, label: top.title, about: cleanTitle(g.title).title });
+  }
   return out.slice(0, 6);
 }
+
+/** Дунджаар нь буурахаар. */
+export const byMean = (list: readonly SurveyQuestion[]) => [...list].sort((a, b) => scaleStats(b).mean - scaleStats(a).mean);
 
 const scaleParts = (q: SurveyQuestion) => {
   const { max, mean, share } = scaleStats(q);
@@ -165,7 +205,7 @@ export function surveyLines(d: SurveyDoc): string[] {
   const out = [fill(r.lineResponses, { n: d.responses, from: d.first ? isoDay(d.first) : '?', to: d.last ? isoDay(d.last) : '?' })];
   if (d.questions.length === 0) return [...out, fill(r.tooFew, { n: MIN_RESPONSES })];
   for (const q of d.questions) {
-    if (q.kind === 'scale' || q.answered === 0) continue;
+    if (q.kind === 'scale' || q.kind === 'grid' || q.answered === 0) continue;
     const best = q.options.reduce((a, b) => (b.n > a.n ? b : a));
     // Асуултаар төгссөн гарчиг: «...бэ? Хамгийн олон нь», бусад нь: «Таны нас: хамгийн олон нь».
     const { title } = cleanTitle(q.title);
@@ -175,6 +215,14 @@ export function surveyLines(d: SurveyDoc): string[] {
   const scales = [...answeredScales(d)].sort((a, b) => scaleStats(b).mean - scaleStats(a).mean);
   const [first, last] = [scales[0], scales[scales.length - 1]];
   if (first && last && first !== last) out.push(fill(r.lineHighest, scaleParts(first)), fill(r.lineLowest, scaleParts(last)));
+  for (const g of gridGroups(d)) {
+    const rows = byMean(g.rows);
+    const [a, b] = [rows[0], rows[rows.length - 1]];
+    if (!a || !b) continue;
+    const x = scaleStats(a);
+    const y = scaleStats(b);
+    out.push(fill(rows.length > 1 ? r.lineGrid : r.lineGridOne, { q: cleanTitle(g.title).title, a: a.title, m: x.mean.toFixed(1), b: b.title, m2: y.mean.toFixed(1), max: x.max }));
+  }
   if (d.responses < 100) out.push(r.lineSmall);
   return out;
 }
@@ -196,6 +244,7 @@ export function reportText(usage: readonly string[], surveys: readonly SurveyDoc
     parts.push(block(d.title, surveyLines(d)));
     const scales = answeredScales(d);
     if (scales.length > 0) parts.push(block(r.scaleTitle, scales.map((q) => fill(r.lineScale, scaleParts(q)))));
+    for (const g of gridGroups(d)) parts.push(block(cleanTitle(g.title).title, byMean(g.rows).map((q) => fill(r.lineScale, { ...scaleParts(q), q: `${q.title}:` }))));
   }
   return parts.join('\n\n');
 }

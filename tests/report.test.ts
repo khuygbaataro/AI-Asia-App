@@ -1,6 +1,6 @@
 // «Тайлан»: нэргүй тоолуур (src/usage.ts), Google Form-ын скрипт, нэгтгэлийн тооцоо.
 import { formScript } from '../src/admin/formScript';
-import { cleanTitle, duration, highlights, parseSurvey, percent, reportText, scaleStats, series, startOf, surveyLines, totals, usageLines } from '../src/admin/report';
+import { cleanTitle, duration, gridGroups, highlights, mainScales, parseSurvey, percent, reportText, scaleStats, score, series, stageOf, startOf, surveyLines, totals, usageLines } from '../src/admin/report';
 import type { SurveyDoc, UsageRow } from '../src/admin/report';
 import { createDemoAdminRepo } from '../src/admin/repo';
 import { editableTexts } from '../src/content/overrides';
@@ -174,20 +174,22 @@ describe('хэрэглээний нэгтгэл', () => {
 
 // ---------- Google Form-ын скриптийг хуурамч Google орчинд ажиллуулна ----------
 
-type Answer = string | string[];
+type Answer = string | (string | null)[];
 interface Item {
   id: number;
   type: string;
   title: string;
   choices?: string[];
+  rows?: string[];
+  cols?: string[];
 }
-function runScript(items: Item[], people: Answer[][], status = 204, fromSheet = false) {
+function runScript(items: Item[], people: Answer[][], status = 204, fromSheet = false, title = 'Гарааны үнэлгээ') {
   const sent: { url: string; doc: SurveyDoc; raw: string; token: string }[] = [];
   const triggers: string[] = [];
-  const types = ['MULTIPLE_CHOICE', 'LIST', 'CHECKBOX', 'SCALE', 'TEXT', 'PARAGRAPH_TEXT', 'SECTION_HEADER'];
+  const types = ['MULTIPLE_CHOICE', 'LIST', 'CHECKBOX', 'SCALE', 'GRID', 'CHECKBOX_GRID', 'TEXT', 'PARAGRAPH_TEXT', 'SECTION_HEADER'];
   const choice = (i: Item) => () => ({ getChoices: () => (i.choices ?? []).map((c) => ({ getValue: () => c })) });
   const form = {
-    getTitle: () => 'Гарааны үнэлгээ',
+    getTitle: () => title,
     getItems: () =>
       items.map((i) => ({
         getId: () => i.id,
@@ -196,6 +198,8 @@ function runScript(items: Item[], people: Answer[][], status = 204, fromSheet = 
         asCheckboxItem: choice(i),
         asListItem: choice(i),
         asMultipleChoiceItem: choice(i),
+        asGridItem: () => ({ getRows: () => i.rows ?? [], getColumns: () => i.cols ?? [] }),
+        asCheckboxGridItem: () => ({ getRows: () => i.rows ?? [], getColumns: () => i.cols ?? [] }),
         asScaleItem: () => ({ getLowerBound: () => 1, getUpperBound: () => 5, getLeftLabel: () => 'Огт үгүй', getRightLabel: () => 'Бүрэн' }),
       })),
     getResponses: () =>
@@ -267,7 +271,7 @@ describe('Google Form-ын скрипт', () => {
     expect(doc?.questions[1]?.options).toEqual([{ label: 'Дасгал, бясалгал', n: 2 }, { label: 'Юу ч хийдэггүй', n: 1 }, { label: 'Бусад', n: 1 }]);
   });
   it('дундаж, дүгнэлт', () => {
-    expect(scaleStats(doc!.questions[2]!)).toEqual({ max: 5, mean: 4, share: 67 });
+    expect(scaleStats(doc!.questions[2]!)).toMatchObject({ max: 5, mean: 4, share: 67, scored: 3 });
     const lines = surveyLines(doc!);
     expect(lines[0]).toBe('Судалгаанд 5 хүн оролцсон (12/19–12/23).');
     expect(lines[1]).toBe('Таны нас: хамгийн олон нь «25–34» гэж хариулсан (3 хүн, 60%).');
@@ -309,7 +313,7 @@ describe('судалгааны бүртгэл', () => {
   it('буруу мэдээлэл панелыг эвдэхгүй', () => {
     for (const bad of [null, 5, 'x', {}, { questions: 'x' }]) expect(parseSurvey(bad)).toBeNull();
     const d = parseSurvey({ responses: 'олон', questions: [null, { kind: 'scale', options: [{ label: 'а', n: 1 }] }, { kind: 'choice', title: 'А', options: [{ label: 'б', n: -4 }] }] });
-    expect(d).toEqual({ title: '', responses: 0, first: null, last: null, questions: [{ title: 'А', kind: 'choice', answered: 0, options: [{ label: 'б', n: 0 }], low: '', high: '' }] });
+    expect(d).toEqual({ title: '', responses: 0, first: null, last: null, questions: [{ title: 'А', group: '', kind: 'choice', answered: 0, options: [{ label: 'б', n: 0 }], low: '', high: '' }] });
   });
   it('холбож, салгана', async () => {
     const repo = createDemoAdminRepo(memoryStore());
@@ -318,5 +322,68 @@ describe('судалгааны бүртгэл', () => {
     expect(row).toMatchObject({ doc: null });
     await repo.removeSurvey(row!.id);
     expect(await repo.surveys()).toEqual([]);
+  });
+});
+
+// ---------- Барианы үнэлгээ: хүснэгт (grid) асуулт ----------
+
+const cols = ['Огт ашиглаагүй', '1 - Огт тусгүй', '2', '3 - Дунд зэрэг', '4', '5 - Маш тустай'];
+const endItems: Item[] = [
+  { id: 1, type: 'TEXT', title: '(Таны код) Утасны дугаарын сүүлийн 4 орон' },
+  { id: 2, type: 'MULTIPLE_CHOICE', title: 'Хэдэн өдөр ашигласан бэ?', choices: ['1 өдөр', '5 өдөр (бүх өдөр)'] },
+  { id: 3, type: 'SCALE', title: 'Мэдрэмжээ нэрлэж чаддаг.' },
+  { id: 4, type: 'SCALE', title: 'Тайвшрахаа мэддэг.' },
+  { id: 5, type: 'GRID', title: 'Аппын хэсэг тус бүр танд хэр тустай байсан бэ?', rows: ['Дасгал', 'AI чат'], cols },
+];
+const endPeople: Answer[][] = [
+  ['1111', '1 өдөр', '4', '3', ['5 - Маш тустай', 'Огт ашиглаагүй']],
+  ['2222', '5 өдөр (бүх өдөр)', '5', '4', ['4', '2']],
+  ['3333', '1 өдөр', '3', '2', ['5 - Маш тустай', null]],
+  ['4444', '1 өдөр', '4', '4', ['3 - Дунд зэрэг', 'Огт ашиглаагүй']],
+  ['5555', '1 өдөр', '4', '5', [null, null]],
+];
+
+describe('Барианы үнэлгээ (хүснэгт асуулттай)', () => {
+  const sent = runScript(endItems, endPeople, 204, true, 'Амар апп — Барианы үнэлгээ').sent[0];
+  const doc = parseSurvey(sent?.doc)!;
+  it('хүснэгтийн мөр бүрийг тоолно, кодыг илгээхгүй', () => {
+    expect(sent?.raw).not.toMatch(/1111|2222|Таны код/);
+    const grid = doc.questions.filter((q) => q.kind === 'grid');
+    expect(grid.map((q) => [q.title, q.group, q.answered])).toEqual([
+      ['Дасгал', 'Аппын хэсэг тус бүр танд хэр тустай байсан бэ?', 4],
+      ['AI чат', 'Аппын хэсэг тус бүр танд хэр тустай байсан бэ?', 3],
+    ]);
+    expect(grid[1]?.options.map((o) => o.n)).toEqual([2, 0, 1, 0, 0, 0]);
+  });
+  it('«Огт ашиглаагүй»-г дунджид оруулахгүй', () => {
+    expect(score('1 - Огт тусгүй')).toBe(1);
+    expect(score('Огт ашиглаагүй')).toBeNaN();
+    const ai = doc.questions.find((q) => q.title === 'AI чат')!;
+    expect(scaleStats(ai)).toMatchObject({ max: 5, mean: 2, scored: 1 });
+    expect(scaleStats(ai).skipped).toEqual([{ label: 'Огт ашиглаагүй', n: 2 }]);
+    const ex = doc.questions.find((q) => q.title === 'Дасгал')!;
+    expect(scaleStats(ex)).toMatchObject({ mean: 4.25, scored: 4 });
+  });
+  it('Гараа, Бариа-г нэрээр нь ялгана', () => {
+    expect(stageOf(doc.title)).toBe('end');
+    expect(stageOf('Амар апп - Гарааны үнэлгээ')).toBe('start');
+    expect(stageOf('Өөр судалгаа')).toBeNull();
+  });
+  it('дүгнэлт, тойм, хуулах бичвэр', () => {
+    expect(gridGroups(doc)).toHaveLength(1);
+    expect(mainScales(doc).map((q) => q.title)).toEqual(['Мэдрэмжээ нэрлэж чаддаг.', 'Тайвшрахаа мэддэг.']);
+    expect(highlights(doc).at(-1)).toEqual({ value: '4.3 / 5', label: 'Дасгал', about: 'Аппын хэсэг тус бүр танд хэр тустай байсан бэ?' });
+    const lines = surveyLines(doc).join('\n');
+    expect(lines).toContain('Хамгийн өндөр нь «Дасгал» (дундаж 4.3 / 5), хамгийн бага нь «AI чат» (дундаж 2.0 / 5)');
+    expect(lines).not.toContain('Хамгийн олон нь «Огт ашиглаагүй»');
+    const text = reportText(['а'], [doc]);
+    expect(text).toContain('Дасгал: Дундаж 4.3 / 5');
+    expect(text).not.toMatch(/\{\w+\}|undefined|NaN/);
+  });
+  it('ялгаатай тайлбартай 1–5 асуултыг тоймд холихгүй', () => {
+    const q = (title: string, low: string) => ({ title, group: '', kind: 'scale' as const, answered: 5, low, high: 'Их', options: [{ label: '1', n: 2 }, { label: '5', n: 3 }] });
+    const d: SurveyDoc = { title: 'x', responses: 5, first: null, last: null, questions: [q('А', 'Бага'), q('Б', 'Бага'), q('В', 'Хэцүү')] };
+    expect(mainScales(d).map((x) => x.title)).toEqual(['А', 'Б']);
+    expect(mainScales({ ...d, questions: [q('А', 'Бага'), q('В', 'Хэцүү')] })).toEqual([]);
   });
 });

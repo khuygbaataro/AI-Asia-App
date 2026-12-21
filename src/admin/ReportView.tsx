@@ -8,8 +8,8 @@ import type { Metric } from '../usage';
 import { Box, Button, Card, Choice, Confirm, EDITOR_WIDTH, Field, fill, Hint, Line, Pill, t, Title, useWide } from './parts';
 import { AdminError } from './repo';
 import type { AdminErrorCode, AdminRepo } from './repo';
-import { answeredScales, cleanTitle, dayCount, duration, highlights, isoDay, parseSurvey, percent, reportText, scaleStats, series, shortDay, startOf, surveyLines, totals, usageLines } from './report';
-import type { Bucket, Period, SurveyDoc, SurveyQuestion, SurveyRow, UsageRow } from './report';
+import { byMean, cleanTitle, dayCount, duration, highlights, isoDay, mainScales, parseSurvey, percent, reportText, scaleStats, score, series, shortDay, stageOf, startOf, surveyLines, totals, usageLines } from './report';
+import type { Bucket, Period, Stage, SurveyDoc, SurveyQuestion, SurveyRow, UsageRow } from './report';
 
 const r = t.report;
 const TILES: Metric[] = ['people', 'active', 'opens', 'seconds', 'moods', 'exercises', 'tests'];
@@ -22,6 +22,8 @@ const toClipboard = (text: string): Promise<boolean> => {
     return Promise.resolve(false);
   }
 };
+
+type Tab = { key: string; label: string; about: string; item: { row: SurveyRow; doc: SurveyDoc | null } | undefined };
 
 type Data = { rows: UsageRow[]; surveys: SurveyRow[]; today: string; error: null } | { rows: null; surveys: SurveyRow[]; today: string; error: AdminErrorCode | null };
 
@@ -50,9 +52,17 @@ export function ReportView({ repo, owner }: { repo: AdminRepo; owner: boolean })
   const from = startOf(rows ?? [], period, today);
   const sum = totals(rows ?? [], from);
   const docs = surveys.map((x) => ({ row: x, doc: parseSurvey(x.doc) }));
-  // Хэд хэдэн судалгаа бол нэг нэгээр нь харуулна. Анх хамгийн сүүлд холбосныг биш, эхнийхийг.
-  const [picked, setPicked] = useState<string | null>(null);
-  const shown = docs.find((x) => x.row.id === picked) ?? docs[0];
+  // Хоёр үндсэн цонх: Гараа, Бариа (Form-ын нэрээр). Бусад судалгаа тэдний ард.
+  const at = (stage: Stage) => docs.find((x) => x.doc && stageOf(x.doc.title) === stage);
+  const [start, end] = [at('start'), at('end')];
+  const tabs: Tab[] = [
+    { key: 'start', label: r.stage.start, about: r.stageAbout.start, item: start },
+    { key: 'end', label: r.stage.end, about: r.stageAbout.end, item: end },
+    ...docs.filter((x) => x !== start && x !== end).map((x) => ({ key: x.row.id, label: x.doc?.title || r.waiting, about: '', item: x })),
+  ];
+  const [tab, setTab] = useState('start');
+  const current = tabs.find((x) => x.key === tab) ?? tabs[0];
+  const shown = current?.item;
   const text = reportText(
     usageLines(sum, from, today),
     docs.flatMap((x) => (x.doc ? [x.doc] : [])),
@@ -87,17 +97,23 @@ export function ReportView({ repo, owner }: { repo: AdminRepo; owner: boolean })
       {rows ? (
         <>
           <Usage rows={rows} from={from} today={today} sum={sum} period={period} setPeriod={setPeriod} />
-          {docs.length > 1 ? (
-            <View style={s.picker}>
-              <Text style={s.sub}>{r.surveys}</Text>
-              <Line>
-                {docs.map((x, i) => (
-                  <Choice key={x.row.id} testID={`survey-${i}`} label={x.doc?.title || r.waiting} selected={x.row.id === shown?.row.id} onPress={() => setPicked(x.row.id)} />
-                ))}
-              </Line>
-            </View>
+          <View style={s.stageTabs} accessibilityRole="tablist">
+            {tabs.map((x) => {
+              const on = x.key === current?.key;
+              return (
+                <Pressable key={x.key} testID={`stage-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.key)} style={[s.tile, s.stageTab, on && s.tileOn]}>
+                  <Text style={[s.stageLabel, on && { color: colors.primary }]}>{x.label}</Text>
+                  {x.about ? <Text style={s.tileSub}>{x.about}</Text> : null}
+                  <Text style={s.tileLabel}>{x.item?.doc ? fill(r.answered, { n: x.item.doc.responses }) : x.item ? r.waiting : r.notLinked}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {shown ? (
+            <Survey key={shown.row.id} row={shown.row} doc={shown.doc} onRemove={owner ? () => void remove(shown.row.id) : undefined} />
+          ) : current ? (
+            <Card title={fill(r.notConnected, { name: current.label })} hint={owner ? r.notConnectedText : r.notConnectedViewer} />
           ) : null}
-          {shown ? <Survey key={shown.row.id} row={shown.row} doc={shown.doc} onRemove={owner ? () => void remove(shown.row.id) : undefined} /> : null}
           {owner ? <Connect repo={repo} onDone={load} /> : null}
         </>
       ) : null}
@@ -217,7 +233,16 @@ function Survey({ row, doc, onRemove }: { row: SurveyRow; doc: SurveyDoc | null;
       </Card>
     );
   }
-  const scales = answeredScales(doc);
+  const scales = mainScales(doc);
+  // Хүснэгт асуултын мөрүүдийг нэг карт болгоно.
+  const cards: ({ q: SurveyQuestion } | { title: string; rows: SurveyQuestion[] })[] = [];
+  for (const q of doc.questions) {
+    if (q.answered === 0) continue;
+    const last = cards[cards.length - 1];
+    if (q.kind !== 'grid') cards.push({ q });
+    else if (last && 'rows' in last && last.title === q.group) last.rows.push(q);
+    else cards.push({ title: q.group, rows: [q] });
+  }
   const tiles = highlights(doc);
   const dates = doc.first && doc.last ? `${isoDay(doc.first)}–${isoDay(doc.last)}` : '';
   return (
@@ -276,12 +301,8 @@ function Survey({ row, doc, onRemove }: { row: SurveyRow; doc: SurveyDoc | null;
         ) : null}
       </Card>
       {scales.length > 1 ? <ScaleOverview list={scales} /> : null}
-      {doc.questions.some((q) => q.answered > 0) ? <Text style={s.section}>{r.byQuestion}</Text> : null}
-      {doc.questions.map((q, i) =>
-        q.answered === 0 ? null : (
-          <QuestionCard key={i} q={q} n={i + 1} />
-        ),
-      )}
+      {cards.length > 0 ? <Text style={s.section}>{r.byQuestion}</Text> : null}
+      {cards.map((c, i) => ('q' in c ? <QuestionCard key={i} q={c.q} n={i + 1} /> : <GridCard key={i} title={c.title} rows={c.rows} n={i + 1} />))}
     </>
   );
 }
@@ -402,50 +423,99 @@ function scaleStep(v: number, max: number) {
   return { fill: chartScale[k] ?? colors.active, ink: chartScaleInk[k] ?? colors.text };
 }
 
+/** «1 = …, 5 = …» тайлбар мөр. */
+function ScaleLegend({ q }: { q: SurveyQuestion }) {
+  const scored = q.options.filter((o) => Number.isFinite(score(o.label)));
+  const max = scaleStats(q).max;
+  // «1 - Огт тусгүй» → «Огт тусгүй»
+  const words = (label: string | undefined) => (label ?? '').replace(/^\s*\d+\s*[-–—.:)]?\s*/, '');
+  const low = q.low || words(scored[0]?.label);
+  const high = q.high || words(scored[scored.length - 1]?.label);
+  return (
+    <View style={s.scaleLegend} accessible accessibilityLabel={`${low} … ${high}`}>
+      {low ? <Text style={s.axisText}>{low}</Text> : null}
+      {scored.map((o) => {
+        const c = scaleStep(score(o.label), max);
+        return (
+          <Text key={o.label} style={[s.legendChip, { backgroundColor: c.fill, color: c.ink }]}>
+            {score(o.label)}
+          </Text>
+        );
+      })}
+      {high ? <Text style={s.axisText}>{high}</Text> : null}
+    </View>
+  );
+}
+
+/** Нэг өгүүлбэр (эсвэл хүснэгтийн мөр): оноогоор хуваасан 100% зурвас ба дундаж. */
+function StackRow({ q, label }: { q: SurveyQuestion; label: string }) {
+  const x = scaleStats(q);
+  const scored = q.options.filter((o) => Number.isFinite(score(o.label)));
+  const skipped = x.skipped.filter((o) => o.n > 0);
+  return (
+    <View accessible accessibilityLabel={`${label}. ${fill(r.meanOf, { max: x.max })} ${x.mean.toFixed(1)}. ${scored.map((o) => `${score(o.label)}: ${percent(o.n, x.scored)}%`).join(', ')}`} style={{ gap: 6 }}>
+      <View style={s.optionHead}>
+        <Text style={[s.body, { flex: 1 }]}>{label}</Text>
+        <Text style={s.number}>{x.mean.toFixed(1)}</Text>
+      </View>
+      <View style={s.parts}>
+        {scored.map((o) => {
+          if (o.n === 0) return null;
+          const p = percent(o.n, x.scored);
+          const c = scaleStep(score(o.label), x.max);
+          return (
+            <View key={o.label} style={[s.part, s.partCenter, { flexGrow: o.n, backgroundColor: c.fill }]}>
+              {p >= 9 ? <Text style={[s.partText, { color: c.ink }]}>{`${p}%`}</Text> : null}
+            </View>
+          );
+        })}
+      </View>
+      {skipped.length > 0 ? <Text style={s.tileSub}>{skipped.map((o) => fill(r.skipped, { label: o.label, n: o.n })).join(' · ')}</Text> : null}
+    </View>
+  );
+}
+
 /** Бүх 1–5 үнэлгээ: өгүүлбэр бүрийг оноогоор нь хуваасан 100% зурвас, дунджаар эрэмбэлсэн. */
 function ScaleOverview({ list }: { list: SurveyQuestion[] }) {
-  const rows = list.map((q) => ({ q, ...scaleStats(q) })).sort((a, b) => b.mean - a.mean);
+  const rows = byMean(list);
   const first = rows[0];
   if (!first) return null;
   return (
     <Card title={r.scaleTitle} hint={r.scaleHint}>
-      <View style={s.scaleLegend} accessible accessibilityLabel={`${first.q.low} … ${first.q.high}`}>
-        {first.q.low ? <Text style={s.axisText}>{first.q.low}</Text> : null}
-        {first.q.options.map((o) => {
-          const c = scaleStep(Number(o.label), first.max);
-          return (
-            <Text key={o.label} style={[s.legendChip, { backgroundColor: c.fill, color: c.ink }]}>
-              {o.label}
-            </Text>
-          );
-        })}
-        {first.q.high ? <Text style={s.axisText}>{first.q.high}</Text> : null}
-      </View>
+      <ScaleLegend q={first} />
       <View style={{ gap: space.lg }}>
-        {rows.map((x, i) => (
-          <View
-            key={i}
-            accessible
-            accessibilityLabel={`${cleanTitle(x.q.title).title}. ${fill(r.meanOf, { max: x.max })} ${x.mean.toFixed(1)}. ${x.q.options.map((o) => `${o.label}: ${percent(o.n, x.q.answered)}%`).join(', ')}`}
-            style={{ gap: 6 }}
-          >
-            <View style={s.optionHead}>
-              <Text style={[s.body, { flex: 1 }]}>{cleanTitle(x.q.title).title}</Text>
-              <Text style={s.number}>{x.mean.toFixed(1)}</Text>
-            </View>
-            <View style={s.parts}>
-              {x.q.options.map((o) => {
-                if (o.n === 0) return null;
-                const p = percent(o.n, x.q.answered);
-                const c = scaleStep(Number(o.label), x.max);
-                return (
-                  <View key={o.label} style={[s.part, s.partCenter, { flexGrow: o.n, backgroundColor: c.fill }]}>
-                    {p >= 9 ? <Text style={[s.partText, { color: c.ink }]}>{`${p}%`}</Text> : null}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
+        {rows.map((q, i) => (
+          <StackRow key={i} q={q} label={cleanTitle(q.title).title} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** Хүснэгт асуулт (жишээ нь «Аппын хэсэг тус бүр танд хэр тустай байсан бэ?»): мөр бүр нэг зурвас. */
+function GridCard({ title, rows, n }: { title: string; rows: SurveyQuestion[]; n: number }) {
+  const { title: name, note } = cleanTitle(title);
+  const first = rows[0];
+  if (!first) return null;
+  return (
+    <Card>
+      <View style={s.qHead}>
+        <Text style={s.qNumber}>{n}</Text>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text accessibilityRole="header" style={s.qTitle}>
+            {name}
+          </Text>
+          <Line>
+            <Pill label={fill(r.answered, { n: Math.max(...rows.map((q) => q.answered)) })} />
+            {note ? <Pill label={note} /> : null}
+          </Line>
+        </View>
+      </View>
+      <Hint>{r.gridHint}</Hint>
+      <ScaleLegend q={first} />
+      <View style={{ gap: space.lg }}>
+        {byMean(rows).map((q, i) => (
+          <StackRow key={i} q={q} label={q.title} />
         ))}
       </View>
     </Card>
@@ -504,7 +574,9 @@ function Connect({ repo, onDone }: { repo: AdminRepo; onDone: () => Promise<void
 
 const s = StyleSheet.create({
   page: { padding: space.xl, paddingBottom: 48, gap: space.lg, maxWidth: EDITOR_WIDTH + 2 * space.xl, width: '100%', alignSelf: 'center' },
-  picker: { gap: space.sm, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.primarySoft },
+  stageTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  stageTab: { flexBasis: 140, paddingVertical: space.lg, paddingHorizontal: space.lg },
+  stageLabel: { fontFamily: fonts.black, fontSize: font.lg, lineHeight: 28, color: colors.heading },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: { flexGrow: 1, minWidth: 0, gap: 2, padding: space.md, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.surface },
