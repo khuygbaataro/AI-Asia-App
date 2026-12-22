@@ -1,6 +1,5 @@
 // Дүрийг зурах нэг оролт. Дэлгэцүүд зөвхөн энэ компонентийг ашиглана.
-// Одоогийн рендер: 2D (react-native-svg). 3D (three/R3F, wardrobe.glb) бэлэн болоход `getRenderer`-д сольж,
-// 3D ачаалж чадахгүй бол энэ 2D руу автоматаар буцна. Дэлгэцүүд өөрчлөгдөхгүй.
+// Рендер: 2D (react-native-svg). 3D хийхгүй (12/22 шийдвэр).
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
@@ -15,7 +14,7 @@ export const renderer2d: AvatarRenderer = {
   preload: async () => undefined,
 };
 
-/** Идэвхтэй рендер. 3D нэмэгдвэл энд сонгоно (isSupported бол 3D, үгүй бол 2D). */
+/** Идэвхтэй рендер. */
 export function getRenderer(): AvatarRenderer {
   return renderer2d;
 }

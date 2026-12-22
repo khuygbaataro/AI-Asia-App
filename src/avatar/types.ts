@@ -1,4 +1,4 @@
-// Дүрийн загвар: 3D болон 2D хоёулаа яг ижил өгөгдлөөс зурна (engine-agnostic).
+// Дүрийн загвар: 2D (svg давхарга) өгөгдөл.
 // Биеийн хэлбэрийг зөвхөн 3 силуэтээр (slim/medium/broad) илэрхийлнэ.
 // Жин, өндөр, BMI зэрэг тоо хэзээ ч хадгалахгүй, асуухгүй.
 // Энэ өгөгдөл үүлэнд (Supabase) хадгалагдана. Сэтгэлзүйн өгөгдөл энд хэзээ ч орохгүй.
@@ -53,7 +53,7 @@ export interface CatalogItem {
   /** Эрдэнээр үнэ. free=true бол 0. */
   price: number;
   free: boolean;
-  /** 3D: wardrobe.glb доторх mesh-ийн нэр. */
+  /** Хувцасны загварын нэр (жишээ нь deel_simple): ижил загварын өнгө бүрийг ялгана. */
   mesh3d: string;
   /** 2D: доороос дээш зурах давхаргын id-ууд. */
   layers2d: string[];
@@ -89,7 +89,7 @@ export function emptyEquipped(): Equipped {
 export interface AvatarLook {
   config: AvatarConfig;
   items: CatalogItem[];
-  /** 3D: харагдах mesh-үүд. */
+  /** Өмссөн хувцасны загварын нэрс. */
   meshes: string[];
   /** 2D: зурах дарааллаар давхаргууд. */
   layers: string[];
@@ -104,11 +104,10 @@ export interface AvatarViewProps {
 }
 
 /**
- * 3D (three/R3F) эсвэл 2D (svg давхарга) рендерийн нийтлэг гэрээ.
- * Frontend нь хоёуланг хэрэгжүүлж, 3D ачаалж чадахгүй бол 2D руу шилжинэ.
+ * Дүр зурах рендерийн гэрээ (одоогоор 2D svg давхарга).
  */
 export interface AvatarRenderer {
-  readonly kind: '3d' | '2d';
+  readonly kind: '2d';
   /** Энэ төхөөрөмж, хөтөч дээр ажиллах эсэх (WebGL гэх мэт). */
   isSupported(): Promise<boolean>;
   /** Шаардлагатай asset-ийг урьдчилан ачаална. */

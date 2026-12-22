@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Expo/React Native дэлгэц, UI, анимэйшн, 3D дэлгэц хийнэ. Гэр, банхар, mood map, тооно, зуух, бүтэн сарны дэлгэцийн ажилд ашиглана.
+description: Expo/React Native дэлгэц, UI, анимэйшн хийнэ. Гэр, банхар, mood map, тооно, зуух, бүтэн сарны дэлгэцийн ажилд ашиглана.
 model: sonnet
 effort: medium
 skills:

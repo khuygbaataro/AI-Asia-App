@@ -51,7 +51,6 @@
 | `tester` | Sonnet | Тест бичих, ажиллуулах |
 | `reviewer` | Opus | Том өөрчлөлтийн дараа шалгах |
 | `setgel-hamgaalagch` | Opus | Сэтгэлзүйн текст, тест, crisis урсгал |
-| `uran-zurag` | Sonnet | 3D (одоохондоо хэрэггүй) |
 | `hodolgoon` | Opus | Дүрийн анимейшн, интро, маскот (Rive/Lottie), `animation-studio` skill |
 
 Ажлын арга:

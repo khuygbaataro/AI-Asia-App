@@ -37,9 +37,6 @@ FIle/
 # private / local-only
 private/
 *.jfif
-Meshy*
-assets/3d/
-scripts/blender/
 
 # Android wrapper build output
 twa/build/

@@ -6,21 +6,20 @@ AI Academy Asia, 1-р баг. Монгол хэв маягтай сэтгэлз�
 | Агент | Загвар | Үүрэг |
 |---|---|---|
 | PM (үндсэн сешн) | Opus | Ажил хуваарилах, төлөвлөх, буруу санааг хэлэх |
-| `frontend` | Sonnet | Дэлгэц, UI, 3D |
+| `frontend` | Sonnet | Дэлгэц, UI |
 | `backend` | Opus | Өгөгдөл, API, эрдэнэ |
 | `tester` | Sonnet | Тест |
 | `reviewer` | Opus | Код шалгах |
 | `setgel-hamgaalagch` | Opus | Сэтгэлзүйн текст, crisis шалгах |
-| `uran-zurag` | Sonnet | 3D загвар |
 
-Skill-үүд `.claude/skills/` дотор: safety-crisis, ger-design, mongol-ug, psych-tests, release-flow, expo-app, 3d-assets.
+Skill-үүд `.claude/skills/` дотор: safety-crisis, ger-design, mongol-ug, psych-tests, release-flow, expo-app, animation-studio.
 
 ## Анх удаа эхлүүлэх (Windows)
 
 **1. Хэрэгслүүд суулгах** (нэг удаа)
 - Node.js 22+: https://nodejs.org (LTS)
 - Git for Windows: https://git-scm.com/downloads/win
-- Python 3: https://www.python.org (3D скриптэд)
+- Python 3: https://www.python.org (контент хөрвүүлэх скриптэд)
 - Claude Code. **CMD** дээр:
   ```bat
   curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
@@ -79,5 +78,4 @@ claude
 | `.claude/skills/` | 7 skill |
 | `content/` | Сэтгэл зүйчийн контент (тест, mood, дасгал) |
 | `docs/` | Дизайн, админы агентын төлөвлөгөө, эхний даалгавар |
-| `scripts/generate_3d.py` | 2D → 3D (Meshy) |
 | `src/safety/` | ТҮГЖЭЭТЭЙ crisis хэсэг |

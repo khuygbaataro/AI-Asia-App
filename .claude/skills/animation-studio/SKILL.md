@@ -1,6 +1,6 @@
 ---
 name: animation-studio
-description: Дүрийн анимейшн, интро, маскот, 2D/3D загварыг дэлхийн шилдэг аппуудын (Duolingo, Headspace) түвшинд хийх урсгал — зураг → давхаргатай SVG → Rive rig + state machine → апп руу lazy load. Lottie жижиг гогцоонд, 3D зөвхөн PM зөвшөөрвөл. Дүр, интро, анимейшн, маскоттой ажиллахаас өмнө ачаална.
+description: Дүрийн анимейшн, интро, маскот, 2D загварыг дэлхийн шилдэг аппуудын (Duolingo, Headspace) түвшинд хийх урсгал — зураг → давхаргатай SVG → Rive rig + state machine → апп руу lazy load. Lottie жижиг гогцоонд. 3D хийхгүй. Дүр, интро, анимейшн, маскоттой ажиллахаас өмнө ачаална.
 ---
 
 # animation-studio
@@ -31,7 +31,6 @@ description: Дүрийн анимейшн, интро, маскот, 2D/3D за
 |---|---|---|
 | Харилцан үйлдэлтэй дүр (интро, маскот) | **Rive** | Гол сонголт. Web: `@rive-app/react-canvas` (эсвэл `-lite`). Native: `@rive-app/react-native` — Expo Go-д ажиллахгүй, dev build. `.web.tsx` / `.native.tsx`-ээр салга. |
 | Жижиг гогцоо (утаа, өвс, салхи, confetti биш) | **Lottie / dotLottie** | `lottie-web` / `lottie-react-native`. State сул. |
-| 3D | Meshy (`uran-zurag`, `3d-assets`) + three.js | **PM/Хуягаа зөвшөөрвөл л.** 15 хоногт uncanny, ачаалал удаан эрсдэлтэй. Meshy auto-rig 5cr, анимейшн 3cr (`Big_Wave_Hello`=28, `Formal_Bow`=41), API нь Pro. |
 | AI 2D зураг | Recraft (төлбөртэй багц л арилжааны эрхтэй) гэх мэт | Хэв маягийн тогтвортой байдлыг хүн шалгана. |
 
 ## 3. Rive урсгал
