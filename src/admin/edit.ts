@@ -1,7 +1,10 @@
 // Админы засварын цэвэр үйлдлүүд (дэлгэцгүй, тесттэй).
 import type { AppTest, CustomTest, Exercise, Mood, Organization, ResultLevel } from '../content';
+import type { BotConfig, BotForm, FormAnswer, FormQuestion, FormTarget } from '../content/chatbot';
+import { PHRASE_KEYS } from '../content/chatbot';
 import { same, scoreRange } from '../content/overrides';
 import type { ContentDocs, SectionId, Texts } from '../content/overrides';
+import { t as words } from './text';
 
 export function move<T>(list: readonly T[], from: number, by: -1 | 1): T[] {
   const to = from + by;
@@ -19,7 +22,7 @@ export const patchById = <T extends { id: string }>(list: readonly T[], id: stri
   list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 
 /** Давхцахгүй id: «admin-mood-lz3k9f2a». */
-export function newId(kind: 'mood' | 'ex' | 'test' | 'org', seed: number = Date.now(), rand: number = Math.random()): string {
+export function newId(kind: 'mood' | 'ex' | 'test' | 'org' | 'bot', seed: number = Date.now(), rand: number = Math.random()): string {
   return `admin-${kind}-${seed.toString(36)}${Math.floor(rand * 1296).toString(36).padStart(2, '0')}`;
 }
 
@@ -155,6 +158,72 @@ function listChanges<T extends { id: string }>(from: readonly T[], to: readonly 
   return out;
 }
 
+// ---------- Чатбот ----------
+
+export const newAnswer = (id: string): FormAnswer => ({ id, label: '', to: { kind: 'end' } });
+export const newQuestion = (id: string): FormQuestion => ({ id, text: '', answers: [newAnswer(`${id}-a`), newAnswer(`${id}-b`)] });
+export const newForm = (id: string): BotForm => ({ id, title: '', enabled: true, place: 'afterResult', questions: [newQuestion(`${id}-q`)] });
+
+/** Асуултыг хасна. Түүн рүү заасан хариултууд «Дуусгах» болно. */
+export function removeFormQuestion(f: BotForm, id: string): BotForm {
+  const fix = (to: FormTarget): FormTarget => (to.kind === 'question' && to.id === id ? { kind: 'end' } : to);
+  return { ...f, questions: f.questions.filter((q) => q.id !== id).map((q) => ({ ...q, answers: q.answers.map((a) => ({ ...a, to: fix(a.to) })) })) };
+}
+
+/** Холбоосыг хасна. Асуумжаас түүн рүү заасан хариултууд «Дуусгах» болно. */
+export function removeBotLink(c: BotConfig, id: string): BotConfig {
+  const fix = (to: FormTarget): FormTarget => (to.kind === 'link' && to.id === id ? { kind: 'end' } : to);
+  return {
+    ...c,
+    links: c.links.filter((l) => l.id !== id),
+    forms: c.forms.map((f) => ({ ...f, questions: f.questions.map((q) => ({ ...q, answers: q.answers.map((a) => ({ ...a, to: fix(a.to) })) })) })),
+  };
+}
+
+export interface BotChange extends Change {
+  before: string;
+  after: string;
+}
+
+/** Юу нь юу болсныг бичвэрээр: туслахын санал, нийтлэхийн өмнөх жагсаалт. */
+export function botDiff(from: BotConfig, to: BotConfig): BotChange[] {
+  const w = words.chatbot;
+  const out: BotChange[] = [];
+  const one = (name: string, before: string, after: string) => {
+    if (before !== after) out.push({ kind: 'changed', name, before, after });
+  };
+  const target = (c: BotConfig, f: BotForm, x: FormTarget): string => {
+    if (x.kind === 'question') return f.questions.find((q) => q.id === x.id)?.text ?? '?';
+    if (x.kind === 'link') return c.links.find((l) => l.id === x.id)?.name ?? '?';
+    return x.kind === 'text' ? x.text : w.go.end;
+  };
+  const formText = (c: BotConfig) => (f: BotForm) =>
+    [
+      `${f.title} (${w.place[f.place]}, ${f.enabled ? words.common.on : words.common.off})`,
+      ...f.questions.map((q, i) => [`${i + 1}. ${q.text}`, ...q.answers.map((a) => `   • ${a.label} → ${target(c, f, a.to)}`)].join('\n')),
+    ].join('\n');
+  const many = <T extends { id: string }>(a: readonly T[], b: readonly T[], name: (x: T) => string, before: (x: T) => string, after: (x: T) => string, order: string) => {
+    for (const c of listChanges(a, b, (x) => x.id)) {
+      const old = a.find((x) => x.id === c.name);
+      const now = b.find((x) => x.id === c.name);
+      const item = now ?? old;
+      out.push({ kind: c.kind, name: item ? name(item) : order, before: old ? before(old) : '', after: now ? after(now) : '' });
+    }
+  };
+  const onOff = (v: boolean) => (v ? words.common.on : words.common.off);
+  one(w.ai, onOff(from.ai), onOff(to.ai));
+  one(w.personality, from.personality, to.personality);
+  for (const k of PHRASE_KEYS) one(w.phrase[k], from.phrases[k], to.phrases[k]);
+  const avoid = (x: BotConfig['avoid'][number]) => `«${x.say}» → «${x.instead}»`;
+  many(from.avoid, to.avoid, (x) => x.say, avoid, avoid, w.avoid);
+  const example = (x: BotConfig['examples'][number]) => `${x.q}\n→ ${x.a}`;
+  many(from.examples, to.examples, (x) => x.q, example, example, w.examples);
+  many(from.forms, to.forms, (x) => x.title, formText(from), formText(to), w.forms);
+  const link = (x: BotConfig['links'][number]) => `${x.name} · ${x.button}\n${x.url}\n${w.linkPlace[x.place]}`;
+  many(from.links, to.links, (x) => x.name, link, link, w.menu.links);
+  return out;
+}
+
 export function changesOf(section: SectionId, from: ContentDocs, to: ContentDocs): Change[] {
   if (section === 'library') {
     return [
@@ -164,6 +233,7 @@ export function changesOf(section: SectionId, from: ContentDocs, to: ContentDocs
   }
   if (section === 'tests') return listChanges(from.tests, to.tests, (t) => t.name);
   if (section === 'organizations') return listChanges(from.organizations, to.organizations, (o) => o.name);
+  if (section === 'chatbot') return botDiff(from.chatbot, to.chatbot).map(({ kind, name }) => ({ kind, name }));
   const a: Texts = from.texts;
   const b: Texts = to.texts;
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).map((k) => ({ kind: 'changed', name: (b[k] ?? a[k] ?? k).slice(0, 60) }));

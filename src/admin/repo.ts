@@ -7,14 +7,18 @@ import { createClient } from '@supabase/supabase-js';
 import { parseCallback } from '../cloud/auth';
 import type { CloudConfig } from '../cloud/config';
 import type { LiveRow } from '../content/live';
-import type { SectionId } from '../content/overrides';
+import type { BotConfig } from '../content/chatbot';
+import type { Issue, SectionId } from '../content/overrides';
 import type { KeyValueStore } from '../db/localStorage';
 import { ADMIN_AUTH_KEY } from '../usage';
+import { newId } from './edit';
 import { formScript } from './formScript';
 import type { SurveyRow, UsageRow } from './report';
+import { t } from './text';
 
 export type Role = 'owner' | 'editor';
-export type AdminErrorCode = 'conflict' | 'notAdmin' | 'lastOwner' | 'tooLarge' | 'tooMany' | 'notInstalled' | 'network';
+export type AdminErrorCode = 'conflict' | 'notAdmin' | 'lastOwner' | 'tooLarge' | 'tooMany' | 'notInstalled' | 'network'
+  | 'needsChatbotSql' | 'helperNotConfigured' | 'helperLimit' | 'helperFailed' | 'botNotConfigured' | 'botPreview';
 
 export class AdminError extends Error {
   constructor(readonly code: AdminErrorCode) {
@@ -35,6 +39,16 @@ export interface AdminRow {
   role: Role;
 }
 
+/** «Туршиж үзэх»: ботод илгээх зүйл, ботын хариу. Amarchatbot репогийн src/preview.ts-тэй ижил. */
+export type BotInput = { type: 'start' } | { type: 'text'; text: string } | { type: 'payload'; payload: string };
+export interface BotMessage {
+  text: string;
+  buttons?: ({ kind: 'url'; title: string; url: string } | { kind: 'postback'; title: string; payload: string })[];
+  replies?: { title: string; payload: string }[];
+}
+/** `declined` = туслах боломжгүй гэсэн (хоосон бол шалтгаангүй). `issues` хоосон биш бол саналыг авахгүй. */
+export type BotProposal = { declined: string } | { summary: string; config: BotConfig; issues: Issue[] };
+
 export interface AdminRepo {
   /** null = нэвтрээгүй. role null = нэвтэрсэн ч админ биш. */
   me(): Promise<{ email: string; role: Role | null } | null>;
@@ -52,12 +66,17 @@ export interface AdminRepo {
   /** Шинэ судалгаа бүртгэж, Google Form-д буулгах кодыг буцаана (нэг л удаа харагдана). */
   newSurvey(): Promise<string>;
   removeSurvey(id: string): Promise<void>;
+  /** Sonnet туслах: зөвхөн санал буцаана, юу ч хадгалахгүй. */
+  botHelp(request: string, config: BotConfig): Promise<BotProposal>;
+  /** Ноорог тохиргоог жинхэнэ ботын кодоор туршина. Messenger рүү юу ч явахгүй. */
+  botPreview(config: BotConfig, input: BotInput): Promise<{ messages: BotMessage[]; aiReady: boolean }>;
 }
 
 /** Серверийн алдааг ойлгомжтой код болгоно. */
 export function errorCode(e: { code?: string; message?: string }): AdminErrorCode {
   const m = e.message ?? '';
   if (m.includes('conflict')) return 'conflict';
+  if (m.includes('bad_section')) return 'needsChatbotSql';
   if (m.includes('last_owner')) return 'lastOwner';
   if (m.includes('too_large')) return 'tooLarge';
   if (m.includes('too_many')) return 'tooMany';
@@ -67,7 +86,7 @@ export function errorCode(e: { code?: string; message?: string }): AdminErrorCod
   return 'network';
 }
 
-export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueStore, page: { href: string; origin: string; clean: () => void }): AdminRepo {
+export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueStore, page: { href: string; origin: string; clean: () => void }, chatbotUrl: string | null = null): AdminRepo {
   const client: SupabaseClient = createClient(config.url, config.key, {
     auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage, storageKey: ADMIN_AUTH_KEY },
   });
@@ -75,6 +94,21 @@ export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueSt
     const { data, error } = await client.rpc(fn, args);
     if (error) throw new AdminError(errorCode(error));
     return data as T;
+  };
+  /** Админы токентой POST. Сүлжээ тасарвал network. */
+  const post = async (url: string, body: unknown): Promise<{ status: number; data: unknown }> => {
+    const { data } = await client.auth.getSession();
+    if (!data.session) throw new AdminError('notAdmin');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session.access_token}` },
+        body: JSON.stringify(body),
+      });
+      return { status: res.status, data: await res.json().catch(() => null) };
+    } catch {
+      throw new AdminError('network');
+    }
   };
   return {
     async me() {
@@ -114,6 +148,18 @@ export function createSupabaseAdminRepo(config: CloudConfig, storage: KeyValueSt
     surveys: () => rpc<SurveyRow[]>('admin_surveys'),
     newSurvey: async () => formScript(config, await rpc<string>('admin_survey_new')),
     removeSurvey: (id) => rpc<void>('admin_survey_remove', { p_id: id }),
+    async botHelp(request, config) {
+      const { status, data } = await post('/api/chatbot-helper', { request, config });
+      if (status === 200 && data) return data as BotProposal;
+      if (status === 401 || status === 403) throw new AdminError('notAdmin');
+      throw new AdminError(status === 503 ? 'helperNotConfigured' : status === 429 ? 'helperLimit' : status === 413 ? 'tooLarge' : 'helperFailed');
+    },
+    async botPreview(config, input) {
+      if (!chatbotUrl) throw new AdminError('botNotConfigured');
+      const { status, data } = await post(`${chatbotUrl}/api/preview`, { config, input });
+      if (status === 200 && data) return data as { messages: BotMessage[]; aiReady: boolean };
+      throw new AdminError(status === 403 ? 'notAdmin' : status === 503 ? 'botNotConfigured' : status === 413 ? 'tooLarge' : 'botPreview');
+    },
   };
 }
 
@@ -180,5 +226,18 @@ export function createDemoAdminRepo(kv: KeyValueStore, now: () => Date = () => n
       const db = read();
       write({ ...db, surveys: (db.surveys ?? []).filter((x) => x.id !== id) });
     },
+    // AI, бот дуудахгүй: дэлгэцийг л шалгана.
+    botHelp: async (request, config) => ({
+      summary: t.chatbot.demoHelp,
+      config: { ...config, examples: [...config.examples, { id: newId('bot'), q: request.slice(0, 300), a: t.chatbot.demoAnswer }] },
+      issues: [],
+    }),
+    botPreview: async (config, input) => ({
+      aiReady: false,
+      messages: [
+        { text: t.chatbot.demoPreview },
+        { text: input.type === 'start' ? config.phrases.greeting : config.phrases.notUnderstood, replies: [{ title: t.chatbot.tryStart, payload: 'GET_STARTED' }] },
+      ],
+    }),
   };
 }

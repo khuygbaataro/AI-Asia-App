@@ -30,6 +30,12 @@ export function cloudConfig(env: CloudEnv = readEnv()): CloudConfig | null {
   return { url: url.replace(/\/+$/, ''), key };
 }
 
+/** Messenger ботын хаяг: админ панелын «Туршиж үзэх». Байхгүй бол null, бусад нь хэвийн ажиллана. */
+export function chatbotUrl(value: string | undefined = process.env.EXPO_PUBLIC_CHATBOT_URL): string | null {
+  const url = value?.trim().replace(/\/+$/, '');
+  return url && /^https:\/\/[^\s/]+$/.test(url) ? url : null;
+}
+
 /** Туршилтын горим (+200 эрдэнэ товч г.м.). EXPO_PUBLIC_TEST_MODE=1. Сервер талд app_config.test_mode давхар шалгана. */
 export function isTestMode(env: CloudEnv = readEnv()): boolean {
   return env.testMode === '1' || env.testMode === 'true';

@@ -4,6 +4,9 @@
 
 import { detectCrisis } from '../../_review/src/safety/crisis';
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
+import chatbotJson from '../../content/draft/chatbot.json';
+import { validateBotConfig } from './chatbot';
+import type { BotConfig } from './chatbot';
 import {
   allMoods,
   amarText,
@@ -16,7 +19,7 @@ import {
 } from './index';
 import type { AppTest, Exercise, Mood, Organization } from './index';
 
-export const SECTIONS = ['library', 'tests', 'organizations', 'texts'] as const;
+export const SECTIONS = ['library', 'tests', 'organizations', 'texts', 'chatbot'] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 export interface Library {
@@ -31,6 +34,8 @@ export interface ContentDocs {
   organizations: Organization[];
   /** Зөвхөн өөрчилсөн бичвэр: «ui.today.title» → шинэ бичвэр. */
   texts: Texts;
+  /** Messenger-ийн бот (Amarchatbot репо) уншина. Апп өөрөө ашиглахгүй. */
+  chatbot: BotConfig;
 }
 
 /** Алдаа: `code` нь content/draft/admin.json → errors-ийн түлхүүр, `at` нь аль зүйл дээр гарсан. */
@@ -53,7 +58,7 @@ const unique = (v: readonly unknown[]) => new Set(v).size === v.length;
 
 const TEXT_ROOTS: Record<string, unknown> = { ui, results: resultsFile, amar: amarText };
 const baseTexts = clone(TEXT_ROOTS);
-const base: ContentDocs = clone({ library: { moods: allMoods, exercises }, tests: testsFile.tests, organizations, texts: {} });
+const base: ContentDocs = clone({ library: { moods: allMoods, exercises }, tests: testsFile.tests, organizations, texts: {}, chatbot: chatbotJson as BotConfig });
 
 export function bundled<S extends SectionId>(section: S): ContentDocs[S] {
   return clone(base[section]);
@@ -352,6 +357,7 @@ export function validateSection(section: SectionId, doc: unknown): Issue[] {
     if (section === 'library') return validateLibrary(doc);
     if (section === 'tests') return validateTests(doc);
     if (section === 'organizations') return validateOrganizations(doc);
+    if (section === 'chatbot') return validateBotConfig(doc, (x) => detectCrisis(x).crisis);
     return validateTexts(doc);
   } catch {
     return [{ code: 'shape', at: '' }];

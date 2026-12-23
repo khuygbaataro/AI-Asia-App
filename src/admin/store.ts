@@ -40,9 +40,10 @@ export interface AdminState {
   loadVersion(section: SectionId, version: number | null): Promise<AdminErrorCode | null>;
 }
 
-const zero: Versions = { library: 0, tests: 0, organizations: 0, texts: 0 };
+const zero: Versions = { library: 0, tests: 0, organizations: 0, texts: 0, chatbot: 0 };
 const allBundled = (): ContentDocs => ({
   library: bundled('library'), tests: bundled('tests'), organizations: bundled('organizations'), texts: {},
+  chatbot: bundled('chatbot'),
 });
 
 /** Серверийн баримтыг засах хэлбэрт. null эсвэл уншигдахгүй бол анхны контент. */

@@ -6,6 +6,7 @@ import { Amar } from '../components/Amar';
 import { validateSection } from '../content/overrides';
 import type { SectionId } from '../content/overrides';
 import { colors, font, fonts, radius, shadow, space } from '../theme';
+import { ChatbotEditor, issueText } from './ChatbotEditor';
 import { changesOf } from './edit';
 import { ExercisesEditor, MoodsEditor, OrganizationsEditor, TextsEditor } from './editors';
 import { Icon } from './icons';
@@ -17,8 +18,8 @@ import { ReportView } from './ReportView';
 import type { AdminStore } from './store';
 import { TestsEditor } from './TestsEditor';
 
-type Tab = 'report' | 'moods' | 'exercises' | 'tests' | 'organizations' | 'texts' | 'history' | 'admins';
-const CONTENT: Tab[] = ['moods', 'exercises', 'tests', 'organizations', 'texts'];
+type Tab = 'report' | 'moods' | 'exercises' | 'tests' | 'organizations' | 'texts' | 'chatbot' | 'history' | 'admins';
+const CONTENT: Tab[] = ['moods', 'exercises', 'tests', 'organizations', 'texts', 'chatbot'];
 const MANAGE: Tab[] = ['history', 'admins'];
 const SECTION: Partial<Record<Tab, SectionId>> = {
   moods: 'library',
@@ -26,6 +27,7 @@ const SECTION: Partial<Record<Tab, SectionId>> = {
   tests: 'tests',
   organizations: 'organizations',
   texts: 'texts',
+  chatbot: 'chatbot',
 };
 
 const errorText = (c: string) => (t.errors as Record<string, string>)[c] ?? c;
@@ -154,6 +156,7 @@ function Panel({ store, repo, demo }: { store: AdminStore; repo: AdminRepo; demo
           {tab === 'tests' ? <TestsEditor tests={draft.tests} onChange={(d) => edit('tests', d)} /> : null}
           {tab === 'organizations' ? <OrganizationsEditor list={draft.organizations} onChange={(d) => edit('organizations', d)} /> : null}
           {tab === 'texts' ? <TextsEditor texts={draft.texts} onChange={(d) => edit('texts', d)} /> : null}
+          {tab === 'chatbot' ? <ChatbotEditor config={draft.chatbot} onChange={(d) => edit('chatbot', d)} repo={repo} /> : null}
           {tab === 'history' ? (
             <History
               store={store}
@@ -265,7 +268,7 @@ function PublishBar({ store, section, onReset }: { store: AdminStore; section: S
         <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: space.md, padding: 3 }}>
           <View style={{ gap: 2 }}>
             <Text style={s.barTitle}>{p.confirmTitle}</Text>
-            <Hint>{p.confirmText}</Hint>
+            <Hint>{section === 'chatbot' ? t.chatbot.confirmText : p.confirmText}</Hint>
           </View>
           <View style={{ gap: 6 }}>
             {changes.slice(0, 12).map((c, i) => (
@@ -282,7 +285,7 @@ function PublishBar({ store, section, onReset }: { store: AdminStore; section: S
               <Text style={s.barTitle}>{p.issues}</Text>
               {issues.slice(0, 10).map((x, i) => (
                 <Text key={i} testID="publish-issue" style={s.change}>
-                  {x.at ? `${x.at}: ${errorText(x.code)}` : errorText(x.code)}
+                  {section === 'chatbot' ? issueText(x) : x.at ? `${x.at}: ${errorText(x.code)}` : errorText(x.code)}
                 </Text>
               ))}
               {issues.length > 10 ? <Hint>{fill(p.more, { n: issues.length - 10 })}</Hint> : null}

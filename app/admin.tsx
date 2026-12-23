@@ -6,7 +6,7 @@ import { AdminApp } from '../src/admin/AdminApp';
 import { createDemoAdminRepo, createSupabaseAdminRepo } from '../src/admin/repo';
 import type { AdminRepo } from '../src/admin/repo';
 import { createAdminStore } from '../src/admin/store';
-import { cloudConfig } from '../src/cloud/config';
+import { chatbotUrl, cloudConfig } from '../src/cloud/config';
 import { defaultStore } from '../src/db/localStorage';
 
 function setup() {
@@ -22,7 +22,7 @@ function setup() {
       href: window.location.href,
       origin: window.location.origin,
       clean: () => window.history.replaceState(null, '', '/admin'),
-    });
+    }, chatbotUrl());
   }
   return { repo, demo, store: createAdminStore(repo, kv) };
 }
