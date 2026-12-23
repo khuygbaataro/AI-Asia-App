@@ -16,7 +16,7 @@ const t = ui.journal.voice;
 type Phase = 'idle' | 'consent' | 'opening' | 'recording' | 'working';
 type Note = 'added' | 'noMic' | 'empty' | 'error' | 'offline' | 'off' | null;
 
-function Mic({ color }: { color: string }) {
+export function Mic({ color }: { color: string }) {
   return (
     <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
       <Rect x={9} y={3} width={6} height={11} rx={3} fill={color} />

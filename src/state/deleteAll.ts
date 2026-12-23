@@ -5,6 +5,7 @@
 import { clearCloudConsent } from '../account/consentStore';
 import { clearChatUsage, useChatPref } from '../ai/chatPrefs';
 import { useVoicePref } from '../ai/voice';
+import { useVoiceChatPref } from '../ai/voiceChat';
 import { usage } from '../usage';
 import { useAccount } from './account';
 import { useAmar } from './amar';
@@ -34,6 +35,7 @@ export function deleteAllMyData(): Promise<DeleteResult> {
       // Чат, дуугаар бичих зөвшөөрөл, чатын өдрийн тоолуур.
       useChatPref.getState().reset();
       useVoicePref.getState().reset();
+      useVoiceChatPref.getState().reset();
       clearChatUsage();
       useAmar.getState().reset();
       usage.reset();

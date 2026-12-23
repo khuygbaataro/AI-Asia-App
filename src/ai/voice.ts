@@ -17,6 +17,8 @@ export function voiceSupported(): boolean {
 }
 
 export interface Recording {
+  /** Дууны хүчийг хэмжихэд (дуугаар ярилцах горим). */
+  stream: MediaStream;
   /** Зогсоож, бичлэгийг буцаана. */
   stop(): Promise<Blob>;
   /** Зогсоож, бичлэгийг хаяна. */
@@ -36,6 +38,7 @@ export async function startRecording(): Promise<Recording> {
     };
     rec.start();
     return {
+      stream,
       stop: () =>
         new Promise((resolve) => {
           const done = () => {

@@ -9,6 +9,7 @@
     "api/avatar.ts": { "maxDuration": 120 },
     "api/chat.ts": { "maxDuration": 40 },
     "api/transcribe.ts": { "maxDuration": 45 },
+    "api/speak.ts": { "maxDuration": 25 },
     "api/chatbot-helper.ts": { "maxDuration": 60 }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]

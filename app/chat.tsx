@@ -15,10 +15,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildChatContext, MAX_TEXT, MAX_USER_TURNS, submitMessage } from '../src/ai/chat';
 import type { ChatTurn } from '../src/ai/chat';
 import { chatAllowed, chatUsedToday, countChatMessage, inQuietPeriod, useChatPref } from '../src/ai/chatPrefs';
+import { unlockAudio } from '../src/ai/speech';
+import { voiceSupported } from '../src/ai/voice';
+import type { SayResult } from '../src/ai/voiceChat';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
 import { Loop, makeLoop } from '../src/components/motion';
 import { SignInSheet } from '../src/components/SignInSheet';
 import { Btn, Card, P } from '../src/components/ui';
+import { VoiceChat } from '../src/components/VoiceChat';
+import { Mic } from '../src/components/VoiceNote';
 import { ui } from '../src/content';
 import { SIGNIN_AFTER_MESSAGES } from '../src/account/signinPrompt';
 import { useAccount } from '../src/state/account';
@@ -48,6 +53,7 @@ export default function Chat() {
   const [notice, setNotice] = useState<Notice>(null);
   const [crisis, setCrisis] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   // Давхар илгээхээс сэргийлэх түгжээ, дэлгэцээс гарсны дараа ирсэн хариуг хаях үеийн дугаар.
   const sendingRef = useRef(false);
@@ -64,6 +70,7 @@ export default function Chat() {
         setNotice(null);
         setPending(false);
         setSending(null);
+        setVoiceOpen(false);
       },
       [],
     ),
@@ -76,11 +83,11 @@ export default function Chat() {
   const [used, setUsed] = useState(() => chatUsedToday(new Date()));
   const atLimit = used >= MAX_USER_TURNS;
 
-  const onSend = async () => {
-    if (sendingRef.current) return;
+  /** Бичсэн, ярьсан хоёр ижил замаар: утсан дээрх аюулын шалгалт, өдрийн хязгаар бүгд submitMessage дотор. */
+  const send = async (text: string): Promise<SayResult> => {
+    if (sendingRef.current) return { kind: 'error' };
     sendingRef.current = true;
     const gen = generationRef.current;
-    const text = draft;
     setNotice(null);
     setPending(true);
     // Хариу хүлээх зуур хэрэглэгчийн мессежийг шууд харуулна (оролтыг цэвэрлэнэ).
@@ -100,14 +107,14 @@ export default function Chat() {
     if (res.kind === 'reply') setUsed(countChatMessage(new Date()));
     if (res.kind === 'limit') setUsed(MAX_USER_TURNS);
     // Дэлгэцээс гарсны дараа ирсэн хариуг хаяна (яриа аль хэдийн арилсан).
-    if (gen !== generationRef.current) return;
+    if (gen !== generationRef.current) return { kind: 'end' };
     sendingRef.current = false;
     setPending(false);
     setSending(null);
     switch (res.kind) {
       case 'reply':
         setTurns(res.turns);
-        break;
+        return { kind: 'reply', text: res.turns.at(-1)?.text ?? '', more: chatUsedToday(new Date()) < MAX_USER_TURNS };
       case 'crisis':
         setTurns([]);
         setCrisis(true);
@@ -123,16 +130,18 @@ export default function Chat() {
       case 'error':
         setDraft(text);
         setNotice(isOffline() ? 'offline' : 'error');
-        break;
+        return { kind: 'error' };
       default:
         setDraft(text);
         break;
     }
+    return { kind: 'end' };
   };
+  const onSend = () => send(draft);
 
   useEffect(() => {
     scrollRef.current?.scrollToEnd({ animated: false });
-  }, [turns, pending]);
+  }, [turns, pending, voiceOpen]);
 
   let body: ReactNode;
   if (!IS_WEB) {
@@ -172,6 +181,10 @@ export default function Chat() {
 
   const showInput = IS_WEB && pref !== 'off' && !crisis && !quiet && !closed && !atLimit;
 
+  // Хязгаарт хүрсэн ч сүүлийн хариуг дуустал уншина, дараа нь VoiceChat өөрөө хаагдана.
+  const inVoice = voiceOpen && IS_WEB && pref !== 'off' && !crisis && !quiet && !closed;
+  const offerVoice = !draft.trim() && !pending && voiceSupported();
+
   return (
     <View style={s.root}>
       <View style={s.banner} testID="chat-banner" accessibilityRole="header">
@@ -180,13 +193,14 @@ export default function Chat() {
           <Text style={s.bannerNote}>{t.bannerNote}</Text>
         </View>
       </View>
-      <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.scrollContent}>
+      {inVoice ? <VoiceChat say={send} onClose={() => setVoiceOpen(false)} /> : null}
+      <ScrollView ref={scrollRef} style={[s.scroll, inVoice && s.hidden]} contentContainerStyle={s.scrollContent}>
         <View style={s.inner}>
           <Text style={s.title}>{t.title}</Text>
           {body}
         </View>
       </ScrollView>
-      {showInput ? (
+      {showInput && !inVoice ? (
         <View style={[s.footer, { paddingBottom: insets.bottom + space.md }]}>
           <View style={s.inner}>
             <View style={s.inputRow}>
@@ -210,17 +224,34 @@ export default function Chat() {
                   }
                 }}
               />
-              <Pressable
-                testID="chat-send"
-                accessibilityRole="button"
-                accessibilityLabel={t.send}
-                accessibilityState={{ disabled: pending || !draft.trim() }}
-                disabled={pending || !draft.trim()}
-                onPress={() => void onSend()}
-                style={({ pressed }) => [s.send, (pending || !draft.trim()) && s.sendOff, pressed && { opacity: 0.85 }]}
-              >
-                <Text style={[s.sendText, (pending || !draft.trim()) && s.sendTextOff]}>{t.send}</Text>
-              </Pressable>
+              {offerVoice ? (
+                <Pressable
+                  testID="chat-voice"
+                  accessibilityRole="button"
+                  accessibilityLabel={t.voice.open}
+                  onPress={() => {
+                    unlockAudio();
+                    setNotice(null);
+                    setVoiceOpen(true);
+                  }}
+                  style={({ pressed }) => [s.send, s.voice, pressed && { opacity: 0.85 }]}
+                >
+                  <Mic color={colors.onPrimary} />
+                  <Text style={s.sendText}>{t.voice.openShort}</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  testID="chat-send"
+                  accessibilityRole="button"
+                  accessibilityLabel={t.send}
+                  accessibilityState={{ disabled: pending || !draft.trim() }}
+                  disabled={pending || !draft.trim()}
+                  onPress={() => void onSend()}
+                  style={({ pressed }) => [s.send, (pending || !draft.trim()) && s.sendOff, pressed && { opacity: 0.85 }]}
+                >
+                  <Text style={[s.sendText, (pending || !draft.trim()) && s.sendTextOff]}>{t.send}</Text>
+                </Pressable>
+              )}
             </View>
             <Text style={s.privacy}>{t.privacyNote}</Text>
             <Text style={s.counter}>
@@ -229,7 +260,7 @@ export default function Chat() {
           </View>
         </View>
       ) : null}
-      {!crisis && !quiet && !pending ? <SignInSheet at="chat" ready={used >= SIGNIN_AFTER_MESSAGES} /> : null}
+      {!crisis && !quiet && !pending && !inVoice ? <SignInSheet at="chat" ready={used >= SIGNIN_AFTER_MESSAGES} /> : null}
     </View>
   );
 }
@@ -274,6 +305,7 @@ const s = StyleSheet.create({
   bannerText: { fontFamily: fonts.black, fontSize: font.sm, color: colors.skyDark, letterSpacing: 0.3 },
   bannerNote: { fontFamily: fonts.body, fontSize: 13, color: colors.skyDark },
   scroll: { flex: 1 },
+  hidden: { display: 'none' },
   scrollContent: { padding: space.lg, paddingBottom: space.xl },
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
   stack: { gap: space.md },
@@ -323,6 +355,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.md,
   },
+  voice: { flexDirection: 'row', gap: space.xs },
   sendOff: { backgroundColor: colors.dotOff, borderBottomColor: colors.borderDark },
   sendText: { fontFamily: fonts.black, fontSize: font.md, color: colors.onPrimary },
   sendTextOff: { color: colors.muted },
