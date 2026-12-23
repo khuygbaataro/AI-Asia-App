@@ -30,7 +30,7 @@ describe('насны хаалга нөхцөлтэй таарна (16+)', () => 
       expect(s).toContain('16');
       expect(s).not.toContain('18');
     }
-    expect(w.ageTeen).toContain('асран хамгаалагч');
+    expect(w.ageTeenNote).toContain('асран хамгаалагч');
   });
 });
 

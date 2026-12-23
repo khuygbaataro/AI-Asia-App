@@ -1,10 +1,11 @@
-// Нэвтрэх сонголт: Google (үүлэнд хадгалах) эсвэл нэвтрэхгүйгээр турших (зөвхөн энэ утсан дээр).
+// Нэвтрэх дэлгэц (Тохиргооноос нээнэ): Google эсвэл нэвтрэхгүйгээр үргэлжлүүлэх. Эхний урсгалд гарахгүй (12/24).
 // Supabase холбогдоогүй үед Google товч зочин замаар зөөлөн чиглүүлнэ.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { hasCloudConsent, readCloudConsent } from '../src/account/consentStore';
+import { useGoogleSignIn } from '../src/account/useGoogleSignIn';
 import { PaperSheet } from '../src/components/PaperSheet';
+import { SignInConsent } from '../src/components/SignInConsent';
 import { Btn, Card, H2, P } from '../src/components/ui';
 import { avatarText } from '../src/content';
 import { currentUserAgent, detectInAppBrowser, IN_APP_BROWSER_NAMES } from '../src/cloud/inAppBrowser';
@@ -16,9 +17,7 @@ export default function SignIn() {
   const router = useRouter();
   const configured = useAccount((s) => s.cloudConfigured);
   const startGuest = useAccount((s) => s.startGuest);
-  const signIn = useAccount((s) => s.signInWithGoogle);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<'cancelled' | 'error' | null>(null);
+  const { start, busy, error } = useGoogleSignIn();
   const [note, setNote] = useState(false);
   const [copied, setCopied] = useState(false);
   const t = avatarText.signin;
@@ -30,21 +29,9 @@ export default function SignIn() {
     router.replace('/today');
   };
 
-  // Зөвшөөрлийг эхний дэлгэцэд (/consent) өгсөн бол дахин асуухгүй, шууд Google руу.
-  const google = async () => {
-    if (!configured) {
-      setNote(true);
-      return;
-    }
-    if (!hasCloudConsent(readCloudConsent())) {
-      router.push('/cloud-consent');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const res = await signIn({ cloud: true, abroad: true });
-    setBusy(false);
-    if (!res.ok) setError(res.error === 'cancelled' ? 'cancelled' : 'error');
+  const google = () => {
+    if (configured) void start();
+    else setNote(true);
   };
 
   const copyLink = async () => {
@@ -87,7 +74,8 @@ export default function SignIn() {
         </Card>
       ) : (
         <>
-          <Btn testID="signin-google" label={busy ? t.redirecting : error ? t.retry : t.google} disabled={busy} onPress={() => void google()} />
+          <Btn testID="signin-google" label={busy ? t.redirecting : error ? t.retry : t.google} disabled={busy} onPress={google} />
+          <SignInConsent />
           {error ? (
             <Card tone="support">
               <P>{error === 'cancelled' ? t.cancelled : t.errorText}</P>

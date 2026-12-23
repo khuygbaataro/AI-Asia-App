@@ -24,6 +24,7 @@ import type { ChatBody, ChatTurn, SendResult } from '../src/ai/chat';
 import { buildChatBody, buildChatContext, MAX_REPLY, MAX_USER_TURNS, postChat, submitMessage } from '../src/ai/chat';
 import { CHAT_PREF_KEY, chatAllowed, chatUsedToday, clearChatUsage, countChatMessage, createChatPrefStore, inQuietPeriod, readChatPref } from '../src/ai/chatPrefs';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
+import { readText } from './readText';
 import { Btn, Card, H2, HotlineCard, P } from '../src/components/ui';
 import { ui } from '../src/content';
 import { memoryStore } from '../src/db/localStorage';
@@ -178,6 +179,22 @@ describe('server: хариу ба fallback', () => {
       expect(await res.json()).toEqual({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true });
     }
     expect(CHAT_FALLBACK).toBe(ui.chat.fallback);
+  });
+
+  it('нэг удаа саатвал дахин оролдоно; concern бол дахин оролдохгүй; хугацаа дууссан бол зогсоно', async () => {
+    const once = jest.fn<Promise<unknown>, []>().mockResolvedValueOnce(null).mockResolvedValue(okReply);
+    expect(await (await handleChat(req(userMsg(NORMAL_TEXT)), deps(once))).json()).toMatchObject({ text: okReply.reply, fallback: false });
+    expect(once).toHaveBeenCalledTimes(2);
+    const concern = jest.fn<Promise<unknown>, []>().mockResolvedValue({ reply: 'x', concern: true });
+    expect(await (await handleChat(req(userMsg(NORMAL_TEXT)), deps(concern))).json()).toEqual({ ok: true, crisis: true });
+    expect(concern).toHaveBeenCalledTimes(1);
+    let clock = 0;
+    const slow = jest.fn<Promise<unknown>, []>().mockImplementation(async () => {
+      clock += 900;
+      return null;
+    });
+    expect(await (await handleChat(req(userMsg(NORMAL_TEXT)), deps(slow, { now: () => clock }))).json()).toMatchObject({ fallback: true });
+    expect(slow).toHaveBeenCalledTimes(1);
   });
 
   it('fallback өгүүлбэр өөрөө шүүлтүүрийг давна', () => {
@@ -418,10 +435,10 @@ describe('client: postChat', () => {
 });
 
 describe('client: зөвшөөрөл ба нам гүм үе', () => {
-  it('өгөгдмөл unset → илгээхгүй; on → илгээнэ; off → илгээхгүй', () => {
+  it('өгөгдмөл unset → шууд илгээнэ; on → илгээнэ; off → илгээхгүй', () => {
     const kv = memoryStore();
     expect(readChatPref(kv)).toBe('unset');
-    expect(chatAllowed('unset', null, 0)).toBe(false);
+    expect(chatAllowed('unset', null, 0)).toBe(true);
     expect(chatAllowed('off', null, 0)).toBe(false);
     expect(chatAllowed('on', null, 0)).toBe(true);
     const store = createChatPrefStore(kv);
@@ -458,14 +475,11 @@ describe('client: зөвшөөрөл ба нам гүм үе', () => {
 });
 
 describe('content: chat текст', () => {
-  it('«AI · хүн биш» зурвас, зөвшөөрлийн гол санаанууд', () => {
+  it('«AI · хүн биш» зурвас, юу хаашаа явахыг бичих талбарын доор хэлнэ', () => {
     expect(ui.chat.banner).toBe('AI · хүн биш');
-    const consent = ui.chat.consentPoints.join(' ');
-    expect(consent).toMatch(/хүн биш/i);
-    expect(consent).toMatch(/Anthropic/);
-    expect(consent).toMatch(/хадгалахгүй/);
-    expect(consent).toMatch(/Яаралтай/);
-    expect(consent).toMatch(/1800-2000/);
+    expect(ui.chat.privacyNote).toMatch(/мэдрэмж, нойр, стресс.*Anthropic.*Claude AI/);
+    expect(ui.chat.bannerNote).toMatch(/хадгалагдахгүй/);
+    expect(readText('app/chat.tsx')).toContain('{t.privacyNote}');
   });
 
   it('ноорог текстэд "ёстой/заавал" байхгүй', () => {

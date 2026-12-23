@@ -1,5 +1,5 @@
 // Интро (brand book v1): усны дусал унах бүрт үр ургаж, 8 шатыг туулаад Amar дүр болно.
-// Дараа нь «Амар» нэр, «Амар байна уу?» мэндчилгээ (Lora Italic) → хэрэглэгч хариулна →
+// Дараа нь «Амар байна уу?» мэндчилгээ (Lora Italic) → хэрэглэгч хариулна →
 // цаас доороос гарч ирээд тавтай морил хуудас руу тасралтгүй үргэлжилнэ.
 // Хэрэглэгч өөрөө удирдана: хариулах хүртэл таймераар цааш явахгүй. Зөвхөн transform/opacity хөдөлнө.
 // Автомат хэсгийн нийт урт: асуулт хүртэл ~4.8 сек («Алгасах» эхнээсээ байна) + хариултын дараа ≤3.5 сек.
@@ -69,7 +69,6 @@ export default function Intro() {
   const logo = useValue();
   const grow = useValue();
   const [hits, setHits] = useState(0);
-  const name = useValue();
   const greet = useValue();
   const reply = useValue();
   const buttons = useValue();
@@ -137,7 +136,7 @@ export default function Intro() {
         ]);
         break;
       case 'greet':
-        anim = Animated.sequence([Animated.parallel([timing(name, 1, 500), timing(greet, 1, 700, 300)]), Animated.delay(150)]);
+        anim = Animated.sequence([timing(greet, 1, 700), Animated.delay(150)]);
         break;
       case 'ask':
         anim = timing(buttons, 1, 500);
@@ -169,7 +168,7 @@ export default function Intro() {
       anim?.stop();
       if (timer) clearTimeout(timer);
     };
-  }, [state.step, state.answer, still, stillMode, logo, grow, name, greet, reply, buttons, cover, sheet, reveal]);
+  }, [state.step, state.answer, still, stillMode, logo, grow, greet, reply, buttons, cover, sheet, reveal]);
 
   // Дусал газарт хүрсэн тоо (grow = 0.5, 1.5, …).
   useEffect(() => {
@@ -281,8 +280,6 @@ export default function Intro() {
           </View>
         </Animated.View>
 
-        <Animated.Text style={[s.name, { opacity: op(name), transform: rise(name, 6) }]}>{ui.appName}</Animated.Text>
-
         <Animated.Text
           accessibilityRole="header"
           numberOfLines={1}
@@ -328,13 +325,7 @@ export default function Intro() {
             ]}
           >
             <PaperSheet backdrop={false} emergency={false}>
-              <WelcomeBody reveal={reveal}>
-                <View style={{ gap: space.md }}>
-                  <Btn kind="secondary" label={ui.welcome.ageYes} onPress={() => undefined} />
-                  <Btn kind="secondary" label={ui.welcome.ageTeen} onPress={() => undefined} />
-                  <Btn kind="secondary" label={ui.welcome.ageNo} onPress={() => undefined} />
-                </View>
-              </WelcomeBody>
+              <WelcomeBody reveal={reveal} />
             </PaperSheet>
           </Animated.View>
         </>
@@ -365,15 +356,7 @@ const s = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 3, borderColor: colors.water },
   drop: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   center: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignItems: 'center', justifyContent: 'center' },
-  name: {
-    fontFamily: fonts.black,
-    fontSize: font.hero,
-    lineHeight: 50,
-    color: colors.heading,
-    marginTop: space.sm,
-    letterSpacing: 0.3,
-  },
-  greeting: { fontFamily: fonts.quote, fontSize: 28, lineHeight: 38, color: colors.active, marginTop: space.xs },
+  greeting: { fontFamily: fonts.quote, fontSize: 36, lineHeight: 48, color: colors.active, marginTop: space.sm },
   replyBox: { minHeight: 56, marginTop: space.md, paddingHorizontal: space.xl, justifyContent: 'center' },
   reply: { fontFamily: fonts.regular, fontSize: font.lg, lineHeight: 28, color: colors.text, textAlign: 'center' },
   panel: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },

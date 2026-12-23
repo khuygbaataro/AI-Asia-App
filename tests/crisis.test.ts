@@ -98,12 +98,12 @@ describe('16+ ба зөвшөөрлийн хаалга', () => {
 
   it('насны баталгаагүй бол өнөөдөр рүү оруулахгүй', () => {
     expect(requiredRoute(none, '/today')).toBe(ROUTES.welcome);
-    expect(requiredRoute(none, '/consent')).toBe(ROUTES.welcome);
+    expect(requiredRoute(none, '/mood')).toBe(ROUTES.welcome);
     expect(requiredRoute(none, '/welcome')).toBeNull();
   });
   it('зөвшөөрөл дутуу бол зөвшөөрлийн дэлгэц', () => {
-    expect(requiredRoute(aged, '/today')).toBe(ROUTES.consent);
-    expect(requiredRoute(partial, '/mood')).toBe(ROUTES.consent);
+    expect(requiredRoute(aged, '/today')).toBe(ROUTES.welcome);
+    expect(requiredRoute(partial, '/mood')).toBe(ROUTES.welcome);
   });
   it('бүгд бол чөлөөтэй', () => {
     expect(requiredRoute(full, '/today')).toBeNull();

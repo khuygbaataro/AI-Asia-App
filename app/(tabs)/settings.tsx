@@ -18,7 +18,7 @@ import { useAccount } from '../../src/state/account';
 import { useApp } from '../../src/state/store';
 import { usage } from '../../src/usage';
 
-/** Нэвтэрсэн бол «Гарах» (баталгаажуулж асууна), зочин бол «Нэвтрэх». Гарсны дараа app/_layout.tsx /signin руу шилжүүлнэ. */
+/** Нэвтэрсэн бол «Гарах» (баталгаажуулж асууна), зочин бол «Нэвтрэх». Гарсны дараа нэвтрэхгүйгээр үргэлжилнэ. */
 function AccountCard() {
   const router = useRouter();
   const mode = useAccount((s) => s.mode);
@@ -103,7 +103,7 @@ export default function Settings() {
   const setVoicePref = useVoicePref((s) => s.setPref);
   const chatPref = useChatPref((s) => s.pref);
   const setChatPref = useChatPref((s) => s.setPref);
-  const chatOn = chatPref === 'on';
+  const chatOn = chatPref !== 'off';
 
   return (
     <Screen title={t.title}>
@@ -141,8 +141,7 @@ export default function Settings() {
               if (chatOn) {
                 setChatPref('off');
               } else {
-                // Асаахдаа зөвшөөрлийн картыг дахин харуулна (чат дэлгэц дээр).
-                setChatPref('unset');
+                setChatPref('on');
                 router.push('/chat');
               }
             }}

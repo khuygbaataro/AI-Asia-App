@@ -1,5 +1,5 @@
 // 04 Мэдрэмж: нэг л товшилт. Сонгомогц хадгалаад шууд дасгал руу.
-// Нойр, стресс, нэмэлт бичвэрийг дасгалын дараа асууна (app/reflect.tsx).
+// Нойр, стрессийг дасгалын дараа асууна (app/reflect.tsx).
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 

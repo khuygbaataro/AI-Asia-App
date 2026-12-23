@@ -1,7 +1,7 @@
 import { catalog } from '../src/avatar/catalog';
 import { defaultAvatar, outfitEquipped, outfitSteps, randomLook } from '../src/avatar/creation';
 import { parseAvatarConfig } from '../src/avatar/catalog';
-import { accountRoute, requiredRoute } from '../src/screens/flows';
+import { requiredRoute } from '../src/screens/flows';
 
 describe('avatar creation', () => {
   test('default avatar is valid and medium body', () => {
@@ -36,22 +36,13 @@ describe('account gate', () => {
     introSeenAt: 'x',
     consent: { terms: true, privacy: true, sensitive: true, analytics: false, at: 'x' },
   };
-  test('waits while account not ready', () => {
-    expect(accountRoute({ ready: false, mode: 'none' }, '/today')).toBeNull();
-  });
-  test('no mode goes to signin', () => {
-    expect(requiredRoute(profile, '/today', { ready: true, mode: 'none' })).toBe('/signin');
-    expect(accountRoute({ ready: true, mode: 'none' }, '/cloud-consent')).toBeNull();
+  test('sign-in is never required', () => {
+    expect(requiredRoute(profile, '/today')).toBeNull();
   });
   test('emergency and legal pages stay open before consent and sign-in', () => {
-    const g = { ready: true, mode: 'none' as const };
     for (const p of [profile, { ...profile, consent: null }]) {
-      for (const path of ['/emergency', '/legal/terms', '/legal/privacy']) expect(requiredRoute(p, path, g)).toBeNull();
+      for (const path of ['/emergency', '/legal/terms', '/legal/privacy']) expect(requiredRoute(p, path)).toBeNull();
     }
-  });
-  test('no avatar creation step: guest and signed-in users go straight to the app', () => {
-    expect(requiredRoute(profile, '/today', { ready: true, mode: 'local' })).toBeNull();
-    expect(requiredRoute(profile, '/today', { ready: true, mode: 'cloud' })).toBeNull();
   });
 });
 

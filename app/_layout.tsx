@@ -48,8 +48,6 @@ export default function RootLayout() {
   }, []);
 
   const initAccount = useAccount((s) => s.init);
-  const ready = useAccount((s) => s.ready);
-  const mode = useAccount((s) => s.mode);
 
   useEffect(() => {
     void load();
@@ -83,7 +81,7 @@ export default function RootLayout() {
   const redirect =
     !PRO_ENABLED && isProRoute(pathname)
       ? '/today'
-      : pathname === '/' ? null : requiredRoute(profile, pathname, { ready, mode });
+      : pathname === '/' ? null : requiredRoute(profile, pathname);
 
   return (
     <>
@@ -106,7 +104,6 @@ export default function RootLayout() {
       >
         <Stack.Screen name="intro" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="consent" options={{ headerShown: false }} />
         <Stack.Screen name="signin" options={{ headerShown: false }} />
         <Stack.Screen name="cloud-consent" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

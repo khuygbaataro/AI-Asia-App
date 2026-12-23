@@ -140,9 +140,9 @@ export function createAccountStore(deps: AccountDeps) {
       init: async () => {
         let mode = readMode(deps.kv);
         if (deps.cloudConfigured() && (await deps.hasSession())) mode = 'cloud';
-        else if (mode === 'cloud') mode = deps.cloudConfigured() ? 'none' : 'local';
-        // Supabase тохируулаагүй (env дутуу) бол локал горим өгөгдмөл: бүх зүйл утсан дээр ажиллана.
-        if (mode === 'none' && !deps.cloudConfigured()) mode = 'local';
+        else if (mode === 'cloud') mode = 'local';
+        // Нэвтрэлтийг эхэнд асуухгүй (12/24): өгөгдмөл нь локал горим, нэвтрэхийг дараа санал болгоно.
+        if (mode === 'none') mode = 'local';
         setMode(mode);
         await get().refresh();
         set({ ready: true });
@@ -200,8 +200,10 @@ export function createAccountStore(deps: AccountDeps) {
         if (get().mode === 'cloud') await deps.signOut();
         deps.clearPro?.();
         deps.clearConsent?.();
-        setMode('none');
-        set({ snapshot: null, lastGains: [], celebrate: false });
+        // Нэвтрэхгүйгээр үргэлжилнэ.
+        setMode('local');
+        set({ lastGains: [], celebrate: false });
+        await get().refresh();
       },
 
       withdrawCloud: async () => {
@@ -213,8 +215,10 @@ export function createAccountStore(deps: AccountDeps) {
         }
         deps.clearPro?.();
         deps.clearConsent?.();
-        setMode('none');
-        set({ snapshot: null, lastGains: [], celebrate: false });
+        // Нэвтрэхгүйгээр үргэлжилнэ.
+        setMode('local');
+        set({ lastGains: [], celebrate: false });
+        await get().refresh();
         return 'deleted';
       },
 

@@ -3,9 +3,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { moodDays, SIGNIN_AFTER_MOOD_DAYS } from '../src/account/signinPrompt';
 import { MyAmar, WaterChip } from '../src/components/Amar';
 import { FallingLeaves } from '../src/components/decor';
 import { FadeIn, PopIn } from '../src/components/motion';
+import { SignInSheet } from '../src/components/SignInSheet';
 import { Btn, Card, HotlineCard, P, WeekDots } from '../src/components/ui';
 import { amarText, ui } from '../src/content';
 import { dayKey, STEP_ORDER, stepsOn, weekProgress } from '../src/psych/habit';
@@ -81,6 +83,7 @@ export default function Celebrate() {
         </View>
       </ScrollView>
       {calm || low ? null : <FallingLeaves />}
+      {calm || low ? null : <SignInSheet at="mood" ready={moodDays(data.moods) >= SIGNIN_AFTER_MOOD_DAYS} />}
     </View>
   );
 }

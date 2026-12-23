@@ -16,9 +16,9 @@ export function inQuietPeriod(crisisAt: number | null, now: number): boolean {
   return crisisAt !== null && now - crisisAt < QUIET_AFTER_CRISIS_MS;
 }
 
-/** Чат руу мессеж илгээж болох эсэх: зөвшөөрсөн, нам гүм үе биш. */
+/** Чат руу мессеж илгээж болох эсэх: Тохиргооноос унтраагаагүй, нам гүм үе биш. Тусдаа зөвшөөрлийн цонхгүй (12/24). */
 export function chatAllowed(pref: AiPref, crisisAt: number | null, now: number): boolean {
-  return pref === 'on' && !inQuietPeriod(crisisAt, now);
+  return pref !== 'off' && !inQuietPeriod(crisisAt, now);
 }
 
 // ---------- Өдрийн хязгаар ----------

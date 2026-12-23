@@ -1,7 +1,8 @@
-// Үүлний зөвшөөрлийг эхний дэлгэцэд нэг удаа асууна; хоёуланг нь өгсөн үед л дахин асуухгүй.
+// Эхний ганц цонхны зөвшөөрөл, нэвтрэх үеийн үүлний зөвшөөрөл, нэвтрэх саналыг хэзээ харуулах.
 import { clearCloudConsent, hasCloudConsent, readCloudConsent, saveCloudConsent } from '../src/account/consentStore';
 import { createLocalAccountRepo } from '../src/account/localRepo';
-import { ui } from '../src/content';
+import { canAskSignIn, markAsked, moodDays, SIGNIN_PROMPT_KEY, wasAsked } from '../src/account/signinPrompt';
+import { avatarText, legal, ui } from '../src/content';
 import { memoryStore } from '../src/db';
 import type { AccountDeps } from '../src/state/account';
 import { createAccountStore } from '../src/state/account';
@@ -50,18 +51,50 @@ describe('cloud consent is asked once', () => {
   });
 });
 
-describe('consent screen', () => {
-  const screen = readText('app/consent.tsx');
+describe('one window for age and consent', () => {
+  const screen = readText('app/welcome.tsx');
+  const body = readText('src/components/WelcomeBody.tsx');
 
-  it('starts with every box empty and keeps each consent separate', () => {
-    expect(screen).toContain('{ terms: false, privacy: false, sensitive: false, cloud: false, abroad: false }');
-    for (const id of ['terms', 'privacy', 'sensitive', 'cloud', 'abroad']) expect(screen).toContain(`testID="consent-${id}"`);
+  it('has a single agree button and no checkboxes; nothing is agreed before the tap', () => {
+    expect(body.match(/testID="consent-/g)).toEqual(['testID="consent-']);
+    expect(body).not.toContain('checkbox');
+    expect(body).toContain('testID="consent-all"');
+    expect(screen).toContain('if (!age) {');
   });
+  it('links the policy, says the chat goes to an AI, and leaves the server details to the policy', () => {
+    for (const id of ['read-terms', 'read-privacy']) expect(body).toContain(`testID="${id}"`);
+    const shown = JSON.stringify([ui.welcome, ui.consent]);
+    expect(shown).toContain('Claude AI');
+    expect(shown).toContain('1800-2000');
+    expect(shown).not.toMatch(/Google|Солонгос|сервер/);
+    const policy = JSON.stringify(legal.docs.privacy);
+    for (const w of ['3.3 Google бүртгэлээр нэвтрэх', 'Supabase', 'Сөүл', 'өдрийн мэдрэмж, нойр, стресс']) expect(policy).toContain(w);
+  });
+  it('tells what signing in agrees to next to the Google button', () => {
+    expect(avatarText.signin.consentLine).toMatch(/имэйл.*гадаад.*зөвшөөрнө/);
+    for (const f of ['app/signin.tsx', 'src/components/SignInSheet.tsx']) expect(readText(f)).toContain('<SignInConsent />');
+  });
+});
 
-  it('does not require the cloud part and says where the data goes', () => {
-    expect(screen).toContain('const ok = c.terms && c.privacy && c.sensitive;');
-    expect(ui.consent.cloudTitle).toContain('заавал биш');
-    expect(ui.consent.allWithCloud).toContain('Google');
-    expect(ui.consent.cloudText).toContain('Солонгос');
+describe('sign-in is offered later', () => {
+  const guest = { ready: true, mode: 'local' as const, cloudConfigured: true, inAppBrowser: false };
+  it('only to guests who can sign in here', () => {
+    expect(canAskSignIn(guest)).toBe(true);
+    for (const x of [{ ready: false }, { mode: 'cloud' as const }, { cloudConfigured: false }, { inAppBrowser: true }]) {
+      expect(canAskSignIn({ ...guest, ...x })).toBe(false);
+    }
+  });
+  it('once per place', () => {
+    const kv = memoryStore();
+    markAsked('chat', kv);
+    markAsked('chat', kv);
+    expect([wasAsked('chat', kv), wasAsked('mood', kv)]).toEqual([true, false]);
+    markAsked('mood', kv);
+    expect(kv.getItem(SIGNIN_PROMPT_KEY)).toBe('chat,mood');
+  });
+  it('counts days, not entries', () => {
+    const d = (day: number, h: number) => ({ at: new Date(2026, 11, day, h).toISOString() });
+    expect(moodDays([d(24, 9), d(24, 20)])).toBe(1);
+    expect(moodDays([d(24, 9), d(25, 9)])).toBe(2);
   });
 });

@@ -8,25 +8,16 @@ import type { StepKind } from '../psych/habit';
 export const ROUTES = {
   intro: '/intro',
   welcome: '/welcome',
-  consent: '/consent',
   today: '/today',
   emergency: '/emergency',
   authCallback: '/auth/callback',
-  signin: '/signin',
-  cloudConsent: '/cloud-consent',
   legal: '/legal',
   admin: '/admin',
   avatar: '/avatar',
 } as const;
 
-/** Бүртгэлийн төлөв. Ачаалаагүй (ready=false) үед хаалга юу ч хийхгүй. */
-export interface AccountGate {
-  ready: boolean;
-  mode: 'none' | 'local' | 'cloud';
-}
-
-/** Хаалга: интро → 16+ баталгаа → зөвшөөрөл → нэвтрэх сонголт → апп. Яаралтай дэлгэц, нөхцөл ба бодлого үргэлж нээлттэй. */
-export function requiredRoute(profile: Profile, currentPath: string, account?: AccountGate): string | null {
+/** Хаалга: интро → нас, зөвшөөрөл (нэг дэлгэц) → апп. Нэвтрэхийг энд шаардахгүй. Яаралтай дэлгэц, нөхцөл ба бодлого үргэлж нээлттэй. */
+export function requiredRoute(profile: Profile, currentPath: string): string | null {
   if (currentPath.startsWith(ROUTES.emergency)) return null;
   // Зөвшөөрөхөөсөө өмнө уншиж чаддаг байна.
   if (currentPath.startsWith(ROUTES.legal)) return null;
@@ -39,18 +30,11 @@ export function requiredRoute(profile: Profile, currentPath: string, account?: A
   if (profile.introSeenAt === null && !profile.ageConfirmedAt) {
     return currentPath === ROUTES.intro ? null : ROUTES.intro;
   }
-  if (!profile.ageConfirmedAt) return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
   const c = profile.consent;
-  if (!c || !c.terms || !c.privacy || !c.sensitive) {
-    return currentPath === ROUTES.consent ? null : ROUTES.consent;
+  if (!profile.ageConfirmedAt || !c || !c.terms || !c.privacy || !c.sensitive) {
+    return currentPath === ROUTES.welcome ? null : ROUTES.welcome;
   }
-  return accountRoute(account, currentPath);
-}
-
-/** Зөвшөөрлийн дараа: Google эсвэл нэвтрэхгүйгээр турших сонголт. Дүр үүсгэх алхам байхгүй: Amar дүр бүгдэд 1-р шатнаас эхэлнэ. */
-export function accountRoute(account: AccountGate | undefined, currentPath: string): string | null {
-  if (!account || !account.ready || account.mode !== 'none') return null;
-  return currentPath === ROUTES.signin || currentPath === ROUTES.cloudConsent ? null : ROUTES.signin;
+  return null;
 }
 
 /** Бичвэр хадгалсны дараа: crisis үг илэрвэл шууд 11 (яаралтай), үгүй бол ердийн зам. */
@@ -71,7 +55,7 @@ export function canFinishIntro(state: { focused: boolean; done: boolean }): bool
   return state.focused && !state.done;
 }
 
-/** Мэдрэмж сонгомогц хадгалах бичлэг. Нойр, стресс, бичвэрийг дасгалын дараа нэмнэ (/reflect). */
+/** Мэдрэмж сонгомогц хадгалах бичлэг. Нойр, стрессийг дасгалын дараа нэмнэ (/reflect). */
 export function newMoodEntry(moodId: string, now: Date = new Date()): MoodEntry {
   return { id: newId(), at: now.toISOString(), moodId, sleep: null, stress: null, note: '' };
 }
@@ -84,7 +68,7 @@ export function celebrateRoute(step: StepKind, low = false): string {
   return `/celebrate?step=${step}${low ? '&low=1' : ''}`;
 }
 
-/** Дасгалын үнэлгээний дараа: энэ мэдрэмжид нойр, стресс, бичвэр асуугаагүй бол асууна. Үгүй бол төгсгөл. */
+/** Дасгалын үнэлгээний дараа: энэ мэдрэмжид нойр, стресс асуугаагүй бол асууна. Үгүй бол төгсгөл. */
 export function afterExerciseRoute(entry: MoodEntry | undefined, low: boolean): string {
   const asked = !entry || entry.sleep !== null || entry.stress !== null || entry.note.trim() !== '';
   return asked ? celebrateRoute('exercise', low) : `/reflect?entryId=${entry.id}${low ? '&low=1' : ''}`;

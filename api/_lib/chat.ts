@@ -220,6 +220,9 @@ export const CHAT_SYSTEM = [
   'Хэрхэн ярих:',
   '- Эхлээд юу хэлснийг нь анзаарч, мэдрэмжийг нь өөрийн үгээр товч хүлээн зөвшөөр. Дараа нь асуусанд нь шууд, утга учиртай хариул. Тайлбар хүссэн бол тайлбарла, зүгээр сонсуулахыг хүссэн бол сонс.',
   '- Энгийн, ярианы монгол хэлээр, кирилл үсгээр бич. Хэрэглэгчид дулаахан, "та" гэж хандана ("чи" гэж хэзээ ч бичихгүй), үйл үгийг "-аарай, -ээрэй" хэлбэрээр зөөлөн бич. Хэрэглэгч латинаар бичсэн ч кириллээр хариул. Англи үг бүү оруул.',
+  '- Латин товчлолыг ярианы утгаар нь ойлго: "bnuu", "bnuuuu", "bnu" бол "байна уу" (сонсож байгаа эсэхийг асууж байж магадгүй), "yu geh ve" бол "юу гэх вэ", "ymuu" бол "юм уу", "bna" бол "байна", "ugu", "uguie" бол "үгүй". Илүү үсэг, тоо бол бичихийн алдаа, түүнийг дурдахгүй.',
+  '- Богино хариултыг ("тийм", "үгүй", "хааяа", "ок") өмнөх асуултын чинь хариу гэж ойлгоод яриаг цааш үргэлжлүүл. "Байна уу" гэвэл байгаагаа товч хэлээд өмнөх сэдэв рүүгээ буц. Ойлгоогүй бол нэг богино асуултаар тодруул.',
+  '- Хэрэглэгчийн хэлээгүй зүйлийг (юу болсон, юу мэдэрсэн) таамаглаж бүү нэм.',
   '- Ихэвчлэн 3–6 богино өгүүлбэр, 700 тэмдэгтээс богино. Тайлбар урт бол хоёр догол мөр болго. Жагсаалт, тэмдэглэгээ бүү ашигла.',
   '- Хариулт бүрийг асуултаар бүү төгсгө. Асуувал нэгээс илүүгүй.',
   '- Өмнө нь хэлснээ бүү давт. Ярианы өмнөх хэсгийг санаж, үргэлжлүүл.',
@@ -341,6 +344,10 @@ export interface ChatDeps {
   timeoutMs: number;
 }
 
+/** Эхний оролдлогод өгөх хугацааны хэсэг; үлдсэн нь дахин оролдоход. */
+const FIRST_TRY_SHARE = 0.6;
+const MIN_RETRY_SHARE = 0.2;
+
 const sharedChatLimiter = memoryRateLimiter(40, 10 * 60 * 1000);
 
 export function chatDepsFromEnv(env: Record<string, string | undefined>, timeoutMs = 30_000): ChatDeps {
@@ -386,8 +393,14 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   // Утсан дээр шалгасан ч дахин: crisis бол загвар руу юу ч явуулахгүй.
   if (anyUserCrisis(req.messages)) return json({ ok: true, crisis: true });
 
-  const raw = await deps.callModel({ context: contextBlock(req.context), messages: req.messages }, deps.timeoutMs);
-  const verdict = validateChatReply(raw);
+  // Claude түр саатах, эсвэл хариу шүүлтүүрт баригдвал нэг удаа дахин оролдоно (нийт хугацаа timeoutMs-д багтана).
+  const call: ChatCall = { context: contextBlock(req.context), messages: req.messages };
+  const started = deps.now();
+  let verdict = validateChatReply(await deps.callModel(call, Math.round(deps.timeoutMs * FIRST_TRY_SHARE)));
+  const left = deps.timeoutMs - (deps.now() - started);
+  if (verdict.kind === 'fallback' && left >= deps.timeoutMs * MIN_RETRY_SHARE) {
+    verdict = validateChatReply(await deps.callModel(call, left));
+  }
   if (verdict.kind === 'concern') return json({ ok: true, crisis: true });
   if (verdict.kind === 'reply') return json({ ok: true, crisis: false, text: verdict.text, fallback: false });
   return json({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true });

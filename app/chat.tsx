@@ -1,6 +1,6 @@
 // «Амартай ярилцах» чат (CLAUDE.md §3, 12/13; 12/19-нд Sonnet, өргөн сэдэв).
 // - «AI · хүн биш» зурвас үргэлж харагдана. Толгойд яаралтай тусламжийн товч (Stack-ийн өгөгдмөл).
-// - Тусдаа нэг удаагийн зөвшөөрөл. Зөвшөөрөх хүртэл юу ч илгээхгүй.
+// - Зөвшөөрлийн тусдаа цонхгүй, шууд эхэлнэ (12/24). Юу хаашаа явахыг бичих талбарын доор нэг мөрөөр хэлнэ.
 // - Илгээх бүрт утсан дээр detectCrisis (submitMessage дотор). Илэрвэл сүлжээгүй, 1800-2000 харуулна.
 // - Өдөрт MAX_USER_TURNS зурвас. Дуусмагц тэр өдөртөө зогсоно (тоо нь утсан дээр, агуулгагүй).
 // - Crisis-ийн дараах нам гүм үед чат хаалттай.
@@ -15,11 +15,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildChatContext, MAX_TEXT, MAX_USER_TURNS, submitMessage } from '../src/ai/chat';
 import type { ChatTurn } from '../src/ai/chat';
 import { chatAllowed, chatUsedToday, countChatMessage, inQuietPeriod, useChatPref } from '../src/ai/chatPrefs';
-import { AiBadge } from '../src/components/AiBadge';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
 import { Loop, makeLoop } from '../src/components/motion';
-import { Btn, Card, H2, P } from '../src/components/ui';
+import { SignInSheet } from '../src/components/SignInSheet';
+import { Btn, Card, P } from '../src/components/ui';
 import { ui } from '../src/content';
+import { SIGNIN_AFTER_MESSAGES } from '../src/account/signinPrompt';
 import { useAccount } from '../src/state/account';
 import { useApp } from '../src/state/store';
 import { isOffline } from '../src/pwa';
@@ -138,27 +139,13 @@ export default function Chat() {
     body = <P>{t.nativeOnly}</P>;
   } else if (crisis || quiet) {
     body = <ChatCrisisView crisis={crisis} onEmergency={() => router.push('/emergency')} />;
-  } else if (pref !== 'on') {
-    body =
-      pref === 'off' ? (
-        <View style={s.stack}>
-          <P>{t.declined}</P>
-          <Btn testID="chat-turn-on" kind="secondary" label={t.turnOn} onPress={() => setPref('unset')} />
-        </View>
-      ) : (
-        <Card tone="soft">
-          <AiBadge />
-          <H2>{t.consentTitle}</H2>
-          {t.consentPoints.map((line) => (
-            <View key={line} style={s.point}>
-              <Text style={s.bullet}>•</Text>
-              <Text style={s.pointText}>{line.replace('{max}', String(MAX_USER_TURNS))}</Text>
-            </View>
-          ))}
-          <Btn testID="chat-consent-accept" label={t.consentAccept} onPress={() => setPref('on')} />
-          <Btn testID="chat-consent-decline" kind="ghost" label={t.consentDecline} onPress={() => setPref('off')} />
-        </Card>
-      );
+  } else if (pref === 'off') {
+    body = (
+      <View style={s.stack}>
+        <P>{t.declined}</P>
+        <Btn testID="chat-turn-on" kind="secondary" label={t.turnOn} onPress={() => setPref('on')} />
+      </View>
+    );
   } else {
     body = (
       <View style={s.stack}>
@@ -183,7 +170,7 @@ export default function Chat() {
     );
   }
 
-  const showInput = IS_WEB && pref === 'on' && !crisis && !quiet && !closed && !atLimit;
+  const showInput = IS_WEB && pref !== 'off' && !crisis && !quiet && !closed && !atLimit;
 
   return (
     <View style={s.root}>
@@ -235,12 +222,14 @@ export default function Chat() {
                 <Text style={[s.sendText, (pending || !draft.trim()) && s.sendTextOff]}>{t.send}</Text>
               </Pressable>
             </View>
+            <Text style={s.privacy}>{t.privacyNote}</Text>
             <Text style={s.counter}>
               {t.counter.replace('{n}', String(used)).replace('{max}', String(MAX_USER_TURNS))}
             </Text>
           </View>
         </View>
       ) : null}
+      {!crisis && !quiet && !pending ? <SignInSheet at="chat" ready={used >= SIGNIN_AFTER_MESSAGES} /> : null}
     </View>
   );
 }
@@ -289,9 +278,6 @@ const s = StyleSheet.create({
   inner: { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', gap: space.md },
   stack: { gap: space.md },
   title: { fontSize: font.xl, fontFamily: fonts.black, color: colors.heading, lineHeight: 33 },
-  point: { flexDirection: 'row', gap: space.sm },
-  bullet: { fontFamily: fonts.black, color: colors.primary, fontSize: font.md, lineHeight: 24 },
-  pointText: { flex: 1, fontFamily: fonts.body, fontSize: font.md, color: colors.text, lineHeight: 24 },
   bubbleWrap: { maxWidth: '86%', gap: 2 },
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end', alignItems: 'flex-end' },
@@ -340,5 +326,6 @@ const s = StyleSheet.create({
   sendOff: { backgroundColor: colors.dotOff, borderBottomColor: colors.borderDark },
   sendText: { fontFamily: fonts.black, fontSize: font.md, color: colors.onPrimary },
   sendTextOff: { color: colors.muted },
+  privacy: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   counter: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: 'right' },
 });

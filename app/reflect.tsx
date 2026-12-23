@@ -1,18 +1,15 @@
-// Дасгалын дараах 3 богино асуулт: нойр → стресс → нэмж бичих зүйл. Хариулт бүр шууд хадгалагдана.
-// Бичвэрт crisis үг илэрвэл шууд 11 (яаралтай).
+// Дасгалын дараах 2 богино асуулт: нойр → стресс. Хариулт бүр шууд хадгалагдана, стрессийн дараа шууд дуусна.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
 
 import { AmarSays } from '../src/components/Amar';
 import { SlideIn } from '../src/components/motion';
 import { Btn, Grid, LessonScreen, Scale, Tile } from '../src/components/ui';
 import { ui } from '../src/content';
-import { celebrateRoute, routeAfterText } from '../src/screens/flows';
+import { celebrateRoute } from '../src/screens/flows';
 import { useApp } from '../src/state/store';
-import { colors, font, fonts, radius, space } from '../src/theme';
 
-const STEPS = 3;
+const STEPS = 2;
 const GO_MS = 200;
 
 export default function Reflect() {
@@ -23,7 +20,6 @@ export default function Reflect() {
   const [back, setBack] = useState(false);
   const [sleep, setSleep] = useState<string | null>(null);
   const [stress, setStress] = useState<number | null>(null);
-  const [note, setNote] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopTimer = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -35,6 +31,10 @@ export default function Reflect() {
 
   const goTo = (n: number) => {
     stopTimer();
+    if (n >= STEPS) {
+      router.replace(end);
+      return;
+    }
     setBack(n < step);
     setStep(n);
   };
@@ -42,11 +42,6 @@ export default function Reflect() {
     if (entryId) void updateMood(entryId, patch);
     stopTimer();
     timer.current = setTimeout(() => goTo(step + 1), GO_MS);
-  };
-  const finish = async () => {
-    const text = note.trim();
-    if (entryId && text) await updateMood(entryId, { note: text });
-    router.replace(routeAfterText(text, end) ?? end);
   };
 
   return (
@@ -56,11 +51,7 @@ export default function Reflect() {
       prompt={<AmarSays text={t.stepTitles[step] ?? ''} size={84} />}
       footer={
         <>
-          {step === STEPS - 1 ? (
-            <Btn testID="reflect-finish" label={note.trim() ? ui.common.save : t.finish} onPress={() => void finish()} />
-          ) : (
-            <Btn testID="reflect-skip" kind="ghost" label={ui.common.skip} onPress={() => goTo(step + 1)} />
-          )}
+          <Btn testID="reflect-skip" kind="ghost" label={ui.common.skip} onPress={() => goTo(step + 1)} />
           {step > 0 ? <Btn kind="ghost" label={ui.common.back} onPress={() => goTo(step - 1)} /> : null}
         </>
       }
@@ -96,33 +87,7 @@ export default function Reflect() {
             }}
           />
         ) : null}
-        {step === 2 ? (
-          <TextInput
-            testID="mood-note"
-            value={note}
-            onChangeText={setNote}
-            placeholder={t.notePlaceholder}
-            placeholderTextColor={colors.muted}
-            multiline
-            style={s.input}
-          />
-        ) : null}
       </SlideIn>
     </LessonScreen>
   );
 }
-
-const s = StyleSheet.create({
-  input: {
-    minHeight: 160,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    padding: space.lg,
-    fontSize: font.md,
-    fontFamily: fonts.body,
-    color: colors.text,
-    textAlignVertical: 'top',
-  },
-});

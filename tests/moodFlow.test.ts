@@ -51,6 +51,10 @@ describe('текст', () => {
     expect(JSON.stringify([avatarText.signin, avatarText.consent, avatarText.inAppBrowser])).not.toMatch(/туршилт/i);
     expect(_note).toBeDefined();
   });
+  it('төгсгөлд нойр, стресс хоёрыг л асууна', () => {
+    expect(ui.mood.stepTitles).toHaveLength(2);
+    expect(readText('app/reflect.tsx')).not.toContain('TextInput');
+  });
   it('дасгалын дараа ганц үнэлгээ', () => {
     expect(ui.exercise.helpedQuestion).toBe('Энэ дасгал тусалсан уу?');
     expect(Object.keys(ui.exercise)).not.toContain('beforeLabel');

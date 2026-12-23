@@ -187,11 +187,11 @@ describe('бүртгэлийн төлөв (useAccount)', () => {
     expect(d.kv.getItem(MODE_STORAGE_KEY)).toBe('local');
   });
 
-  it('тохируулсан, session-гүй бол горим сонгоогүй; session-тэй бол үүл', async () => {
+  it('тохируулсан, session-гүй бол нэвтрэхгүйгээр эхэлнэ; session-тэй бол үүл', async () => {
     const a = createAccountStore(deps({ cloudConfigured: () => true }));
     await a.getState().init();
-    expect(a.getState().mode).toBe('none');
-    expect((await a.getState().claimStep(1)).ok).toBe(false);
+    expect(a.getState().mode).toBe('local');
+    expect((await a.getState().claimStep(1)).ok).toBe(true);
     const b = createAccountStore(deps({ cloudConfigured: () => true, hasSession: async () => true }));
     await b.getState().init();
     expect(b.getState().mode).toBe('cloud');

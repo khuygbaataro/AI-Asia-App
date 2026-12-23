@@ -42,7 +42,7 @@ describe('интро: анхны нээлт', () => {
     );
     const old = (await repo.load()).profile;
     expect(old.ageConfirmedAt).toBe('2026-12-10T10:00:00Z');
-    expect(requiredRoute(old, '/today')).toBe(ROUTES.consent);
+    expect(requiredRoute(old, '/today')).toBe(ROUTES.welcome);
   });
 
   it('интро дууссаны дараах зам: шинэ хэрэглэгч → /welcome, бүгдийг дүүргэсэн → /today', () => {
