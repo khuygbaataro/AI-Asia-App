@@ -16,50 +16,74 @@ export function voiceSupported(): boolean {
   return typeof MediaRecorder !== 'undefined' && typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 }
 
-export interface Recording {
-  /** Дууны хүчийг хэмжихэд (дуугаар ярилцах горим). */
-  stream: MediaStream;
+/** Нэг бичлэг. */
+export interface Take {
   /** Зогсоож, бичлэгийг буцаана. */
   stop(): Promise<Blob>;
   /** Зогсоож, бичлэгийг хаяна. */
   cancel(): void;
 }
 
+/** Нээлттэй микрофон: хаах хүртэл хэд хэдэн бичлэг хийж болно (дуугаар ярилцах горим). */
+export interface Mic {
+  /** Дууны хүчийг хэмжихэд. */
+  stream: MediaStream;
+  record(): Take;
+  close(): void;
+}
+
 /** Микрофон нээнэ. Зөвшөөрөөгүй, төхөөрөмжгүй бол алдаа шиднэ. */
-export async function startRecording(): Promise<Recording> {
+export async function openMic(): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const release = () => stream.getTracks().forEach((t) => t.stop());
+  return {
+    stream,
+    close: () => stream.getTracks().forEach((t) => t.stop()),
+    record: () => {
+      const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+      const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: BITS_PER_SECOND });
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      rec.start();
+      return {
+        stop: () =>
+          new Promise((resolve) => {
+            const done = () => resolve(new Blob(chunks, { type: rec.mimeType || mimeType || 'audio/webm' }));
+            if (rec.state === 'inactive') {
+              done();
+              return;
+            }
+            rec.onstop = done;
+            rec.stop();
+          }),
+        cancel: () => {
+          rec.ondataavailable = null;
+          if (rec.state !== 'inactive') rec.stop();
+        },
+      };
+    },
+  };
+}
+
+/** Ганц бичлэг (тэмдэглэл): дуусмагц микрофоныг хаана. */
+export async function startRecording(): Promise<Take> {
+  const mic = await openMic();
   try {
-    const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
-    const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: BITS_PER_SECOND });
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data);
-    };
-    rec.start();
+    const take = mic.record();
     return {
-      stream,
-      stop: () =>
-        new Promise((resolve) => {
-          const done = () => {
-            release();
-            resolve(new Blob(chunks, { type: rec.mimeType || mimeType || 'audio/webm' }));
-          };
-          if (rec.state === 'inactive') {
-            done();
-            return;
-          }
-          rec.onstop = done;
-          rec.stop();
-        }),
+      stop: async () => {
+        const audio = await take.stop();
+        mic.close();
+        return audio;
+      },
       cancel: () => {
-        rec.ondataavailable = null;
-        if (rec.state !== 'inactive') rec.stop();
-        release();
+        take.cancel();
+        mic.close();
       },
     };
   } catch (e) {
-    release();
+    mic.close();
     throw e;
   }
 }

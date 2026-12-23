@@ -58,6 +58,8 @@ export default function Chat() {
   // Давхар илгээхээс сэргийлэх түгжээ, дэлгэцээс гарсны дараа ирсэн хариуг хаях үеийн дугаар.
   const sendingRef = useRef(false);
   const generationRef = useRef(0);
+  // Дуугаар ярихад дараагийн зурвас дэлгэц шинэчлэгдэхээс өмнө явж болно.
+  const turnsRef = useRef<ChatTurn[]>([]);
 
   // Дэлгэцээс гарахад (blur) яриаг бүрэн арилгана.
   useFocusEffect(
@@ -65,6 +67,7 @@ export default function Chat() {
       () => () => {
         generationRef.current += 1;
         sendingRef.current = false;
+        turnsRef.current = [];
         setTurns([]);
         setDraft('');
         setNotice(null);
@@ -95,7 +98,7 @@ export default function Chat() {
     setDraft('');
     const res = await submitMessage({
       text,
-      turns,
+      turns: turnsRef.current,
       context: buildChatContext(data, new Date(), SLEEP_HOURS),
       usedToday: chatUsedToday(new Date()),
       allowed,
@@ -114,9 +117,11 @@ export default function Chat() {
     setSending(null);
     switch (res.kind) {
       case 'reply':
+        turnsRef.current = res.turns;
         setTurns(res.turns);
         return { kind: 'reply', text: res.turns.at(-1)?.text ?? '', more: chatUsedToday(new Date()) < MAX_USER_TURNS };
       case 'crisis':
+        turnsRef.current = [];
         setTurns([]);
         setCrisis(true);
         break;

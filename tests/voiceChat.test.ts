@@ -5,9 +5,9 @@ import type { SpeakDeps } from '../api/_lib/speak';
 import { chimegeSpeaker, cyrillicOnly, handleSpeak, joinWavs, MAX_SPEECH_TEXT, speakable, speakDepsFromEnv, splitSpeech } from '../api/_lib/speak';
 import { encodeWav, fetchSpeech, speechParts } from '../src/ai/speech';
 import type { Playback } from '../src/ai/speech';
-import type { Recording } from '../src/ai/voice';
+import type { Mic } from '../src/ai/voice';
 import type { SayResult, VoiceChatDeps, VoiceState } from '../src/ai/voiceChat';
-import { createVoiceChat, MAX_TURN_MS, silenceDetector } from '../src/ai/voiceChat';
+import { createVoiceChat, interruptDetector, isEcho, MAX_TURN_MS, silenceDetector } from '../src/ai/voiceChat';
 import { ui } from '../src/content';
 
 function wav(bytes: number[], rate = 22050): ArrayBuffer {
@@ -153,19 +153,19 @@ describe('silenceDetector', () => {
     const d = silenceDetector();
     let t = 0;
     for (const [level, ms] of levels) for (let i = 0; i < ms; i += 100) {
-      const h = d(level, (t += 100));
+      const h = d.hear(level, (t += 100));
       if (h !== 'wait') return [h, t];
     }
     return ['wait', t];
   };
   it('ярьж дуусаад чимээгүй болмогц зогсоно, богино завсарт зогсохгүй', () => {
-    expect(feed([[0.004, 1000], [0.1, 2000], [0.004, 1000], [0.1, 1000], [0.004, 3000]])[0]).toBe('done');
-    expect(feed([[0.1, 2000], [0.004, 900]])[0]).toBe('wait');
+    expect(feed([[0.004, 1000], [0.1, 2000], [0.004, 600], [0.1, 1000], [0.004, 3000]])[0]).toBe('done');
+    expect(feed([[0.1, 2000], [0.004, 600]])[0]).toBe('wait');
   });
   it('эхнээсээ ярьсан ч, шуугиантай орчинд ч танина; огт ярихгүй бол nothing', () => {
     expect(feed([[0.08, 3000], [0.004, 2000]])[0]).toBe('done');
     expect(feed([[0.015, 1000], [0.12, 2000], [0.015, 2000]])[0]).toBe('done');
-    expect(feed([[0.004, 11_000]])[0]).toBe('nothing');
+    expect(feed([[0.004, 61_000]])[0]).toBe('nothing');
   });
 });
 
@@ -178,7 +178,10 @@ describe('урсгал', () => {
     const cancel = jest.fn();
     const stopSound = jest.fn();
     let finish: (ok: boolean) => void = () => undefined;
-    const record = jest.fn(async (): Promise<Recording> => ({ stream: {} as MediaStream, stop: async () => new Blob(['x']), cancel }));
+    let level: number | null = null;
+    const record = jest.fn(() => ({ stop: async () => new Blob(['x']), cancel }));
+    const closeMic = jest.fn();
+    const openMic = jest.fn(async (): Promise<Mic> => ({ stream: {} as MediaStream, record, close: closeMic }));
     const say = jest.fn(async (_t: string) => said);
     const onEnd = jest.fn();
     const v = createVoiceChat({
@@ -186,15 +189,20 @@ describe('урсгал', () => {
       onEnd,
       onState: (s) => states.push(s),
       isOffline: () => false,
-      record,
-      meter: () => ({ read: () => null, close: () => undefined }),
+      open: openMic,
+      meter: () => ({ read: () => level, close: () => undefined }),
       transcribe: async () => ({ kind: 'text', text: 'Ядарч байна' }),
       speech: async () => ({ kind: 'audio', audio: new Blob(['a']) }),
       play: (): Playback => ({ done: new Promise((r) => (finish = r)), stop: stopSound }),
       ...extra,
     });
     const flush = () => jest.advanceTimersByTimeAsync(0);
-    return { v, states, last: () => states.at(-1), cancel, stopSound, record, say, onEnd, flush, finish: (ok: boolean) => finish(ok) };
+    /** Микрофонд ийм хүчтэй дуу ийм удаан орлоо. */
+    const hear = async (l: number, ms: number) => {
+      level = l;
+      await jest.advanceTimersByTimeAsync(ms);
+    };
+    return { v, states, last: () => states.at(-1), closeMic, stopSound, openMic, say, onEnd, flush, finish: (ok: boolean) => finish(ok), hear };
   }
 
   it('сонсоно → бодно → хариулна → дахин сонсоно', async () => {
@@ -205,11 +213,11 @@ describe('урсгал', () => {
     x.v.tap();
     await x.flush();
     expect(x.say).toHaveBeenCalledWith('Ядарч байна');
-    expect(x.last()).toEqual({ phase: 'speaking', note: null, reply: 'Би сонсож байна.' });
+    expect(x.last()).toMatchObject({ phase: 'speaking', note: null, reply: 'Би сонсож байна.' });
     x.finish(true);
     await x.flush();
     expect(x.last()?.phase).toBe('listening');
-    expect(x.record).toHaveBeenCalledTimes(2);
+    expect(x.openMic).toHaveBeenCalledTimes(1);
     x.v.close();
   });
   it('crisis (end) бол дуу гаргахгүй, горимыг хаана', async () => {
@@ -222,13 +230,14 @@ describe('урсгал', () => {
     expect(x.onEnd).toHaveBeenCalledTimes(1);
     expect(speech).not.toHaveBeenCalled();
   });
-  it('Чимэгэ холбоогүй бол хариуг бичгээр үлдээнэ', async () => {
+  it('Чимэгэ холбоогүй бол хариуг бичгээр үлдээгээд сонсоно', async () => {
     const x = setup({ speech: async () => ({ kind: 'off' }) });
     x.v.tap();
     await x.flush();
     x.v.tap();
     await x.flush();
-    expect(x.last()).toEqual({ phase: 'idle', note: 'noSound', reply: 'Би сонсож байна.' });
+    expect(x.last()).toMatchObject({ phase: 'listening', note: 'noSound', reply: 'Би сонсож байна.' });
+    x.v.close();
   });
   it('урт хариуг хэсгээр дараалж уншаад дараа нь сонсоно; дундуур нь таславал үлдсэнийг уншихгүй', async () => {
     const text = 'Өнөөдөр их ачаалалтай өдөр байжээ. '.repeat(6).trim();
@@ -275,7 +284,7 @@ describe('урсгал', () => {
     y.v.tap();
     await y.flush();
     y.v.close();
-    expect(y.cancel).toHaveBeenCalled();
+    expect(y.closeMic).toHaveBeenCalled();
   });
   it('дээд хугацаанд өөрөө илгээнэ; микрофонгүй, интернэтгүй бол хэлнэ', async () => {
     const x = setup();
@@ -284,14 +293,138 @@ describe('урсгал', () => {
     await jest.advanceTimersByTimeAsync(MAX_TURN_MS + 200);
     expect(x.say).toHaveBeenCalledTimes(1);
     x.v.close();
-    const y = setup({ record: async () => Promise.reject(new Error('no')) });
+    const y = setup({ open: async () => Promise.reject(new Error('no')) });
     y.v.tap();
     await y.flush();
     expect(y.last()?.note).toBe('noMic');
     const z = setup({ isOffline: () => true });
     z.v.tap();
     expect(z.last()?.note).toBe('offline');
-    expect(z.record).not.toHaveBeenCalled();
+    expect(z.openMic).not.toHaveBeenCalled();
+  });
+  it('товчгүй: ярьж дуусмагц хариулна, Амарыг таслаад ярихад шууд дуугүй болж сонсоно', async () => {
+    const heard: (number | undefined)[] = [];
+    const texts = ['Ядарч байна', 'Болъё өөр зүйл ярья'];
+    const x = setup({
+      transcribe: async (_a, keep) => {
+        heard.push(keep);
+        return { kind: 'text', text: texts.shift() ?? '' };
+      },
+    });
+    x.v.tap();
+    await x.hear(0.004, 5000);
+    expect(x.say).not.toHaveBeenCalled();
+    await x.hear(0.1, 1000);
+    await x.hear(0.004, 1000);
+    expect(x.say).toHaveBeenCalledTimes(1);
+    expect(x.last()?.phase).toBe('speaking');
+    // Чимээгүй орсон 5 секунд танилтад явахгүй.
+    expect(heard[0]).toBeLessThan(2700);
+    // Амарын дууны сул цуурай таслахгүй.
+    await x.hear(0.015, 1500);
+    expect(x.stopSound).not.toHaveBeenCalled();
+    await x.hear(0.12, 400);
+    expect(x.stopSound).toHaveBeenCalled();
+    expect(x.last()?.phase).toBe('listening');
+    await x.hear(0.12, 1000);
+    await x.hear(0.004, 1000);
+    expect(x.say.mock.calls.map((c) => c[0])).toEqual(['Ядарч байна', 'Болъё өөр зүйл ярья']);
+    expect(x.openMic).toHaveBeenCalledTimes(1);
+    x.v.close();
+    expect(x.closeMic).toHaveBeenCalled();
+  });
+  it('ханиалга, өөрийнх нь цуурай тасалбал Амар хариугаа үргэлжлүүлнэ', async () => {
+    const texts = ['Ядарч байна', '', 'би сонсож байна'];
+    const speech = jest.fn(async (_x: string) => ({ kind: 'audio' as const, audio: new Blob(['a']) }));
+    const x = setup({
+      speech,
+      transcribe: async () => {
+        const text = texts.shift() ?? '';
+        return text ? { kind: 'text', text } : { kind: 'empty' };
+      },
+    });
+    x.v.tap();
+    await x.hear(0.1, 500);
+    await x.hear(0.004, 1500);
+    for (let i = 0; i < 2; i++) {
+      expect(x.last()?.phase).toBe('speaking');
+      await x.hear(0.2, 400);
+      expect(x.last()?.phase).toBe('listening');
+      await x.hear(0.004, 1500);
+    }
+    expect(x.last()?.phase).toBe('speaking');
+    expect(x.say).toHaveBeenCalledTimes(1);
+    expect(speech).toHaveBeenCalledTimes(1);
+    x.v.close();
+  });
+  it('бодох зуур үргэлжлүүлж ярьвал: таниагүй байвал нийлүүлнэ, илгээсэн бол хариуг нь уншихгүй дараагийнхыг илгээнэ', async () => {
+    const waiting: ((t: string) => void)[] = [];
+    const x = setup({ transcribe: () => new Promise((r) => waiting.push((text) => r({ kind: 'text', text }))) });
+    x.v.tap();
+    await x.hear(0.1, 500);
+    await x.hear(0.004, 1000);
+    await x.hear(0.1, 800);
+    await x.hear(0.004, 1000);
+    waiting[1]?.('бас нойр хүрэхгүй байна');
+    waiting[0]?.('Ажил их');
+    await x.flush();
+    expect(x.say.mock.calls).toEqual([['Ажил их бас нойр хүрэхгүй байна']]);
+    x.v.close();
+
+    const release: ((r: SayResult) => void)[] = [];
+    const say = jest.fn((_t: string) => new Promise<SayResult>((r) => release.push(r)));
+    const speech = jest.fn(async (_x: string) => ({ kind: 'audio' as const, audio: new Blob(['a']) }));
+    const y = setup({ say, speech });
+    y.v.tap();
+    for (let i = 0; i < 2; i++) {
+      await y.hear(0.1, 800);
+      await y.hear(0.004, 1000);
+    }
+    expect(say).toHaveBeenCalledTimes(1);
+    release[0]?.({ kind: 'reply', text: 'нэг', more: true });
+    await y.flush();
+    expect(say).toHaveBeenCalledTimes(2);
+    // Гурав дахь яриа эхэлсэн ч хоёр дахь нь алдагдахгүй.
+    release[1]?.({ kind: 'reply', text: 'хоёр', more: true });
+    await y.flush();
+    expect(speech.mock.calls).toEqual([['хоёр']]);
+    y.v.close();
+  });
+  it('бодох зуур ярьж байсан ч аюулын хариу (end) ирвэл шууд хаана', async () => {
+    let release: (r: SayResult) => void = () => undefined;
+    const x = setup({ say: () => new Promise((r) => (release = r)) });
+    x.v.tap();
+    await x.hear(0.1, 500);
+    await x.hear(0.004, 1000);
+    await x.hear(0.1, 500);
+    expect(x.last()?.phase).toBe('listening');
+    release({ kind: 'end' });
+    await x.flush();
+    expect(x.onEnd).toHaveBeenCalledTimes(1);
+    expect(x.closeMic).toHaveBeenCalled();
+  });
+  it('таб нуугдвал микрофон хаагдана; удаан юу ч ярихгүй бол зогсоно', async () => {
+    const x = setup();
+    x.v.tap();
+    await x.flush();
+    x.v.pause();
+    expect(x.closeMic).toHaveBeenCalled();
+    expect(x.last()?.phase).toBe('idle');
+    const y = setup();
+    y.v.tap();
+    await y.hear(0.004, 61_000);
+    expect(y.last()).toMatchObject({ phase: 'idle', note: 'empty' });
+    expect(y.closeMic).toHaveBeenCalled();
+  });
+  it('цуурайг таних ч аюулын үгийг хэзээ ч хаяхгүй; богино тог чимээ таслахгүй', () => {
+    expect(isEcho('Би сонсож байна', 'Би сонсож байна.')).toBe(true);
+    expect(isEcho('Би ажлаасаа их ядарч байна', 'Би сонсож байна.')).toBe(false);
+    expect(isEcho('Тийм', 'Тийм')).toBe(false);
+    expect(isEcho('би амиа хорлохыг бодож байна', 'би амиа хорлохыг бодож байна')).toBe(false);
+    const b = interruptDetector({ speaking: true });
+    let hit = false;
+    for (let t = 0; t < 3000; t += 50) hit = b.hear(t % 1000 < 150 ? 0.2 : 0.005, t) || hit;
+    expect(hit).toBe(false);
   });
   it('бичвэрт AI гэдэг нь, дуу хаашаа явах нь бий', () => {
     expect(ui.chat.voice.privacyNote).toMatch(/Чимэгэ.*OpenAI.*Чимэгэ.*AI, хүн биш/);

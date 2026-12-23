@@ -16,7 +16,7 @@
 - Native (Expo Go): `/api/*` Origin толгой шаарддаг тул хоёулаа зөвхөн вэб дээр.
 
 ## Дуугаар ярилцах (`/api/speak`)
-- Чатын «Ярих» товч. Урсгал: `src/ai/voiceChat.ts` (1.1 с чимээгүй бол өөрөө илгээнэ), дуу `src/ai/speech.ts`, дэлгэц `src/components/VoiceChat.tsx`, сервер `api/_lib/speak.ts`.
+- Чатын «Ярих» товч. Урсгал: `src/ai/voiceChat.ts` (товчгүй: 0.8 с чимээгүй бол өөрөө илгээнэ, Амар ярьж байхад 0.3 с ярихад дуугүй болж сонсоно, ханиалга, цуурай байвал үргэлжлүүлж уншина), дуу `src/ai/speech.ts`, дэлгэц `src/components/VoiceChat.tsx`, сервер `api/_lib/speak.ts`.
 - Чимэгэ API v1.2: `normalize-text` (тоо, товчлол), дараа нь `synthesize`. Хоолой `SPEECH_VOICE` (`FEMALE3v2`). Урт хариуг 250 тэмдэгтээр хувааж зэрэг явуулаад нэг WAV болгоно.
 - Чимэгэ рүү зөвхөн хариуны текст явна. Тест `tests/voiceChat.test.ts`.
 

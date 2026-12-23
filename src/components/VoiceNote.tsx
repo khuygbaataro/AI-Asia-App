@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import type { Recording } from '../ai/voice';
+import type { Take } from '../ai/voice';
 import { MAX_RECORD_MS, startRecording, transcribe, useVoicePref, voiceSupported } from '../ai/voice';
 import { ui } from '../content';
 import { colors, font, fonts, radius, space } from '../theme';
@@ -33,7 +33,7 @@ export function VoiceNote({ onText, onBusy }: { onText: (text: string) => void; 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [note, setNote] = useState<Note>(null);
   const [sec, setSec] = useState(0);
-  const rec = useRef<Recording | null>(null);
+  const rec = useRef<Take | null>(null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;

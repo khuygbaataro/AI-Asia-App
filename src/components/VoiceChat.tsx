@@ -20,7 +20,7 @@ export function VoiceChat({ say, onClose }: { say: (text: string) => Promise<Say
   const insets = useSafeAreaInsets();
   const agreed = useVoiceChatPref((s) => s.pref) === 'on';
   const setPref = useVoiceChatPref((s) => s.setPref);
-  const [st, setSt] = useState<VoiceState>({ phase: 'idle', note: null, reply: '' });
+  const [st, setSt] = useState<VoiceState>({ phase: 'idle', note: null, reply: '', manual: false });
   const session = useRef<Session | null>(null);
   const latest = useRef({ say, onClose });
   useEffect(() => {
@@ -38,13 +38,29 @@ export function VoiceChat({ say, onClose }: { say: (text: string) => Promise<Say
     warmUp();
     // Өмнө нь зөвшөөрсөн бол шууд сонсож эхэлнэ.
     if (useVoiceChatPref.getState().pref === 'on') v.tap();
+    // Гар хүрэхгүй ярилцах тул дэлгэцийг унтраахгүй. Дэмждэггүй хөтөч бол зүгээр.
+    let lock: WakeLockSentinel | null = null;
+    let gone = false;
+    const keepOn = () => {
+      navigator.wakeLock
+        ?.request('screen')
+        .then((l) => {
+          if (gone) void l.release();
+          else lock = l;
+        })
+        .catch(() => undefined);
+    };
+    keepOn();
     // Таб нуугдвал микрофон, дууг зогсооно.
     const onHide = () => {
       if (document.hidden) v.pause();
+      else keepOn();
     };
     document.addEventListener('visibilitychange', onHide);
     return () => {
       document.removeEventListener('visibilitychange', onHide);
+      gone = true;
+      void lock?.release().catch(() => undefined);
       v.close();
       session.current = null;
     };
@@ -56,18 +72,19 @@ export function VoiceChat({ say, onClose }: { say: (text: string) => Promise<Say
     session.current?.tap();
   };
 
-  const { phase, note, reply } = st;
-  const busy = phase === 'opening' || phase === 'thinking';
+  const { phase, note, reply, manual } = st;
   const live = phase === 'listening' || phase === 'speaking';
+  // Ердийн үед товч хэрэггүй: зөвхөн эхлүүлэх, эсвэл дууг хэмжиж чадахгүй хөтөч дээр.
+  const button = phase === 'idle' || (manual && live);
   const label = phase === 'listening' ? t.send : phase === 'speaking' ? t.interrupt : t.start;
 
   return (
     <View style={s.root} testID="voice-chat">
       <ScrollView style={s.scroll} contentContainerStyle={s.body}>
         <Breathe amount={live ? 0.08 : 0.02}>
-          <View style={[s.orb, live && s.orbLive]}>
+          <Pressable testID="voice-chat-orb" accessibilityRole="button" accessibilityLabel={label} onPress={tap} style={[s.orb, live && s.orbLive]}>
             <Amar level={8} happy size={150} label={ui.brand.logoAlt} />
-          </View>
+          </Pressable>
         </Breathe>
         <Text style={s.status} accessibilityLiveRegion="polite" testID="voice-chat-status">
           {t[phase]}
@@ -84,18 +101,18 @@ export function VoiceChat({ say, onClose }: { say: (text: string) => Promise<Say
         ) : null}
       </ScrollView>
       <View style={[s.footer, { paddingBottom: insets.bottom + space.md }]}>
-        <Pressable
-          testID="voice-chat-main"
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          accessibilityState={{ disabled: busy, busy }}
-          disabled={busy}
-          onPress={tap}
-          style={({ pressed }) => [s.main, busy && s.mainOff, pressed && { opacity: 0.85 }]}
-        >
-          <Mic color={busy ? colors.muted : colors.onPrimary} />
-          <Text style={[s.mainText, busy && s.mainTextOff]}>{label}</Text>
-        </Pressable>
+        {button ? (
+          <Pressable
+            testID="voice-chat-main"
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={tap}
+            style={({ pressed }) => [s.main, pressed && { opacity: 0.85 }]}
+          >
+            <Mic color={colors.onPrimary} />
+            <Text style={s.mainText}>{label}</Text>
+          </Pressable>
+        ) : null}
         <Btn testID="voice-chat-close" kind="ghost" label={t.close} onPress={onClose} />
         <Text style={s.privacy}>{t.privacyNote}</Text>
       </View>
@@ -131,8 +148,6 @@ const s = StyleSheet.create({
     gap: space.sm,
     backgroundColor: colors.primary,
   },
-  mainOff: { backgroundColor: colors.dotOff },
   mainText: { fontFamily: fonts.black, fontSize: font.md, color: colors.onPrimary },
-  mainTextOff: { color: colors.muted },
   privacy: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center' },
 });

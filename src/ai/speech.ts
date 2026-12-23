@@ -31,7 +31,10 @@ export function levelMeter(stream: MediaStream): { read(): number | null; close(
   const buf = new Float32Array(analyser.fftSize);
   return {
     read: () => {
-      if (ctx.state !== 'running') return null;
+      if (ctx.state !== 'running') {
+        void ctx.resume().catch(() => undefined);
+        return null;
+      }
       analyser.getFloatTimeDomainData(buf);
       let sum = 0;
       for (const x of buf) sum += x * x;
@@ -63,16 +66,20 @@ export function encodeWav(samples: Float32Array, rate: number): Blob {
 
 const STT_RATE = 16_000;
 
-/** Хөтчийн бичлэгийг (webm, mp4) Чимэгэ таних WAV болгоно. Болохгүй бол байгаагаар нь буцаана (OpenAI таньдаг). */
-export async function toWav(audio: Blob): Promise<Blob> {
+/**
+ * Хөтчийн бичлэгийг (webm, mp4) Чимэгэ таних WAV болгоно. Болохгүй бол байгаагаар нь буцаана (OpenAI таньдаг).
+ * keepMs: зөвхөн сүүлийн хэсгийг үлдээнэ.
+ */
+export async function toWav(audio: Blob, keepMs?: number): Promise<Blob> {
   try {
     if (!context) return audio;
     const full = await context.decodeAudioData(await audio.arrayBuffer());
-    const off = new OfflineAudioContext(1, Math.ceil(full.duration * STT_RATE), STT_RATE);
+    const from = keepMs === undefined ? 0 : Math.max(0, full.duration - keepMs / 1000);
+    const off = new OfflineAudioContext(1, Math.ceil((full.duration - from) * STT_RATE), STT_RATE);
     const source = off.createBufferSource();
     source.buffer = full;
     source.connect(off.destination);
-    source.start();
+    source.start(0, from);
     return encodeWav((await off.startRendering()).getChannelData(0), STT_RATE);
   } catch {
     return audio;
@@ -88,7 +95,7 @@ export function warmUp(): void {
 }
 
 /** Үүнээс урт хариуны эхний өгүүлбэрийг түрүүлж уншуулна. Богинод салгахгүй: Чимэгэ-ийн дуудалт хэмнэнэ. */
-const SPLIT_FROM = 160;
+const SPLIT_FROM = 100;
 const MIN_FIRST = 25;
 
 /** Хариу → [эхний өгүүлбэр, үлдсэн нь] эсвэл [бүтэн]. */

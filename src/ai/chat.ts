@@ -149,18 +149,19 @@ export interface SubmitInput {
 
 /**
  * Нэг мессеж илгээх бүх дүрэм нэг дор (дэлгэц зөвхөн үүнийг дуудна):
- * зөвшөөрөл → хоосон/урт → 20-ийн хязгаар → утсан дээрх crisis (илэрвэл markCrisis, сүлжээгүй) → сервер.
+ * зөвшөөрөл → хоосон → утсан дээрх crisis (илэрвэл markCrisis, сүлжээгүй) → урт → 20-ийн хязгаар → сервер.
  */
 export async function submitMessage(input: SubmitInput): Promise<SubmitOutcome> {
   if (!input.allowed) return { kind: 'blocked' };
   const text = input.text.trim();
   if (!text) return { kind: 'empty' };
-  if (text.length > MAX_TEXT) return { kind: 'tooLong' };
-  if (Math.max(input.usedToday ?? 0, userTurns(input.turns)) >= MAX_USER_TURNS) return { kind: 'limit' };
+  // Хязгаараас өмнө: дуугаар ярихад хязгаар дууссан ч аюулын үгийг заавал барина.
   if (detectCrisis(text).crisis) {
     input.markCrisis();
     return { kind: 'crisis', local: true };
   }
+  if (text.length > MAX_TEXT) return { kind: 'tooLong' };
+  if (Math.max(input.usedToday ?? 0, userTurns(input.turns)) >= MAX_USER_TURNS) return { kind: 'limit' };
   const turns: ChatTurn[] = [...input.turns, { role: 'user', text }];
   const send = input.send ?? ((b: ChatBody) => postChat(b, input.fallbackText));
   const r = await send(buildChatBody(turns, input.context, input.voice));
