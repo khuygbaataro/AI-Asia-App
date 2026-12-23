@@ -5,7 +5,7 @@
 import { detectCrisis } from '../../_review/src/safety/crisis';
 import { PRIMARY_HOTLINE } from '../../_review/src/safety/hotlines';
 import chatbotJson from '../../content/draft/chatbot.json';
-import { validateBotConfig } from './chatbot';
+import { isBotConfig, upgradeBotConfig, validateBotConfig } from './chatbot';
 import type { BotConfig } from './chatbot';
 import {
   allMoods,
@@ -345,6 +345,7 @@ export function upgradeDoc(section: SectionId, doc: unknown): unknown {
         exercises: [...lib.exercises, ...bundled('library').exercises.filter((e) => need.has(e.id) && !lib.exercises.some((x) => x.id === e.id))],
       };
     }
+    if (section === 'chatbot' && isBotConfig(doc)) return upgradeBotConfig(doc, bundled('chatbot'));
     if (section === 'texts' && isObj(doc)) return Object.fromEntries(Object.entries(doc).filter(([k]) => editable.has(k)));
   } catch {
     // Бүтэц нь буруу: доорх шалгалт татгалзана.

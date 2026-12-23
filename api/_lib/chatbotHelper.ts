@@ -41,7 +41,7 @@ export const HELPER_SYSTEM = [
   `- Тоо: асуумж ${LIMITS.forms}, нэг асуумжид ${LIMITS.questions} асуулт, нэг асуултад ${LIMITS.answers} хариулт, холбоос ${LIMITS.links}, жишээ ${LIMITS.examples} хүртэл.`,
   '',
   'Бүтэц:',
-  '- phrases.key: greeting (мэндчилгээ), testIntro (тестийн өмнө), afterResult (үр дүнгийн дараа), appInvite (апп руу урих), notUnderstood (ойлгоогүй үед).',
+  '- phrases.key: greeting (мэндчилгээ), testIntro (тестийн өмнө), afterResult (үр дүнгийн дараа), appInvite (аппыг танилцуулаад үзэх эсэхийг асуух, холбоосгүй: холбоосыг зөвшөөрсний дараа систем явуулна), notUnderstood (ойлгоогүй үед).',
   '- avoid: «say»-г хэлэхгүй, оронд нь «instead» гэж хэлнэ.',
   '- examples: q = хэрэглэгч ингэж асуувал, a = бот ингэж хариулна.',
   '- forms: нэмэлт асуумж. Хариулт бүрийн go: question (value = энэ асуумжийн ДАРААГИЙН асуултын id, буцаж болохгүй), text (value = илгээх бичвэр), link (value = links-ийн id), end (value = "").',
