@@ -48,5 +48,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   const key = KNOWN.get(plain(url.pathname)) || (req.mode === 'navigate' ? '/' : null);
   if (!key) return;
+  // Админ панел үргэлж шинэ хувилбараараа нээгдэнэ. Интернэтгүй бол хадгалсныг харуулна.
+  if (req.mode === 'navigate' && /^\/admin(\/|$)/.test(url.pathname)) {
+    event.respondWith(fetch(req).catch(async () => (await (await caches.open(CACHE)).match(key)) || Response.error()));
+    return;
+  }
   event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(key)) || fetch(req)));
 });
