@@ -64,6 +64,8 @@ export interface ChatContext {
 export interface ChatRequest {
   messages: ChatMessage[];
   context: ChatContext;
+  /** Дуугаар ярилцах горим: хариу богино байна. */
+  voice: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -105,7 +107,8 @@ export function parseChatContext(c: unknown): ChatContext | null {
  * Мессеж бүр яг { role, text }. Илүү талбар (нэр, id, цаг г.м.) → null.
  */
 export function parseChatRequest(body: unknown): ChatRequest | null {
-  if (!isObj(body) || !onlyKeys(body, ['messages', 'context'])) return null;
+  if (!isObj(body) || !onlyKeys(body, ['messages', 'context', 'voice'])) return null;
+  if (body.voice !== undefined && typeof body.voice !== 'boolean') return null;
   const { messages } = body;
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_USER_TURNS * 2 - 1) return null;
   const out: ChatMessage[] = [];
@@ -125,7 +128,7 @@ export function parseChatRequest(body: unknown): ChatRequest | null {
   if (out.some((m) => m.role === 'assistant' && detectCrisis(m.text).crisis)) return null;
   const context = parseChatContext(body.context);
   if (!context) return null;
-  return { messages: out, context };
+  return { messages: out, context, voice: body.voice === true };
 }
 
 /** Хэрэглэгчийн аль нэг мессежид crisis үг байгаа эсэх (сүүлийнх гол, өмнөх нь давхар хамгаалалт). */
@@ -264,6 +267,14 @@ export function contextBlock(c: ChatContext): string {
   ].join('\n');
 }
 
+/** Дуугаар ярилцах үед: сонсоход амар, хурдан ирэх богино хариу. Аюулын болон бусад бүх дүрэм хэвээр. */
+export const VOICE_BLOCK = [
+  'Энэ удаа дуугаар ярилцаж байна. Хариуг чинь чангаар уншина:',
+  '- 1–3 богино өгүүлбэр, нийт 180 тэмдэгтээс богино. Дэлгэрэнгүй тайлбар хүссэн үед л арай урт байж болно.',
+  '- Утсаар ярьж байгаа мэт энгийн үгээр. Хаалт, тоочсон жагсаалт, тэмдэгт бүү ашигла, тоог үгээр бич.',
+  '- Хэрэглэгчийн үг яриаг текст болгосон тул буруу сонссон үг байж болно. Утгаар нь ойлго, ойлгоогүй бол зөөлөн дахин асуу.',
+].join('\n');
+
 export const CHAT_SCHEMA: Obj = {
   type: 'object',
   properties: {
@@ -376,7 +387,7 @@ async function readChatJson(request: Request): Promise<unknown> {
 }
 
 /**
- * POST /api/chat  { messages: [{ role, text }], context: { moodId?, sleepHours?, stress?, exercisesToday? } }
+ * POST /api/chat  { messages: [{ role, text }], context: { moodId?, sleepHours?, stress?, exercisesToday? }, voice? }
  *   200 { ok: true, crisis: true }                         crisis (түлхүүр үг эсвэл загварын concern), загвар дуудаагүй/хариуг хаясан
  *   200 { ok: true, crisis: false, text, fallback: bool }  хариу (шүүлтүүр давахгүй бол content-ийн fallback өгүүлбэр)
  *   404 унтраалттай, 403 өөр origin, 503 түлхүүргүй, 429 хязгаар, 400 буруу бие.
@@ -394,7 +405,7 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   if (anyUserCrisis(req.messages)) return json({ ok: true, crisis: true });
 
   // Claude түр саатах, эсвэл хариу шүүлтүүрт баригдвал нэг удаа дахин оролдоно (нийт хугацаа timeoutMs-д багтана).
-  const call: ChatCall = { context: contextBlock(req.context), messages: req.messages };
+  const call: ChatCall = { context: req.voice ? `${contextBlock(req.context)}\n\n${VOICE_BLOCK}` : contextBlock(req.context), messages: req.messages };
   const started = deps.now();
   let verdict = validateChatReply(await deps.callModel(call, Math.round(deps.timeoutMs * FIRST_TRY_SHARE)));
   const left = deps.timeoutMs - (deps.now() - started);

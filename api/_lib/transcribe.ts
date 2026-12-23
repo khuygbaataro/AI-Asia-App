@@ -1,6 +1,7 @@
-// /api/transcribe-ийн логик: тэмдэглэлийн дуу → текст (OpenAI gpt-transcribe). 12/19 Хуягаагийн шийдвэр.
-// Хамгаалалт: зөвхөн ижил origin, IP-ээр хязгаарлана, хэмжээ ба төрлийг шалгана. OPENAI_API_KEY зөвхөн Vercel env-д.
-// Нууцлал: дуу, текст, IP-г ХЭЗЭЭ Ч лог руу бичихгүй, хадгалахгүй. OpenAI руу дуунаас өөр юу ч (нэр, ID) явахгүй.
+// /api/transcribe-ийн логик: дуу → текст. Тэмдэглэл: OpenAI gpt-transcribe (12/19 Хуягаагийн шийдвэр).
+// Дуугаар ярилцах горим WAV явуулна: эхлээд Чимэгэ (12/24), болохгүй бол OpenAI.
+// Хамгаалалт: зөвхөн ижил origin, IP-ээр хязгаарлана, хэмжээ ба төрлийг шалгана. OPENAI_API_KEY, CHIMEGE_STT_TOKEN зөвхөн Vercel env-д.
+// Нууцлал: дуу, текст, IP-г ХЭЗЭЭ Ч лог руу бичихгүй, хадгалахгүй. OpenAI, Чимэгэ рүү дуунаас өөр юу ч (нэр, ID) явахгүй.
 // Crisis шалгалтыг утсан дээр, буцаж ирсэн текстэд хийнэ (app/journal.tsx).
 
 import { fail, isSameOrigin, json } from './http';
@@ -56,25 +57,64 @@ export function openAiTranscriber(apiKey: string, doFetch: FetchLike = (u, i) =>
   };
 }
 
+const CHIMEGE_URL = 'https://api.chimege.com/v1.2/transcribe';
+/** Чимэгэ үүнээс удвал OpenAI руу шилжинэ. */
+const CHIMEGE_TIMEOUT_MS = 7000;
+
+/** Чимэгэ: https://docs.api.chimege.com/v1.2/mn/ Туршилтын эрх дууссан, ачаалалтай бол null. */
+export function chimegeTranscriber(token: string, doFetch: FetchLike = (u, i) => fetch(u, i)): Transcriber {
+  return async (audio, _type, timeoutMs) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await doFetch(CHIMEGE_URL, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'content-type': 'application/octet-stream', punctuate: 'true', token },
+        body: audio,
+      });
+      return res.ok ? await res.text() : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+/** WAV-ийг Чимэгэ, бусад төрлийг (тэмдэглэл) OpenAI. Чимэгэ бүтэхгүй бол OpenAI руу шилжинэ. */
+export function pickTranscriber(chimege: Transcriber | null, openAi: Transcriber | null): Transcriber | null {
+  if (!chimege) return openAi;
+  return async (audio, type, timeoutMs) => {
+    if (type === 'audio/wav') {
+      const text = await chimege(audio, type, Math.min(CHIMEGE_TIMEOUT_MS, timeoutMs));
+      if (text !== null) return text;
+    }
+    return openAi ? openAi(audio, type, Math.max(1000, timeoutMs - CHIMEGE_TIMEOUT_MS)) : null;
+  };
+}
+
 export interface TranscribeDeps {
-  /** null = OPENAI_API_KEY байхгүй → 503. */
+  /** null = түлхүүр байхгүй → 503. */
   transcribe: Transcriber | null;
   limiter: RateLimiter;
   now: () => number;
   timeoutMs: number;
 }
 
-const sharedLimiter = memoryRateLimiter(20, 10 * 60 * 1000);
+const sharedLimiter = memoryRateLimiter(40, 10 * 60 * 1000);
 
 export function transcribeDepsFromEnv(env: Record<string, string | undefined>, timeoutMs = 35_000): TranscribeDeps {
   const key = env.OPENAI_API_KEY?.trim();
-  return { transcribe: key ? openAiTranscriber(key) : null, limiter: sharedLimiter, now: Date.now, timeoutMs };
+  const chimege = env.CHIMEGE_STT_TOKEN?.trim();
+  const transcribe = pickTranscriber(chimege ? chimegeTranscriber(chimege) : null, key ? openAiTranscriber(key) : null);
+  return { transcribe, limiter: sharedLimiter, now: Date.now, timeoutMs };
 }
 
 /**
  * POST /api/transcribe   бие: дууны файл (content-type: audio/webm, audio/mp4 г.м.)
  *   200 { ok: true, text }  (дуу сонсогдоогүй бол text = '')
- *   403 өөр origin, 503 түлхүүргүй, 429 хязгаар, 400 буруу төрөл, 413 хэт том, 502 OpenAI алдаа.
+ *   403 өөр origin, 503 түлхүүргүй, 429 хязгаар, 400 буруу төрөл, 413 хэт том, 502 хөрвүүлж чадсангүй.
  */
 export async function handleTranscribe(request: Request, deps: TranscribeDeps): Promise<Response> {
   if (request.method !== 'POST') return fail('badRequest');

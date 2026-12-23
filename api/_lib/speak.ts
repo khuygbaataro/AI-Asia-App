@@ -140,7 +140,7 @@ export interface SpeakDeps {
   timeoutMs: number;
 }
 
-const sharedLimiter = memoryRateLimiter(30, 10 * 60 * 1000);
+const sharedLimiter = memoryRateLimiter(60, 10 * 60 * 1000);
 
 export function speakDepsFromEnv(env: Record<string, string | undefined>, timeoutMs = 20_000): SpeakDeps {
   const token = env.CHIMEGE_TOKEN?.trim();

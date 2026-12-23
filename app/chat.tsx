@@ -84,7 +84,7 @@ export default function Chat() {
   const atLimit = used >= MAX_USER_TURNS;
 
   /** Бичсэн, ярьсан хоёр ижил замаар: утсан дээрх аюулын шалгалт, өдрийн хязгаар бүгд submitMessage дотор. */
-  const send = async (text: string): Promise<SayResult> => {
+  const send = async (text: string, voice = false): Promise<SayResult> => {
     if (sendingRef.current) return { kind: 'error' };
     sendingRef.current = true;
     const gen = generationRef.current;
@@ -100,6 +100,7 @@ export default function Chat() {
       usedToday: chatUsedToday(new Date()),
       allowed,
       fallbackText: t.fallback,
+      voice,
       // markCrisis дэлгэцээс гарсан ч ажиллана (нам гүм үе хадгалагдана).
       markCrisis,
     });
@@ -193,7 +194,7 @@ export default function Chat() {
           <Text style={s.bannerNote}>{t.bannerNote}</Text>
         </View>
       </View>
-      {inVoice ? <VoiceChat say={send} onClose={() => setVoiceOpen(false)} /> : null}
+      {inVoice ? <VoiceChat say={(x) => send(x, true)} onClose={() => setVoiceOpen(false)} /> : null}
       <ScrollView ref={scrollRef} style={[s.scroll, inVoice && s.hidden]} contentContainerStyle={s.scrollContent}>
         <View style={s.inner}>
           <Text style={s.title}>{t.title}</Text>

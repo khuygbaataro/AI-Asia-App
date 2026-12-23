@@ -8,6 +8,7 @@
 | `ANTHROPIC_API_KEY` | Claude Console-ийн түлхүүр | Чат |
 | `CHAT_ENABLED` | `true` (яг жижиг үсгээр) | Чатын унтраалга. Өөр утга бол 404 |
 | `OPENAI_API_KEY` | OpenAI Platform-ийн түлхүүр | Дуу → текст. Байхгүй бол 503, апп «гараар бичиж болно» гэнэ |
+| `CHIMEGE_STT_TOKEN` | console.chimege.com-ийн «Монгол STT» токен | Дуугаар ярилцахад яриаг текст болгоно. Байхгүй, эрх дууссан бол OpenAI |
 | `CHIMEGE_TOKEN` | console.chimege.com-ийн токен (бичвэрээс яриа) | Амарын хариуг уншина. Байхгүй бол 503, хариу зөвхөн бичгээр |
 
 - **`EXPO_PUBLIC_` угтвар бүү хэрэглэ**: тэр нь апп руу орж, хүн бүр харна.
@@ -15,7 +16,7 @@
 - Native (Expo Go): `/api/*` Origin толгой шаарддаг тул хоёулаа зөвхөн вэб дээр.
 
 ## Дуугаар ярилцах (`/api/speak`)
-- Чатын «Ярих» товч. Урсгал: `src/ai/voiceChat.ts` (1.6 с чимээгүй бол өөрөө илгээнэ), дуу `src/ai/speech.ts`, дэлгэц `src/components/VoiceChat.tsx`, сервер `api/_lib/speak.ts`.
+- Чатын «Ярих» товч. Урсгал: `src/ai/voiceChat.ts` (1.1 с чимээгүй бол өөрөө илгээнэ), дуу `src/ai/speech.ts`, дэлгэц `src/components/VoiceChat.tsx`, сервер `api/_lib/speak.ts`.
 - Чимэгэ API v1.2: `normalize-text` (тоо, товчлол), дараа нь `synthesize`. Хоолой `SPEECH_VOICE` (`FEMALE3v2`). Урт хариуг 250 тэмдэгтээр хувааж зэрэг явуулаад нэг WAV болгоно.
 - Чимэгэ рүү зөвхөн хариуны текст явна. Тест `tests/voiceChat.test.ts`.
 

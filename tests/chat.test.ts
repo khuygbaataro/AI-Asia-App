@@ -124,6 +124,8 @@ describe('server: payload whitelist', () => {
     expect(parseChatRequest({ ...userMsg('a'), context: { stress: 2.5 } })).toBeNull();
     expect(parseChatRequest({ ...userMsg('a'), context: { sleepHours: 30 } })).toBeNull();
     expect(parseChatRequest({ ...userMsg('a'), context: { exercisesToday: -1 } })).toBeNull();
+    expect(parseChatRequest({ ...userMsg('a'), voice: 'yes' })).toBeNull();
+    expect(parseChatRequest({ ...userMsg('a'), voice: true })?.voice).toBe(true);
   });
 
   it('20-оос олон хэрэглэгчийн мессеж → татгалзана, 20 хүртэл зөвшөөрнө', () => {
@@ -313,6 +315,8 @@ describe('client: payload', () => {
     expect(ctx.moodId).toBe('tugshij');
     expect(ctx.stress).toBe(4);
     expect(ctx.exercisesToday).toBe(1);
+    expect(buildChatBody([], ctx)).not.toHaveProperty('voice');
+    expect(buildChatBody([], ctx, true).voice).toBe(true);
     expect(typeof ctx.sleepHours).toBe('number');
     const body = buildChatBody([{ role: 'user', text: NORMAL_TEXT }], ctx);
     expect(Object.keys(body).sort()).toEqual(['context', 'messages']);

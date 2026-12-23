@@ -41,6 +41,67 @@ export function levelMeter(stream: MediaStream): { read(): number | null; close(
   };
 }
 
+/** 16 бит, нэг сувагтай WAV. */
+export function encodeWav(samples: Float32Array, rate: number): Blob {
+  const v = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const tag = (o: number, x: string) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  tag(0, 'RIFF');
+  v.setUint32(4, 36 + samples.length * 2, true);
+  tag(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  tag(36, 'data');
+  v.setUint32(40, samples.length * 2, true);
+  samples.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  return new Blob([v.buffer], { type: 'audio/wav' });
+}
+
+const STT_RATE = 16_000;
+
+/** Хөтчийн бичлэгийг (webm, mp4) Чимэгэ таних WAV болгоно. Болохгүй бол байгаагаар нь буцаана (OpenAI таньдаг). */
+export async function toWav(audio: Blob): Promise<Blob> {
+  try {
+    if (!context) return audio;
+    const full = await context.decodeAudioData(await audio.arrayBuffer());
+    const off = new OfflineAudioContext(1, Math.ceil(full.duration * STT_RATE), STT_RATE);
+    const source = off.createBufferSource();
+    source.buffer = full;
+    source.connect(off.destination);
+    source.start();
+    return encodeWav((await off.startRendering()).getChannelData(0), STT_RATE);
+  } catch {
+    return audio;
+  }
+}
+
+/** Серверийн функцүүдийг урьдчилж сэрээнэ. Хоосон хүсэлт: ямар ч өгөгдөл явахгүй. */
+export function warmUp(): void {
+  const { baseUrl } = defaultDeps();
+  for (const path of ['transcribe', 'chat', 'speak']) {
+    void fetch(`${baseUrl}/api/${path}`, { method: 'OPTIONS' }).catch(() => undefined);
+  }
+}
+
+/** Үүнээс урт хариуны эхний өгүүлбэрийг түрүүлж уншуулна. Богинод салгахгүй: Чимэгэ-ийн дуудалт хэмнэнэ. */
+const SPLIT_FROM = 160;
+const MIN_FIRST = 25;
+
+/** Хариу → [эхний өгүүлбэр, үлдсэн нь] эсвэл [бүтэн]. */
+export function speechParts(text: string): string[] {
+  if (text.length <= SPLIT_FROM) return [text];
+  const end = /[.!?…]\s+/g;
+  for (let m = end.exec(text); m; m = end.exec(text)) {
+    const cut = m.index + 1;
+    if (cut >= MIN_FIRST) return [text.slice(0, cut), text.slice(cut).trim()].filter(Boolean);
+  }
+  return [text];
+}
+
 export type SpeechResult = { kind: 'audio'; audio: Blob } | { kind: 'off' } | { kind: 'error' };
 
 export interface SpeechDeps {

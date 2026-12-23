@@ -1,8 +1,9 @@
 // Дуугаар ярилцах горим: Чимэгэ сервер (/api/speak), чимээгүйг таних, сонсох → бодох → хариулах урсгал.
 import type { RateLimiter } from '../api/_lib/shared';
+import { chimegeTranscriber, handleTranscribe, pickTranscriber, transcribeDepsFromEnv } from '../api/_lib/transcribe';
 import type { SpeakDeps } from '../api/_lib/speak';
 import { chimegeSpeaker, cyrillicOnly, handleSpeak, joinWavs, MAX_SPEECH_TEXT, speakable, speakDepsFromEnv, splitSpeech } from '../api/_lib/speak';
-import { fetchSpeech } from '../src/ai/speech';
+import { encodeWav, fetchSpeech, speechParts } from '../src/ai/speech';
 import type { Playback } from '../src/ai/speech';
 import type { Recording } from '../src/ai/voice';
 import type { SayResult, VoiceChatDeps, VoiceState } from '../src/ai/voiceChat';
@@ -91,6 +92,53 @@ describe('server: /api/speak', () => {
   });
 });
 
+describe('server: яриа таних (Чимэгэ, нөөц нь OpenAI)', () => {
+  const audio = new ArrayBuffer(2000);
+  it('Чимэгэ: заавраар нь дуудна, алдаа бол null', async () => {
+    const f = jest.fn(async (_u: string, _i: RequestInit) => new Response('Ядарч байна.'));
+    expect(await chimegeTranscriber('tok', f)(audio, 'audio/wav', 1000)).toBe('Ядарч байна.');
+    expect(f.mock.calls[0]?.[0]).toBe('https://api.chimege.com/v1.2/transcribe');
+    expect(f.mock.calls[0]?.[1].headers).toEqual({ 'content-type': 'application/octet-stream', punctuate: 'true', token: 'tok' });
+    expect(await chimegeTranscriber('t', async () => new Response('limit', { status: 403 }))(audio, 'audio/wav', 1000)).toBeNull();
+  });
+  it('WAV → Чимэгэ, webm → OpenAI, Чимэгэ бүтэхгүй бол OpenAI', async () => {
+    const c = jest.fn(async (): Promise<string | null> => 'ч');
+    const o = jest.fn(async (): Promise<string | null> => 'о');
+    const pick = pickTranscriber(c, o);
+    expect(await pick?.(audio, 'audio/wav', 9000)).toBe('ч');
+    expect(o).not.toHaveBeenCalled();
+    expect(await pick?.(audio, 'audio/webm', 9000)).toBe('о');
+    expect(c).toHaveBeenCalledTimes(1);
+    c.mockResolvedValue(null);
+    expect(await pick?.(audio, 'audio/wav', 9000)).toBe('о');
+    expect(pickTranscriber(null, null)).toBeNull();
+    expect(transcribeDepsFromEnv({ CHIMEGE_STT_TOKEN: 't' }).transcribe).not.toBeNull();
+  });
+  it('апп WAV явуулахад сервер хүлээж авна', async () => {
+    const body = encodeWav(new Float32Array(1000).fill(2), 16_000);
+    expect(body.size).toBe(2044);
+    const r = new Request('https://amar.example/api/transcribe', {
+      method: 'POST',
+      headers: { 'content-type': 'audio/wav', origin: 'https://amar.example', host: 'amar.example' },
+      body: new Uint8Array(2044),
+    });
+    const res = await handleTranscribe(r, { transcribe: async (_a, type) => type, limiter: open, now: () => 0, timeoutMs: 1000 });
+    expect(await res.json()).toEqual({ ok: true, text: 'audio/wav' });
+  });
+});
+
+describe('speechParts', () => {
+  it('богиныг салгахгүй, уртын эхний өгүүлбэрийг салгана, үг алдахгүй', () => {
+    expect(speechParts('Сайн уу. Яаж байна?')).toHaveLength(1);
+    const long = `Тийм ээ. ${'Өнөөдөр их ачаалалтай өдөр байжээ. '.repeat(6)}`.trim();
+    const parts = speechParts(long);
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toBe('Тийм ээ. Өнөөдөр их ачаалалтай өдөр байжээ.');
+    expect(parts.join(' ')).toBe(long);
+    expect(speechParts('а'.repeat(300))).toHaveLength(1);
+  });
+});
+
 describe('client: fetchSpeech', () => {
   const run = (r: Response) => fetchSpeech('Сайн', { fetch: async () => r, baseUrl: '', timeoutMs: 100 });
   it('дуу, холбоогүй, алдаа', async () => {
@@ -112,7 +160,7 @@ describe('silenceDetector', () => {
   };
   it('ярьж дуусаад чимээгүй болмогц зогсоно, богино завсарт зогсохгүй', () => {
     expect(feed([[0.004, 1000], [0.1, 2000], [0.004, 1000], [0.1, 1000], [0.004, 3000]])[0]).toBe('done');
-    expect(feed([[0.1, 2000], [0.004, 1200]])[0]).toBe('wait');
+    expect(feed([[0.1, 2000], [0.004, 900]])[0]).toBe('wait');
   });
   it('эхнээсээ ярьсан ч, шуугиантай орчинд ч танина; огт ярихгүй бол nothing', () => {
     expect(feed([[0.08, 3000], [0.004, 2000]])[0]).toBe('done');
@@ -182,6 +230,23 @@ describe('урсгал', () => {
     await x.flush();
     expect(x.last()).toEqual({ phase: 'idle', note: 'noSound', reply: 'Би сонсож байна.' });
   });
+  it('урт хариуг хэсгээр дараалж уншаад дараа нь сонсоно; дундуур нь таславал үлдсэнийг уншихгүй', async () => {
+    const text = 'Өнөөдөр их ачаалалтай өдөр байжээ. '.repeat(6).trim();
+    const speech = jest.fn(async (_x: string) => ({ kind: 'audio' as const, audio: new Blob(['a']) }));
+    const x = setup({ speech }, { kind: 'reply', text, more: true });
+    x.v.tap();
+    await x.flush();
+    x.v.tap();
+    await x.flush();
+    expect(speech).toHaveBeenCalledTimes(2);
+    x.finish(true);
+    await x.flush();
+    expect(x.last()?.phase).toBe('speaking');
+    x.finish(true);
+    await x.flush();
+    expect(x.last()?.phase).toBe('listening');
+    x.v.close();
+  });
   it('ярьж байхад товшвол таслаад сонсоно', async () => {
     const x = setup();
     x.v.tap();
@@ -229,6 +294,6 @@ describe('урсгал', () => {
     expect(z.record).not.toHaveBeenCalled();
   });
   it('бичвэрт AI гэдэг нь, дуу хаашаа явах нь бий', () => {
-    expect(ui.chat.voice.privacyNote).toMatch(/OpenAI.*Чимэгэ.*AI, хүн биш/);
+    expect(ui.chat.voice.privacyNote).toMatch(/Чимэгэ.*OpenAI.*Чимэгэ.*AI, хүн биш/);
   });
 });

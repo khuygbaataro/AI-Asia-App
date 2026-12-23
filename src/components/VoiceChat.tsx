@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { unlockAudio } from '../ai/speech';
+import { unlockAudio, warmUp } from '../ai/speech';
 import type { SayResult, VoiceChat as Session, VoiceState } from '../ai/voiceChat';
 import { createVoiceChat, useVoiceChatPref } from '../ai/voiceChat';
 import { ui } from '../content';
@@ -35,6 +35,7 @@ export function VoiceChat({ say, onClose }: { say: (text: string) => Promise<Say
       isOffline,
     });
     session.current = v;
+    warmUp();
     // Өмнө нь зөвшөөрсөн бол шууд сонсож эхэлнэ.
     if (useVoiceChatPref.getState().pref === 'on') v.tap();
     // Таб нуугдвал микрофон, дууг зогсооно.

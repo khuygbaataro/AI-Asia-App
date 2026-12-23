@@ -2,7 +2,7 @@
 // Дэлгэцээс тусдаа тул тестлэнэ. Аюулын үгийн шалгалт `say` дотор (submitMessage), AI руу явахаас өмнө.
 import { createPrefStore } from './prefs';
 import type { Playback, SpeechResult } from './speech';
-import { fetchSpeech, levelMeter, playSpeech } from './speech';
+import { fetchSpeech, levelMeter, playSpeech, speechParts, toWav } from './speech';
 import type { Recording, VoiceResult } from './voice';
 import { startRecording, transcribe } from './voice';
 
@@ -18,9 +18,9 @@ const TICK_MS = 100;
 
 export type Heard = 'wait' | 'done' | 'nothing';
 
-/** Ярьж дуусаад 1.6 с чимээгүй бол 'done', 10 с огт ярихгүй бол 'nothing'. */
+/** Ярьж дуусаад 1.1 с чимээгүй бол 'done', 10 с огт ярихгүй бол 'nothing'. */
 export function silenceDetector(opts: { silenceMs?: number; nothingMs?: number; minSpeechMs?: number } = {}) {
-  const { silenceMs = 1600, nothingMs = 10_000, minSpeechMs = 200 } = opts;
+  const { silenceMs = 1100, nothingMs = 10_000, minSpeechMs = 200 } = opts;
   let start: number | null = null;
   let last = 0;
   let floor = Infinity;
@@ -84,7 +84,7 @@ export interface VoiceChat {
 export function createVoiceChat(d: VoiceChatDeps): VoiceChat {
   const record = d.record ?? startRecording;
   const meter = d.meter ?? levelMeter;
-  const toText = d.transcribe ?? ((a: Blob) => transcribe(a));
+  const toText = d.transcribe ?? (async (a: Blob) => transcribe(await toWav(a)));
   const speech = d.speech ?? ((x: string) => fetchSpeech(x));
   const play = d.play ?? playSpeech;
   const now = d.now ?? Date.now;
@@ -189,21 +189,26 @@ export function createVoiceChat(d: VoiceChatDeps): VoiceChat {
       return;
     }
     set({ reply: res.text });
-    const sound = await speech(res.text);
-    if (id !== run) return;
-    if (sound.kind !== 'audio') {
-      set({ phase: 'idle', note: 'noSound' });
-      return;
+    // Хэсгүүдийг зэрэг татна: эхний өгүүлбэр бэлэн болмогц уншиж эхэлнэ.
+    for (const pending of speechParts(res.text).map((x) => speech(x))) {
+      const sound = await pending;
+      if (id !== run) return;
+      if (sound.kind !== 'audio') {
+        set({ phase: 'idle', note: 'noSound' });
+        return;
+      }
+      const p = play(sound.audio);
+      playback = p;
+      set({ phase: 'speaking' });
+      const ok = await p.done;
+      if (id !== run) return;
+      playback = null;
+      if (!ok) {
+        set({ phase: 'idle', note: 'noSound' });
+        return;
+      }
     }
-    const p = play(sound.audio);
-    playback = p;
-    set({ phase: 'speaking' });
-    const ok = await p.done;
-    if (id !== run) return;
-    playback = null;
-    if (!ok) {
-      set({ phase: 'idle', note: 'noSound' });
-    } else if (res.more) {
+    if (res.more) {
       void listen();
     } else {
       close();

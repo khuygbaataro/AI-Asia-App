@@ -1,6 +1,7 @@
 // «Амартай ярилцах» клиент: /api/chat. CLAUDE.md §3 (12/13), §5.
 // Утаснаас гарах зүйл (энд л бүрддэг):
 //   messages: зөвхөн энэ ярианы { role, text } (санах ойд, хадгалахгүй)
+//   voice:    дуугаар ярилцаж байгаа эсэх (хариу богино байхад)
 //   context:  өнөөдрийн мэдрэмжийн id, нойр (цаг), стресс 1–5, өнөөдөр дууссан дасгалын тоо
 // Хэзээ ч: нэр, ID, огноо, тэмдэглэл/журнал, тестийн хариу.
 // Илгээхээс ӨМНӨ утсан дээр detectCrisis. Илэрвэл сүлжээнд огт хүрэхгүй.
@@ -35,6 +36,8 @@ export interface ChatContext {
 export interface ChatBody {
   messages: ChatTurn[];
   context: ChatContext;
+  /** Дуугаар ярилцах горим: богино хариу хүснэ. */
+  voice?: true;
 }
 
 const intOrNull = (v: number | null | undefined, min: number, max: number): number | null =>
@@ -57,7 +60,7 @@ export function buildChatContext(data: DbData, now: Date, sleepHours: Record<str
 }
 
 /** Сервер рүү явах бие: зөвхөн whitelist талбар. */
-export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext): ChatBody {
+export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext, voice = false): ChatBody {
   return {
     messages: turns.map((t) => ({ role: t.role, text: t.text })),
     context: {
@@ -66,6 +69,7 @@ export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext): Cha
       stress: ctx.stress,
       exercisesToday: ctx.exercisesToday,
     },
+    ...(voice ? { voice: true as const } : {}),
   };
 }
 
@@ -138,6 +142,7 @@ export interface SubmitInput {
   /** chatAllowed(зөвшөөрөл, crisisAt, now) && вэб. */
   allowed: boolean;
   fallbackText: string;
+  voice?: boolean;
   markCrisis: () => void;
   send?: (body: ChatBody) => Promise<SendResult>;
 }
@@ -158,7 +163,7 @@ export async function submitMessage(input: SubmitInput): Promise<SubmitOutcome> 
   }
   const turns: ChatTurn[] = [...input.turns, { role: 'user', text }];
   const send = input.send ?? ((b: ChatBody) => postChat(b, input.fallbackText));
-  const r = await send(buildChatBody(turns, input.context));
+  const r = await send(buildChatBody(turns, input.context, input.voice));
   if (r.kind === 'crisis') {
     input.markCrisis();
     return { kind: 'crisis', local: false };
