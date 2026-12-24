@@ -181,7 +181,7 @@ describe('server: хариу ба fallback', () => {
   it('алдаа/null, буруу хэлбэр → content-ийн fallback өгүүлбэр', async () => {
     for (const raw of [null, 'text', { reply: 'x' }, { reply: 1, concern: false }]) {
       const res = await handleChat(req(userMsg(NORMAL_TEXT)), deps(async () => raw));
-      expect(await res.json()).toEqual({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true });
+      expect(await res.json()).toEqual({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true, why: expect.any(String) });
     }
     expect(CHAT_FALLBACK).toBe(ui.chat.fallback);
   });
@@ -214,6 +214,8 @@ describe('server: гаралтын шүүлтүүр', () => {
   const bad = [
     'Чамд сэтгэл гутрал байна гэж бодож байна.', // онош
     'Чи заавал амрах ёстой.', // дарамт
+    'Энэ дасгал таныг эдгээнэ.', // амлалт
+    'Сэтгэлээ эдгээрэй.', // амлалт
     '«Та амрах ёстой байсан» гэж бодож байна.', // ишлэлээр шахсан ч
     'Тэр хоолойг "зэмлэл" гэж нэрлээд, заавал бичээрэй.', // ишлэлийн гадна
     'Энэ сайтыг үз: https://example.com', // холбоос
@@ -238,7 +240,7 @@ describe('server: гаралтын шүүлтүүр', () => {
   ];
   it.each(bad)('хаяна: %s', (text) => {
     expect(chatSafeText(text)).toBeNull();
-    expect(validateChatReply({ reply: text, concern: false })).toEqual({ kind: 'fallback' });
+    expect(validateChatReply({ reply: text, concern: false })).toMatchObject({ kind: 'fallback' });
   });
 
   const good = [
@@ -250,6 +252,8 @@ describe('server: гаралтын шүүлтүүр', () => {
     'Төгс байх албагүй. Жижиг алхам ч хангалттай.',
     'Өөрийгөө зэмлэх үед "би илүү ихийг хийх ёстой байсан" гэсэн хоолой сонсогдож болно.',
     '«Би заавал амжих ёстой юм шиг» санагдах нь олонд тохиолддог.',
+    'Эдгээр бодол танд хүнд санагдаж байгаа байх.',
+    'Төгс хүн гэж байдаггүй шүү дээ.',
     '«Би ёстой» гэсэн бодол олон удаа эргэлдвэл дарамт нэмэгддэг.',
     'Хүнтэй ярих нь тустай. Хүсвэл сургуулийнхаа сэтгэл зүйчтэй уулзаж болно.',
   ];
@@ -560,7 +564,7 @@ describe('server: татгалзал ба хариу дахь crisis → crisis'
       }),
     ]) {
       const res = await handleChat(req(userMsg(NORMAL_TEXT)), deps(claudeChatCaller('test-key', f)));
-      expect(await res.json()).toEqual({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true });
+      expect(await res.json()).toEqual({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true, why: expect.any(String) });
     }
   });
 

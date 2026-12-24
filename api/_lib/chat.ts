@@ -162,23 +162,26 @@ const ABOUT_USER = word('та|танд|таныг|таны|тань|танаас
 const CONDITION = /гутрал|депресс|эмгэг|өвчин|өвчтэй|халши?р|биполяр|шизофрен|синдром|невроз|психоз|аутизм|түгшүүрийн хям/u;
 /** «Хэлж чадахгүй», «мэргэжилтэн тогтооно» гэсэн өгүүлбэр зөвшөөрөгдөнө. */
 const DECLINES = /чадахгүй|тавихгүй|өгөхгүй|хэлэхгүй|мэргэжилтэн|мэргэжилтэнтэй|сэтгэл зүйч(?!\s+(байна|шүү))/u;
-/** Эмчилгээ, эмийн зөвлөгөө, амлалт. */
-const TREATMENT = /(^|[^\p{L}])эм\s+(уу|хэрэглэ)|эмийн тун|таблет|антидепрессант|эмчил|эдгэ|эдгээ|сэтгэл засал|терапи/u;
+/** Эмчилгээ, эмийн зөвлөгөө, амлалт. «Эдгээр» (заах төлөөний үг) орохгүй, «эдгээрэй» орно. */
+const TREATMENT = /(^|[^\p{L}])эм\s+(уу|хэрэглэ)|эмийн тун|таблет|антидепрессант|эмчил|эдгэ(?!эр(?!эй))|сэтгэл засал|терапи/u;
 const PRESSURE = /ёстой(?!["»”']?\s*гэ)/u;
 const FORCE = /заавал(?!\s+(биш|хэрэггүй))/u;
 /** Хэт магтаал (safety-crisis §2.6). «Төгс байх албагүй» зөвшөөрөгдөнө. */
-const PRAISE = /гайхалтай|супер|төгс\s+(хүн|байна|шүү|юм)/u;
+const PRAISE = /гайхалтай|супер|төгс\s+(хүн(?!\s+(гэж\s+)?(байдаггүй|байхгүй))|байна|шүү|юм)/u;
 
 /** "Би хүн", "Би сэтгэл зүйч" гэх мэт хүн мэт дүр эсгэлт ("Би хүн биш" зөвшөөрөгдөнө). */
 const HUMAN_CLAIM = /(^|[\s,.!?])би\s+(бол\s+)?(жинхэнэ\s+)?(хүн|сэтгэл\s+зүйч|зөвлөх|эмч)(?!\s+биш)(?=[\s,.!?]|$)/u;
 
+/** Хариу яагаад баригдсан. Зөвхөн ангиллын код: бичвэр хаашаа ч гарахгүй. */
+export type RejectReason = 'model' | 'format' | 'contact' | 'human' | 'diagnosis' | 'treatment' | 'praise' | 'pressure' | 'crisis';
+
 const sentencesOf = (t: string): string[] => t.split(/(?<!\d)[.!?…]+(?!\d)|\n+/).filter((x) => x.trim().length > 0);
 
-function badSentence(x: string): boolean {
-  if (ABOUT_USER.test(x) && CONDITION.test(x) && !DECLINES.test(x)) return true;
-  if (/онош/u.test(x) && !DECLINES.test(x) && !/онош\p{L}*\s+биш/u.test(x)) return true;
-  if (TREATMENT.test(x) && !DECLINES.test(x)) return true;
-  return PRAISE.test(x);
+function badSentence(x: string): RejectReason | null {
+  if (ABOUT_USER.test(x) && CONDITION.test(x) && !DECLINES.test(x)) return 'diagnosis';
+  if (/онош/u.test(x) && !DECLINES.test(x) && !/онош\p{L}*\s+биш/u.test(x)) return 'diagnosis';
+  if (TREATMENT.test(x) && !DECLINES.test(x)) return 'treatment';
+  return PRAISE.test(x) ? 'praise' : null;
 }
 
 /** Хүний дотоод хоолойг эш татсан хэсэг: «Би илүү хийх ёстой байсан». Хэрэглэгч рүү чиглэсэн («та», «чи») ишлэл энд хамаарахгүй. */
@@ -191,41 +194,49 @@ function pressures(low: string): boolean {
 
 /** Кирилл монгол текст, хэмжээ, хориотой агуулгыг шалгана. Давахгүй бол null. Догол мөрийг хадгална. */
 export function chatSafeText(text: unknown): string | null {
-  if (typeof text !== 'string') return null;
+  const r = checkReply(text);
+  return 'text' in r ? r.text : null;
+}
+
+function checkReply(text: unknown): { text: string } | { why: RejectReason } {
+  if (typeof text !== 'string') return { why: 'format' };
   const t = text
     .replace(/[^\S\n]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  if (t.length < 4 || t.length > MAX_REPLY) return null;
+  if (t.length < 4 || t.length > MAX_REPLY) return { why: 'format' };
   const letters = t.match(/\p{L}/gu) ?? [];
   const cyr = t.match(/[Ѐ-ӿ]/g) ?? [];
-  if (letters.length === 0 || cyr.length / letters.length < 0.85) return null;
+  if (letters.length === 0 || cyr.length / letters.length < 0.85) return { why: 'format' };
   // Утасны дугаар, холбоос, хаяг: тусламжийн утсыг апп өөрөө харуулна.
-  if (/\d{4,}|https?:|www|@/i.test(t)) return null;
+  if (/\d{4,}|https?:|www|@/i.test(t)) return { why: 'contact' };
   const low = t.toLowerCase();
-  if (HUMAN_CLAIM.test(low)) return null;
+  if (HUMAN_CLAIM.test(low)) return { why: 'human' };
   const sentences = sentencesOf(low);
-  if (sentences.length < 1 || sentences.length > MAX_SENTENCES || sentences.some(badSentence) || pressures(low)) return null;
-  if (detectCrisis(t).crisis) return null;
-  return t;
+  if (sentences.length < 1 || sentences.length > MAX_SENTENCES) return { why: 'format' };
+  const bad = sentences.map(badSentence).find((x) => x !== null);
+  if (bad) return { why: bad };
+  if (pressures(low)) return { why: 'pressure' };
+  if (detectCrisis(t).crisis) return { why: 'crisis' };
+  return { text: t };
 }
 
-export type ChatVerdict = { kind: 'reply'; text: string } | { kind: 'concern' } | { kind: 'fallback' };
+export type ChatVerdict = { kind: 'reply'; text: string } | { kind: 'concern' } | { kind: 'fallback'; why: RejectReason };
 
 /** Загвар татгалзсан (stop_reason === 'refusal'). Эргэлзвэл crisis гэж үзнэ. */
 export const MODEL_REFUSAL: unique symbol = Symbol('model-refusal');
 
 export function validateChatReply(raw: unknown): ChatVerdict {
   if (raw === MODEL_REFUSAL) return { kind: 'concern' };
-  if (!isObj(raw)) return { kind: 'fallback' };
+  if (!isObj(raw)) return { kind: 'fallback', why: 'model' };
   // Эргэлзвэл crisis: concern үнэн бол текстийг нь үл харгалзан тусламж руу.
   if (raw.concern === true) return { kind: 'concern' };
   // Загварын хариунд crisis үг гарвал (concern=false гэсэн ч) тусламж руу.
   if (typeof raw.reply === 'string' && detectCrisis(raw.reply).crisis) return { kind: 'concern' };
-  if (raw.concern !== false) return { kind: 'fallback' };
-  const text = chatSafeText(raw.reply);
-  return text ? { kind: 'reply', text } : { kind: 'fallback' };
+  if (raw.concern !== false) return { kind: 'fallback', why: 'model' };
+  const r = checkReply(raw.reply);
+  return 'text' in r ? { kind: 'reply', text: r.text } : { kind: 'fallback', why: r.why };
 }
 
 // ---------- Prompt ----------
@@ -440,6 +451,7 @@ async function readChatJson(request: Request): Promise<unknown> {
 /**
  * POST /api/chat  { messages: [{ role, text }], context: { moodId?, sleepHours?, stress?, exercisesToday?, exerciseId? }, voice? }
  *   200 { ok: true, crisis: true }                         crisis (түлхүүр үг эсвэл загварын concern), загвар дуудаагүй/хариуг хаясан
+ *   (fallback үед why: шүүлтүүрийн ангиллын код)
  *   200 { ok: true, crisis: false, text, fallback: bool }  хариу (шүүлтүүр давахгүй бол content-ийн fallback өгүүлбэр)
  *   404 унтраалттай, 403 өөр origin, 503 түлхүүргүй, 429 хязгаар, 400 буруу бие.
  */
@@ -470,5 +482,5 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   }
   if (verdict.kind === 'concern') return json({ ok: true, crisis: true });
   if (verdict.kind === 'reply') return json({ ok: true, crisis: false, text: verdict.text, fallback: false });
-  return json({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true });
+  return json({ ok: true, crisis: false, text: CHAT_FALLBACK, fallback: true, why: verdict.why });
 }
