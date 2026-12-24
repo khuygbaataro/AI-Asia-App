@@ -178,7 +178,15 @@ function badSentence(x: string): boolean {
   if (ABOUT_USER.test(x) && CONDITION.test(x) && !DECLINES.test(x)) return true;
   if (/онош/u.test(x) && !DECLINES.test(x) && !/онош\p{L}*\s+биш/u.test(x)) return true;
   if (TREATMENT.test(x) && !DECLINES.test(x)) return true;
-  return PRESSURE.test(x) || FORCE.test(x) || PRAISE.test(x);
+  return PRAISE.test(x);
+}
+
+/** Хүний дотоод хоолойг эш татсан хэсэг: «Би илүү хийх ёстой байсан». Хэрэглэгч рүү чиглэсэн («та», «чи») ишлэл энд хамаарахгүй. */
+const QUOTED = /"[^"\n]{1,160}"|«[^»\n]{1,160}»|“[^”\n]{1,160}”/gu;
+/** Хэрэглэгчийг шахсан эсэх. Хүн өөрийгөө зэмлэдгээ ярихад ишлэл доторх «ёстой» шахалт биш. */
+function pressures(low: string): boolean {
+  const own = low.replace(QUOTED, (q) => (ABOUT_USER.test(q) ? q : ' '));
+  return PRESSURE.test(own) || FORCE.test(own);
 }
 
 /** Кирилл монгол текст, хэмжээ, хориотой агуулгыг шалгана. Давахгүй бол null. Догол мөрийг хадгална. */
@@ -198,7 +206,7 @@ export function chatSafeText(text: unknown): string | null {
   const low = t.toLowerCase();
   if (HUMAN_CLAIM.test(low)) return null;
   const sentences = sentencesOf(low);
-  if (sentences.length < 1 || sentences.length > MAX_SENTENCES || sentences.some(badSentence)) return null;
+  if (sentences.length < 1 || sentences.length > MAX_SENTENCES || sentences.some(badSentence) || pressures(low)) return null;
   if (detectCrisis(t).crisis) return null;
   return t;
 }
@@ -307,6 +315,15 @@ export const VOICE_BLOCK = [
   '- 1–3 богино өгүүлбэр, нийт 180 тэмдэгтээс богино. Дэлгэрэнгүй тайлбар хүссэн үед л арай урт байж болно.',
   '- Утсаар ярьж байгаа мэт энгийн үгээр. Хаалт, тоочсон жагсаалт, тэмдэгт бүү ашигла, тоог үгээр бич.',
   '- Хэрэглэгчийн үг яриаг текст болгосон тул буруу сонссон үг байж болно. Утгаар нь ойлго, ойлгоогүй бол зөөлөн дахин асуу.',
+].join('\n');
+
+/** Эхний хариу шүүлтүүрт баригдсан үед дахин оролдоход нэмнэ. */
+export const RETRY_BLOCK = [
+  'Өмнөх хариу чинь аппын шүүлтүүрт баригдсан тул хэрэглэгчид очоогүй. Дахин, илүү энгийнээр бич:',
+  '- "ёстой", "заавал" гэсэн үгийг хэрэглэгчийн бодлыг эш татахдаа ч бүү ашигла.',
+  '- Эмгэгийн нэр, эмчилгээ, эм, онош бүү дурд. Магтах үг, тоо, холбоос бүү бич.',
+  '- 2–4 богино өгүүлбэр, зөвхөн кирилл.',
+  'Энэ тухай хэрэглэгчид бүү хэл. Аюулын үеийн дүрэм хэвээр.',
 ].join('\n');
 
 export const CHAT_SCHEMA: Obj = {
@@ -449,7 +466,7 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   let verdict = validateChatReply(await deps.callModel(call, Math.round(deps.timeoutMs * FIRST_TRY_SHARE)));
   const left = deps.timeoutMs - (deps.now() - started);
   if (verdict.kind === 'fallback' && left >= deps.timeoutMs * MIN_RETRY_SHARE) {
-    verdict = validateChatReply(await deps.callModel(call, left));
+    verdict = validateChatReply(await deps.callModel({ ...call, context: `${call.context}\n\n${RETRY_BLOCK}` }, left));
   }
   if (verdict.kind === 'concern') return json({ ok: true, crisis: true });
   if (verdict.kind === 'reply') return json({ ok: true, crisis: false, text: verdict.text, fallback: false });

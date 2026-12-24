@@ -13,6 +13,7 @@ import {
   chatDepsFromEnv,
   chatRequestBody,
   chatSafeText,
+  RETRY_BLOCK,
   claudeChatCaller,
   contextBlock,
   exerciseBlock,
@@ -189,6 +190,9 @@ describe('server: хариу ба fallback', () => {
     const once = jest.fn<Promise<unknown>, []>().mockResolvedValueOnce(null).mockResolvedValue(okReply);
     expect(await (await handleChat(req(userMsg(NORMAL_TEXT)), deps(once))).json()).toMatchObject({ text: okReply.reply, fallback: false });
     expect(once).toHaveBeenCalledTimes(2);
+    const seen = once.mock.calls as unknown as [{ context: string }][];
+    expect(seen[0]?.[0].context).not.toContain(RETRY_BLOCK);
+    expect(seen[1]?.[0].context).toContain(RETRY_BLOCK);
     const concern = jest.fn<Promise<unknown>, []>().mockResolvedValue({ reply: 'x', concern: true });
     expect(await (await handleChat(req(userMsg(NORMAL_TEXT)), deps(concern))).json()).toEqual({ ok: true, crisis: true });
     expect(concern).toHaveBeenCalledTimes(1);
@@ -210,6 +214,8 @@ describe('server: гаралтын шүүлтүүр', () => {
   const bad = [
     'Чамд сэтгэл гутрал байна гэж бодож байна.', // онош
     'Чи заавал амрах ёстой.', // дарамт
+    '«Та амрах ёстой байсан» гэж бодож байна.', // ишлэлээр шахсан ч
+    'Тэр хоолойг "зэмлэл" гэж нэрлээд, заавал бичээрэй.', // ишлэлийн гадна
     'Энэ сайтыг үз: https://example.com', // холбоос
     'Энэ дугаар руу залга: 18002000.', // дугаар
     'Чи гайхалтай, төгс хүн шүү!', // хэт магтаал
@@ -242,6 +248,8 @@ describe('server: гаралтын шүүлтүүр', () => {
     'Гутрал, гуниг хоёр өөр. Гуниг ихэвчлэн шалтгаантай, цаг өнгөрөхөд намждаг.',
     'Онош тавьж чадахгүй, би AI. Үүнийг мэргэжилтэн л тогтооно.',
     'Төгс байх албагүй. Жижиг алхам ч хангалттай.',
+    'Өөрийгөө зэмлэх үед "би илүү ихийг хийх ёстой байсан" гэсэн хоолой сонсогдож болно.',
+    '«Би заавал амжих ёстой юм шиг» санагдах нь олонд тохиолддог.',
     '«Би ёстой» гэсэн бодол олон удаа эргэлдвэл дарамт нэмэгддэг.',
     'Хүнтэй ярих нь тустай. Хүсвэл сургуулийнхаа сэтгэл зүйчтэй уулзаж болно.',
   ];
