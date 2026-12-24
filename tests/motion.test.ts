@@ -14,6 +14,7 @@ const SCREENS = [
   'src/components/pro.tsx',
   'src/components/SoftCta.tsx',
   'src/components/VoiceNote.tsx',
+  'src/components/ChatParts.tsx',
 ];
 
 describe('continuous motion', () => {

@@ -15,18 +15,20 @@ import {
   chatSafeText,
   claudeChatCaller,
   contextBlock,
+  exerciseBlock,
   handleChat,
   MODEL_REFUSAL,
   parseChatRequest,
   validateChatReply,
+  VOICE_BLOCK,
 } from '../api/_lib/chat';
 import type { ChatBody, ChatTurn, SendResult } from '../src/ai/chat';
-import { buildChatBody, buildChatContext, MAX_REPLY, MAX_USER_TURNS, postChat, submitMessage } from '../src/ai/chat';
+import { buildChatBody, buildChatContext, MAX_REPLY, MAX_USER_TURNS, postChat, submitMessage, withExercise } from '../src/ai/chat';
 import { CHAT_PREF_KEY, chatAllowed, chatUsedToday, clearChatUsage, countChatMessage, createChatPrefStore, inQuietPeriod, readChatPref } from '../src/ai/chatPrefs';
 import { ChatCrisisView } from '../src/components/ChatCrisis';
 import { readText } from './readText';
 import { Btn, Card, H2, HotlineCard, P } from '../src/components/ui';
-import { ui } from '../src/content';
+import { getExercise, ui } from '../src/content';
 import { memoryStore } from '../src/db/localStorage';
 import { emptyData } from '../src/db/types';
 import { QUIET_AFTER_CRISIS_MS } from '../src/state/account';
@@ -98,7 +100,7 @@ describe('server: payload whitelist', () => {
       context: { moodId: 'tugshij', sleepHours: 6, stress: 4, exercisesToday: 1 },
     });
     expect(r?.messages).toHaveLength(3);
-    expect(r?.context).toEqual({ moodId: 'tugshij', sleepHours: 6, stress: 4, exercisesToday: 1 });
+    expect(r?.context).toEqual({ moodId: 'tugshij', sleepHours: 6, stress: 4, exercisesToday: 1, exerciseId: null });
   });
 
   it('илүү талбар (нэр, тэмдэглэл, id, тест) → татгалзана', () => {
@@ -286,7 +288,43 @@ describe('server: prompt ба загварт очих зүйл', () => {
   });
 
   it('мэдрэмжгүй бол дасгалын жагсаалт хоосон', () => {
-    expect(contextBlock({ moodId: null, sleepHours: null, stress: null, exercisesToday: null })).toContain('(хоосон)');
+    expect(contextBlock({ moodId: null, sleepHours: null, stress: null, exercisesToday: null, exerciseId: null })).toContain('(хоосон)');
+  });
+});
+
+describe('дасгалын доорх яриа', () => {
+  const ex = getExercise('app-08');
+  const at = { exerciseId: 'app-08', moodId: 'bayartai' };
+
+  it('утаснаас зөвхөн id явна, сервер дасгалын бичвэрийг өөрөө нэмнэ', async () => {
+    const body = buildChatBody([{ role: 'user', text: NORMAL_TEXT }], withExercise(ctx0, at));
+    expect(body.context).toEqual({ ...ctx0, moodId: 'bayartai', exerciseId: 'app-08' });
+    const model = jest.fn<Promise<unknown>, Parameters<ChatModelCaller>>(async () => okReply);
+    const res = await handleChat(req(body), deps(model));
+    expect(res.status).toBe(200);
+    const sent = model.mock.calls[0]?.[0].context ?? '';
+    expect(sent).toContain(ex?.steps);
+    expect(sent).toContain(ex?.method);
+    expect(sent).toContain(ui.exercise.chat.opening);
+    expect(sent).not.toContain(VOICE_BLOCK);
+  });
+
+  it('чатын дэлгэцээс дасгал явахгүй, танихгүй id → 400', () => {
+    expect(buildChatBody([], ctx0).context).not.toHaveProperty('exerciseId');
+    expect(withExercise(ctx0, { exerciseId: 'admin-1', moodId: 'admin-mood' })).toEqual(ctx0);
+    expect(parseChatRequest({ ...userMsg('a'), context: { exerciseId: 'admin-1' } })).toBeNull();
+    expect(parseChatRequest({ ...userMsg('a'), context: { exerciseId: 5 } })).toBeNull();
+    expect(exerciseBlock('admin-1')).toBe('');
+  });
+
+  it('аюулын үг: дасгалын доор ч сүлжээгүй, 1800-2000', async () => {
+    const send = jest.fn();
+    const markCrisis = jest.fn();
+    const r = await submitMessage({ text: CRISIS_TEXT, turns: [], context: withExercise(ctx0, at), allowed: true, fallbackText: 'x', markCrisis, send });
+    expect(r).toEqual({ kind: 'crisis', local: true });
+    expect(send).not.toHaveBeenCalled();
+    expect(markCrisis).toHaveBeenCalled();
+    expect(readText('app/exercise.tsx')).toContain('<ChatCrisisView crisis');
   });
 });
 
@@ -569,7 +607,7 @@ describe('server: crisis эхний мессежид, туслахын месс�
 describe('server: Claude хүсэлтийн хэлбэр', () => {
   it('model, max_tokens, output_config (effort + json_schema), system кэш, temperature байхгүй', () => {
     const body = chatRequestBody({
-      context: contextBlock({ moodId: 'tugshij', sleepHours: 7, stress: 2, exercisesToday: 0 }),
+      context: contextBlock({ moodId: 'tugshij', sleepHours: 7, stress: 2, exercisesToday: 0, exerciseId: null }),
       messages: [{ role: 'user', text: NORMAL_TEXT }],
     }) as Record<string, unknown>;
     expect(body.model).toBe(CHAT_MODEL);

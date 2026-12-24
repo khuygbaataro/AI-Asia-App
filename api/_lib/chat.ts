@@ -24,6 +24,9 @@ const ANTHROPIC_VERSION = '2026-10-21';
 interface LibExercise {
   id: string;
   title: string;
+  steps: string;
+  method: string;
+  outcome: string;
 }
 interface LibMood {
   id: string;
@@ -31,10 +34,13 @@ interface LibMood {
   exercises: string[];
 }
 
-const LIB_TITLES = new Map<string, string>(
-  (exercisesJson as { exercises: LibExercise[] }).exercises.map((e) => [e.id, e.title]),
+const LIB_EXERCISES = new Map<string, LibExercise>(
+  (exercisesJson as { exercises: LibExercise[] }).exercises.map((e) => [e.id, e]),
 );
 const LIB_MOODS = new Map<string, LibMood>((moodsJson as { moods: LibMood[] }).moods.map((m) => [m.id, m]));
+
+/** Дасгалын доорх ярианы эхний үг (дэлгэц дээр Амарын нэрээр харагдана). */
+const EXERCISE_OPENING: string = (uiJson as { exercise: { chat: { opening: string } } }).exercise.chat.opening;
 
 /** Загварын хариу шүүлтүүрийг давахгүй, эсвэл загвар ажиллахгүй үед буцаах өгүүлбэр (content/draft/ui.json → chat.fallback). */
 export const CHAT_FALLBACK: string = (uiJson as { chat: { fallback: string } }).chat.fallback;
@@ -59,6 +65,8 @@ export interface ChatContext {
   sleepHours: number | null;
   stress: number | null;
   exercisesToday: number | null;
+  /** Дасгалын доор ярилцаж байвал тухайн дасгалын id. */
+  exerciseId: string | null;
 }
 
 export interface ChatRequest {
@@ -85,13 +93,18 @@ function optNum(v: unknown, min: number, max: number): number | null | undefined
 
 export function parseChatContext(c: unknown): ChatContext | null {
   if (c === undefined || c === null) {
-    return { moodId: null, sleepHours: null, stress: null, exercisesToday: null };
+    return { moodId: null, sleepHours: null, stress: null, exercisesToday: null, exerciseId: null };
   }
-  if (!isObj(c) || !onlyKeys(c, ['moodId', 'sleepHours', 'stress', 'exercisesToday'])) return null;
+  if (!isObj(c) || !onlyKeys(c, ['moodId', 'sleepHours', 'stress', 'exercisesToday', 'exerciseId'])) return null;
   let moodId: string | null = null;
   if (c.moodId !== undefined && c.moodId !== null) {
     if (typeof c.moodId !== 'string' || !ID_RE.test(c.moodId) || !LIB_MOODS.has(c.moodId)) return null;
     moodId = c.moodId;
+  }
+  let exerciseId: string | null = null;
+  if (c.exerciseId !== undefined && c.exerciseId !== null) {
+    if (typeof c.exerciseId !== 'string' || !LIB_EXERCISES.has(c.exerciseId)) return null;
+    exerciseId = c.exerciseId;
   }
   const sleepHours = optNum(c.sleepHours, 0, 16);
   const stress = optInt(c.stress, 1, 5);
@@ -99,7 +112,7 @@ export function parseChatContext(c: unknown): ChatContext | null {
   if (sleepHours === undefined || stress === undefined || exercisesToday === undefined) {
     return null;
   }
-  return { moodId, sleepHours, stress, exercisesToday };
+  return { moodId, sleepHours, stress, exercisesToday, exerciseId };
 }
 
 /**
@@ -253,7 +266,7 @@ export const CHAT_SYSTEM = [
 /** Хувьсах хэсэг (кэшгүй): өнөөдрийн тоон контекст, тухайн мэдрэмжийн дасгалын гарчгууд. */
 export function contextBlock(c: ChatContext): string {
   const mood = c.moodId ? LIB_MOODS.get(c.moodId) : undefined;
-  const titles = mood ? mood.exercises.map((id) => LIB_TITLES.get(id)).filter((t): t is string => Boolean(t)) : [];
+  const titles = mood ? mood.exercises.map((id) => LIB_EXERCISES.get(id)?.title).filter((t): t is string => Boolean(t)) : [];
   const line = (label: string, v: string | number | null) => `- ${label}: ${v === null ? 'мэдэгдэхгүй' : v}`;
   return [
     'Аппаас ирсэн өнөөдрийн мэдээлэл (зөвхөн тоо, байхгүй байж болно):',
@@ -264,6 +277,27 @@ export function contextBlock(c: ChatContext): string {
     '',
     'Аппын дасгал (зөвхөн эдгээрийн гарчгаас санал болгож болно):',
     ...(titles.length ? titles.map((t) => `- ${t}`) : ['- (хоосон)']),
+  ].join('\n');
+}
+
+/** Дасгалын доор ярилцах үед: ямар дасгал байсан, яриаг яаж үргэлжлүүлэх. Дасгалын бичвэр сангаас, утаснаас зөвхөн id ирнэ. */
+export function exerciseBlock(id: string): string {
+  const e = LIB_EXERCISES.get(id);
+  if (!e) return '';
+  return [
+    'Энэ яриа аппын нэг дасгалын доор явж байна. Хэрэглэгчийн дэлгэц дээр яг одоо энэ дасгал харагдаж байгаа:',
+    `- Даалгавар: ${e.steps}`,
+    `- Яагаад тустай: ${e.method}`,
+    `- Юунд хүрэх гэсэн: ${e.outcome}`,
+    `Чи яриаг ингэж эхлүүлсэн: "${EXERCISE_OPENING}"`,
+    '',
+    'Энэ ярианд:',
+    '- Хэрэглэгчийн бичсэнийг энэ дасгалын хариу, эсвэл дасгалын тухай сэтгэгдэл гэж ойлго. Юу гэж хариулсныг нь тодорхой барьж аваад түүн дээр нь ярь, ерөнхий үг бүү хэл.',
+    '- Дасгалын зорилготой холбож нэг жижиг ажиглалт хуваалцаад, яриаг гүнзгийрүүлэх нэг богино асуулт асууж болно. 2–4 богино өгүүлбэр.',
+    '- Хариултыг нь зөв, буруу гэж бүү дүгнэ. Нэмж сайжруулах зүйл асуувал тэр хариултад нь тулгуурлан нэг жижиг санаа өг.',
+    '- Хийж чадаагүй, тус болоогүй, юу ч бодогдоогүй гэвэл зүгээр гэж хүлээж аваад, даалгаврын илүү жижиг хувилбарыг санал болго эсвэл юу саад болсныг асуу.',
+    '- Даалгаврыг бүтнээр нь бүү давт, дасгалын нэрийг бүү хэл, өөр дасгал бүү санал болго (хэрэглэгч өөрөө хүсвэл л).',
+    '- Хэрэглэгч өөр сэдэв рүү орвол дагаад ярь.',
   ].join('\n');
 }
 
@@ -387,7 +421,7 @@ async function readChatJson(request: Request): Promise<unknown> {
 }
 
 /**
- * POST /api/chat  { messages: [{ role, text }], context: { moodId?, sleepHours?, stress?, exercisesToday? }, voice? }
+ * POST /api/chat  { messages: [{ role, text }], context: { moodId?, sleepHours?, stress?, exercisesToday?, exerciseId? }, voice? }
  *   200 { ok: true, crisis: true }                         crisis (түлхүүр үг эсвэл загварын concern), загвар дуудаагүй/хариуг хаясан
  *   200 { ok: true, crisis: false, text, fallback: bool }  хариу (шүүлтүүр давахгүй бол content-ийн fallback өгүүлбэр)
  *   404 унтраалттай, 403 өөр origin, 503 түлхүүргүй, 429 хязгаар, 400 буруу бие.
@@ -405,7 +439,12 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   if (anyUserCrisis(req.messages)) return json({ ok: true, crisis: true });
 
   // Claude түр саатах, эсвэл хариу шүүлтүүрт баригдвал нэг удаа дахин оролдоно (нийт хугацаа timeoutMs-д багтана).
-  const call: ChatCall = { context: req.voice ? `${contextBlock(req.context)}\n\n${VOICE_BLOCK}` : contextBlock(req.context), messages: req.messages };
+  const blocks = [
+    contextBlock(req.context),
+    req.context.exerciseId ? exerciseBlock(req.context.exerciseId) : '',
+    req.voice ? VOICE_BLOCK : '',
+  ];
+  const call: ChatCall = { context: blocks.filter(Boolean).join('\n\n'), messages: req.messages };
   const started = deps.now();
   let verdict = validateChatReply(await deps.callModel(call, Math.round(deps.timeoutMs * FIRST_TRY_SHARE)));
   const left = deps.timeoutMs - (deps.now() - started);

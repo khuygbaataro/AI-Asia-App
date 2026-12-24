@@ -1,10 +1,13 @@
 // 05 Дасгал, 3 дэлгэц: «Яагаад тустай вэ» → хийх алхам → «Энэ дасгал тусалсан уу?» 1–5.
 // Дасгалын нэрийг хэрэглэгчид харуулахгүй (12/21 Хуягаагийн шийдвэр).
-// Дараа нь нойр, стресс, нэмэлт бичвэр (app/reflect.tsx). AI энд оролцохгүй.
+// Дараа нь нойр, стресс, нэмэлт бичвэр (app/reflect.tsx).
+// Хийх алхмын доор Амартай тухайн дасгалын талаар ярилцаж болно (12/24, src/components/ExerciseChat.tsx). Дасгалыг AI сонгохгүй.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { ChatCrisisView } from '../src/components/ChatCrisis';
+import { ExerciseChat } from '../src/components/ExerciseChat';
 import { MoodFace } from '../src/components/MoodFace';
 import { Breathe, FadeIn, PopIn, SlideIn } from '../src/components/motion';
 import { SoftCta } from '../src/components/SoftCta';
@@ -44,6 +47,7 @@ export default function ExerciseScreen() {
   const [phase, setPhase] = useState<Phase>('why');
   const [score, setScore] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [crisis, setCrisis] = useState(false);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -55,6 +59,15 @@ export default function ExerciseScreen() {
 
   const current = moodId ? nextExercise(moodId, tried, lastHelped) : null;
   const close = () => router.replace('/today');
+
+  // Ярианд аюулын дохио илэрвэл дасгал зогсож, 1800-2000 гарна.
+  if (crisis) {
+    return (
+      <LessonScreen progress={PROGRESS.doing} onClose={close} footer={<Btn kind="ghost" label={t.toToday} onPress={close} />}>
+        <ChatCrisisView crisis onEmergency={() => router.push('/emergency')} />
+      </LessonScreen>
+    );
+  }
 
   if (!mood) {
     return (
@@ -185,6 +198,7 @@ export default function ExerciseScreen() {
               </View>
             ))}
           </View>
+          <ExerciseChat key={current.id} exerciseId={current.id} moodId={mood.id} onCrisis={() => setCrisis(true)} />
         </SlideIn>
       ) : null}
 

@@ -2,12 +2,13 @@
 // Утаснаас гарах зүйл (энд л бүрддэг):
 //   messages: зөвхөн энэ ярианы { role, text } (санах ойд, хадгалахгүй)
 //   voice:    дуугаар ярилцаж байгаа эсэх (хариу богино байхад)
-//   context:  өнөөдрийн мэдрэмжийн id, нойр (цаг), стресс 1–5, өнөөдөр дууссан дасгалын тоо
+//   context:  өнөөдрийн мэдрэмжийн id, нойр (цаг), стресс 1–5, өнөөдөр дууссан дасгалын тоо,
+//             дасгалын доор ярилцаж байвал тухайн дасгалын id
 // Хэзээ ч: нэр, ID, огноо, тэмдэглэл/журнал, тестийн хариу.
 // Илгээхээс ӨМНӨ утсан дээр detectCrisis. Илэрвэл сүлжээнд огт хүрэхгүй.
 // Мессеж, хариуг лог руу бичихгүй, хадгалахгүй.
 
-import { isBuiltInMood } from '../content/overrides';
+import { isBuiltInExercise, isBuiltInMood } from '../content/overrides';
 import { detectCrisis } from '../../_review/src/safety/crisis';
 import type { DbData } from '../db/types';
 import { dayKey } from '../psych/habit';
@@ -31,6 +32,8 @@ export interface ChatContext {
   sleepHours: number | null;
   stress: number | null;
   exercisesToday: number;
+  /** Зөвхөн дасгалын доор ярилцах үед. */
+  exerciseId?: string;
 }
 
 export interface ChatBody {
@@ -59,6 +62,15 @@ export function buildChatContext(data: DbData, now: Date, sleepHours: Record<str
   };
 }
 
+/** Дасгалын доорх яриа: аль дасгал, аль мэдрэмж дээр хийж байгааг нэмнэ. Сервер мэдэхгүй id-г илгээхгүй. */
+export function withExercise(ctx: ChatContext, at: { exerciseId: string; moodId: string }): ChatContext {
+  return {
+    ...ctx,
+    moodId: isBuiltInMood(at.moodId) ? at.moodId : ctx.moodId,
+    ...(isBuiltInExercise(at.exerciseId) ? { exerciseId: at.exerciseId } : {}),
+  };
+}
+
 /** Сервер рүү явах бие: зөвхөн whitelist талбар. */
 export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext, voice = false): ChatBody {
   return {
@@ -68,6 +80,7 @@ export function buildChatBody(turns: readonly ChatTurn[], ctx: ChatContext, voic
       sleepHours: ctx.sleepHours,
       stress: ctx.stress,
       exercisesToday: ctx.exercisesToday,
+      ...(ctx.exerciseId ? { exerciseId: ctx.exerciseId } : {}),
     },
     ...(voice ? { voice: true as const } : {}),
   };

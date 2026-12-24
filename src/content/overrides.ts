@@ -65,6 +65,12 @@ export function bundled<S extends SectionId>(section: S): ContentDocs[S] {
 }
 
 export const isBuiltInMood = (id: string) => base.library.moods.some((m) => m.id === id);
+/** Апптай хамт ирсэн, админ бичвэрийг нь өөрчлөөгүй дасгал: сервер яг ижил бичвэрийг мэднэ. */
+export const isBuiltInExercise = (id: string) => {
+  const b = base.library.exercises.find((e) => e.id === id);
+  const now = exercises.find((e) => e.id === id);
+  return b !== undefined && now !== undefined && b.steps === now.steps && b.method === now.method;
+};
 export const isBuiltInTest = (id: string) => base.tests.some((t) => t.id === id);
 
 // ---------- Мэдрэмж, дасгал ----------
